@@ -1,0 +1,53 @@
+/* Global styles from the design file. */
+html{scroll-behavior:smooth}
+body{margin:0;background:#F6F3F1;font-family:'Bricolage Grotesque',sans-serif;color:#111;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select,textarea{font-family:inherit;color:inherit}
+a{color:#FF0000}a:hover{color:#111}
+@keyframes wzScan2{0%{top:8%}50%{top:86%}100%{top:8%}}@keyframes wzRadar2{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.6);opacity:0}}@keyframes wzRoute2{0%{transform:translate(0,0)}35%{transform:translate(0,-179px)}70%{transform:translate(99px,-179px)}100%{transform:translate(130px,-273px)}}@keyframes wzOrbit2{to{transform:rotate(360deg)}}@keyframes wzUnorbit2{to{transform:rotate(-360deg)}}@keyframes wzTagSwing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}@keyframes wzTap2{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(242,98,46,.45)}50%{transform:scale(1.03);box-shadow:0 0 0 10px rgba(242,98,46,0)}}
+@keyframes wzMarq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes wzSpin{to{transform:rotate(360deg)}}
+@keyframes wzFloat{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-12px) rotate(var(--r,0deg))}}
+@keyframes wzWiggle{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes wzBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}60%{transform:translateY(-2px)}}
+@keyframes wzPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes wzNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+@keyframes wzUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes wzFade{from{opacity:0}to{opacity:1}}
+@keyframes wzPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes wzTwinkle{0%,100%{transform:scale(.6) rotate(0deg);opacity:.5}50%{transform:scale(1) rotate(45deg);opacity:1}}
+@keyframes wzShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes wzDraw{to{stroke-dashoffset:0}}
+
+/* Hover / active states from the design (style-hover / style-active). */
+.scp0:hover{color:#FFC72C !important}
+.scp1:hover{background:#F7F2E9 !important}
+.scp2:hover{transform:scale(1.05) !important}
+.scp3:hover{transform:translateY(-2px) !important}
+.scp4:hover{background:rgba(255,255,255,.08) !important}
+.scp5:hover{transform:scale(1.06) rotate(-3deg) !important}
+.scp6:hover{transform:translateX(-2px) !important}
+.scp7:hover{transform:translateX(2px) !important}
+.scp8:hover{transform:rotate(0) translateY(-8px) !important}
+.scp9:hover{transform:translateY(-24px) !important}
+.scpa:hover{background:rgba(0,0,0,.3) !important;transform:translateY(-3px) !important}
+.scpb:hover{transform:translateY(-3px) !important;box-shadow:none !important}
+.scpc:hover{transform:translateY(-8px) rotate(-1.5deg) !important}
+.scpd:hover{transform:rotate(0) translateY(-6px) !important}
+.scpe:hover{transform:translateY(-3px) rotate(-1deg) !important}
+.scpf:hover{transform:translateY(-3px) rotate(1deg) !important}
+.scpg:hover{transform:translateY(-8px) rotate(-2deg) !important}
+.scph:hover{transform:translateY(-8px) rotate(2deg) !important}
+.scpi:hover{transform:rotate(0) scale(1.02) !important}
+.scpj:hover{transform:translate(-3px,-5px) !important;box-shadow:none !important}
+.scpk:hover{transform:rotate(0) scale(1.04) !important}
+.scpl:hover{transform:rotate(0) translateY(-10px) !important}
+.scpm:hover{background:#FFF4D6 !important}
+.scpn:active{transform:scale(.95) !important}
+.scpo:hover{border-color:#111 !important}
+.scpp:hover{transform:translateY(-2px) !important;border-color:#111 !important}
+.scpq:active{transform:scale(.97) !important}
+.scpr:hover{transform:translateY(-2px) !important;box-shadow:none !important}
+.scps:hover{transform:translateX(6px) !important}
+.scpt:hover{background:#FFC72C !important}
+.scpu:hover{color:#FFC72C !important;transform:translateX(4px) !important}
+.scpv:hover{transform:translateY(-4px) !important;color:#FFC72C !important}

@@ -1,0 +1,596 @@
+{
+  "pastOrders": [
+    {
+      "id": "WZ-47102",
+      "ref": "NP-471022",
+      "cust": 0,
+      "store": "ych",
+      "items": [
+        {
+          "name": "Seafood okra",
+          "qty": 1,
+          "unit": 7500
+        },
+        {
+          "name": "Pounded yam",
+          "qty": 2,
+          "unit": 1200
+        }
+      ],
+      "platform": 13100,
+      "ours": 11200,
+      "source": "Chowdeck",
+      "method": "Connected",
+      "day": 3,
+      "min": 1150,
+      "finalStage": 9
+    },
+    {
+      "id": "WZ-46881",
+      "ref": "NP-468815",
+      "cust": 0,
+      "store": "cr",
+      "items": [
+        {
+          "name": "Refuel Max",
+          "qty": 1,
+          "unit": 3200
+        },
+        {
+          "name": "Chicken wings",
+          "qty": 1,
+          "unit": 1700
+        }
+      ],
+      "platform": 6900,
+      "ours": 5900,
+      "source": "Glovo",
+      "method": "Connected",
+      "day": 6,
+      "min": 820,
+      "finalStage": 9
+    },
+    {
+      "id": "WZ-46620",
+      "ref": "NP-466204",
+      "cust": 0,
+      "store": "kili",
+      "items": [
+        {
+          "name": "Jollof combo",
+          "qty": 1,
+          "unit": 3500
+        },
+        {
+          "name": "Chicken & chips",
+          "qty": 2,
+          "unit": 2900
+        }
+      ],
+      "platform": 12600,
+      "ours": 10700,
+      "source": "Chowdeck",
+      "method": "Screenshot",
+      "day": 9,
+      "min": 1200,
+      "declineReason": "Out of stock",
+      "finalStage": 10
+    },
+    {
+      "id": "WZ-46093",
+      "ref": "NP-460931",
+      "cust": 0,
+      "store": "bukka",
+      "items": [
+        {
+          "name": "Amala & ewedu",
+          "qty": 2,
+          "unit": 2400
+        },
+        {
+          "name": "Goat meat",
+          "qty": 2,
+          "unit": 1300
+        }
+      ],
+      "platform": 10800,
+      "ours": 9350,
+      "source": "Chowdeck",
+      "method": "Connected",
+      "day": 15,
+      "min": 780,
+      "finalStage": 9
+    }
+  ],
+  "appOrders": [
+    {
+      "id": "WZ-48213",
+      "ref": "NP-482130",
+      "store": "yak",
+      "items": [
+        {
+          "name": "Bibimbap",
+          "qty": 2,
+          "unit": 2100
+        },
+        {
+          "name": "Korean fried chicken",
+          "qty": 2,
+          "unit": 1700
+        },
+        {
+          "name": "Kimchi",
+          "qty": 1,
+          "unit": 800
+        },
+        {
+          "name": "Iced barley tea",
+          "qty": 1,
+          "unit": 1000
+        }
+      ],
+      "platform": 12450,
+      "ours": 10600,
+      "source": "Chowdeck",
+      "scenario": "normal"
+    },
+    {
+      "id": "WZ-48214",
+      "ref": "NP-482147",
+      "store": "ych",
+      "items": [
+        {
+          "name": "Seafood okra",
+          "qty": 1,
+          "unit": 7500
+        },
+        {
+          "name": "Pounded yam",
+          "qty": 2,
+          "unit": 1200
+        },
+        {
+          "name": "Asun",
+          "qty": 1,
+          "unit": 3200
+        },
+        {
+          "name": "Zobo",
+          "qty": 2,
+          "unit": 750
+        }
+      ],
+      "platform": 18200,
+      "ours": 15900,
+      "source": "Chowdeck",
+      "scenario": "partial"
+    },
+    {
+      "id": "WZ-48215",
+      "ref": "NP-482159",
+      "store": "cr",
+      "items": [
+        {
+          "name": "Refuel Max",
+          "qty": 1,
+          "unit": 3200
+        },
+        {
+          "name": "Chicken wings",
+          "qty": 1,
+          "unit": 1700
+        }
+      ],
+      "platform": 6900,
+      "ours": 5900,
+      "source": "Glovo",
+      "scenario": "declined"
+    },
+    {
+      "id": "WZ-48216",
+      "ref": "NP-482162",
+      "store": "suya",
+      "items": [
+        {
+          "name": "Beef suya",
+          "qty": 1,
+          "unit": 3800
+        },
+        {
+          "name": "Chicken suya",
+          "qty": 1,
+          "unit": 1800
+        }
+      ],
+      "platform": 8000,
+      "ours": 6800,
+      "source": "Heyfood",
+      "scenario": "normal"
+    }
+  ],
+  "issueOrders": [
+    {
+      "id": "WZ-48160",
+      "cust": 3,
+      "store": "mama",
+      "items": [
+        {
+          "name": "Fried rice",
+          "qty": 1,
+          "unit": 4500
+        },
+        {
+          "name": "Chicken",
+          "qty": 2,
+          "unit": 2000
+        }
+      ],
+      "source": "Chowdeck",
+      "min": 690,
+      "issue": "replace",
+      "finalStage": 9
+    },
+    {
+      "id": "WZ-48161",
+      "cust": 9,
+      "store": "mama",
+      "items": [
+        {
+          "name": "Jollof rice",
+          "qty": 1,
+          "unit": 4500
+        },
+        {
+          "name": "Beef",
+          "qty": 2,
+          "unit": 1500
+        }
+      ],
+      "source": "Glovo",
+      "min": 720,
+      "issue": "topup",
+      "finalStage": 9
+    },
+    {
+      "id": "WZ-48162",
+      "cust": 5,
+      "store": "yak",
+      "items": [
+        {
+          "name": "Bibimbap",
+          "qty": 1,
+          "unit": 2100
+        },
+        {
+          "name": "Korean fried chicken",
+          "qty": 2,
+          "unit": 1700
+        }
+      ],
+      "source": "Chowdeck",
+      "min": 760,
+      "issue": "noresp",
+      "finalStage": 8
+    },
+    {
+      "id": "WZ-48163",
+      "cust": 11,
+      "store": "ych",
+      "items": [
+        {
+          "name": "Seafood okra",
+          "qty": 1,
+          "unit": 7500
+        },
+        {
+          "name": "Asun",
+          "qty": 1,
+          "unit": 3200
+        }
+      ],
+      "source": "Heyfood",
+      "min": 800,
+      "issue": "cancel",
+      "declineReason": "Customer cancelled",
+      "finalStage": 10
+    }
+  ],
+  "waitingIssueOrder": {
+    "id": "WZ-48218",
+    "ref": "NP-482181",
+    "store": "mama",
+    "items": [
+      {
+        "name": "Jollof rice",
+        "qty": 2,
+        "unit": 4500
+      },
+      {
+        "name": "Chicken",
+        "qty": 2,
+        "unit": 2000
+      }
+    ],
+    "source": "Chowdeck",
+    "min": 858
+  },
+  "disputeNotes": [
+    "All items were packed and sealed. Packing photo attached.",
+    "Rider confirmed the bag was sealed at pickup.",
+    "That item was packed in a separate bag and handed to the rider."
+  ],
+  "reviewQueue": [
+    {
+      "cust": 0,
+      "store": "kili",
+      "source": "Chowdeck",
+      "conf": "Medium",
+      "score": 74,
+      "ago": 2,
+      "cropped": true,
+      "fixedId": "WZ-48217",
+      "fixedRef": "NP-482175",
+      "total": 9800,
+      "address": "7 Fola Osibo Rd, Lekki Phase 1",
+      "items": [
+        {
+          "name": "Jollof combo",
+          "variant": "With coleslaw",
+          "qty": 1,
+          "price": 3500,
+          "low": false
+        },
+        {
+          "name": "Chicken & chips",
+          "variant": "",
+          "qty": 1,
+          "price": 2900,
+          "low": false
+        },
+        {
+          "name": "Coke",
+          "variant": "50cl",
+          "qty": 1,
+          "price": 600,
+          "low": true
+        }
+      ],
+      "low": {
+        "total": true
+      }
+    },
+    {
+      "cust": 10,
+      "store": "shop",
+      "source": "Glovo",
+      "conf": "Medium",
+      "score": 71,
+      "ago": 7,
+      "images": 3,
+      "total": 24400,
+      "address": "14 Admiralty Way, Lekki Phase 1",
+      "items": [
+        {
+          "name": "Peak milk",
+          "variant": "400g",
+          "qty": 2,
+          "price": 5900,
+          "low": false
+        },
+        {
+          "name": "Golden Penny pasta",
+          "variant": "500g",
+          "qty": 3,
+          "price": 3300,
+          "low": true
+        },
+        {
+          "name": "Eggs",
+          "variant": "Crate of 30",
+          "qty": 1,
+          "price": 4800,
+          "low": false
+        },
+        {
+          "name": "Indomie",
+          "variant": "Pack of 40",
+          "qty": 1,
+          "price": 7200,
+          "low": false
+        },
+        {
+          "name": "Bread",
+          "variant": "Sliced",
+          "qty": 2,
+          "price": 2800,
+          "low": true
+        }
+      ],
+      "low": {
+        "store": false
+      }
+    },
+    {
+      "cust": 2,
+      "store": "medplus",
+      "source": "Chowdeck",
+      "conf": "High",
+      "score": 91,
+      "ago": 4,
+      "rx": true,
+      "rxAttached": true,
+      "total": 7600,
+      "address": "22 Herbert Macaulay Way, Yaba",
+      "items": [
+        {
+          "name": "Amoxicillin",
+          "variant": "500mg x 21",
+          "qty": 1,
+          "price": 3500,
+          "low": false,
+          "rx": true
+        },
+        {
+          "name": "Paracetamol",
+          "variant": "500mg",
+          "qty": 2,
+          "price": 1600,
+          "low": false
+        },
+        {
+          "name": "Vitamin C",
+          "variant": "1000mg",
+          "qty": 1,
+          "price": 2500,
+          "low": false
+        }
+      ],
+      "low": {}
+    },
+    {
+      "cust": 4,
+      "store": "ebeano",
+      "source": "Glovo",
+      "conf": "Low",
+      "score": 52,
+      "ago": 11,
+      "blur": true,
+      "total": 15100,
+      "address": "Plot 9 Chevron Dr, Lekki",
+      "items": [
+        {
+          "name": "Whole chicken",
+          "variant": "",
+          "qty": 1,
+          "price": 8500,
+          "low": true
+        },
+        {
+          "name": "Plantain",
+          "variant": "Bunch",
+          "qty": 1,
+          "price": 3000,
+          "low": true
+        },
+        {
+          "name": "Water",
+          "variant": "x12",
+          "qty": 1,
+          "price": 3600,
+          "low": false
+        }
+      ],
+      "low": {
+        "store": true,
+        "total": true,
+        "address": true
+      }
+    },
+    {
+      "cust": 8,
+      "store": "hplus",
+      "source": "Chowdeck",
+      "conf": "Medium",
+      "score": 77,
+      "ago": 3,
+      "rx": true,
+      "rxAttached": false,
+      "total": 9200,
+      "address": "5 Akin Adesola St, VI",
+      "items": [
+        {
+          "name": "Ventolin inhaler",
+          "variant": "100mcg",
+          "qty": 1,
+          "price": 6500,
+          "low": false,
+          "rx": true
+        },
+        {
+          "name": "Ibuprofen",
+          "variant": "400mg",
+          "qty": 1,
+          "price": 1200,
+          "low": false
+        },
+        {
+          "name": "Hand sanitizer",
+          "variant": "500ml",
+          "qty": 1,
+          "price": 1500,
+          "low": true
+        }
+      ],
+      "low": {}
+    },
+    {
+      "cust": 3,
+      "store": "bukka",
+      "source": "Heyfood",
+      "conf": "High",
+      "score": 88,
+      "ago": 1,
+      "total": 7400,
+      "address": "3 Tejuosho Rd, Yaba",
+      "items": [
+        {
+          "name": "Amala & ewedu",
+          "variant": "",
+          "qty": 2,
+          "price": 4800,
+          "low": false
+        },
+        {
+          "name": "Goat meat",
+          "variant": "",
+          "qty": 2,
+          "price": 2600,
+          "low": false
+        }
+      ],
+      "low": {}
+    }
+  ],
+  "storeSetup": {
+    "mama": {
+      "prep": 20,
+      "staff": [
+        [
+          "Tolu Bakare",
+          "Owner"
+        ],
+        [
+          "Ade O.",
+          "Manager"
+        ],
+        [
+          "Bisi A.",
+          "Kitchen staff"
+        ]
+      ]
+    }
+  },
+  "storeOverrides": {
+    "bukka": {
+      "autoPaused": true,
+      "missRow": 3
+    },
+    "kili": {
+      "mode": "busy",
+      "missRow": 2
+    },
+    "cr": {
+      "payout": "Failed · account name mismatch"
+    },
+    "flower": {
+      "mode": "closed",
+      "reopen": "tomorrow, 9:00 am"
+    }
+  },
+  "expiredDocs": {
+    "hplus": {
+      "index": 1,
+      "exp": "9 Oct 2026"
+    }
+  }
+}

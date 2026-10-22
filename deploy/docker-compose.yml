@@ -1,0 +1,18 @@
+# Runs on the server (copied there by the deploy workflow).
+# WEB_IMAGE, HTTP_PORT and HTTPS_PORT come from the .env file the deploy script writes.
+services:
+  web:
+    image: ${WEB_IMAGE:-wheez-frontend:latest}
+    container_name: wheez-frontend
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      # Optional: put origin.pem + origin.key here to enable HTTPS (Cloudflare "Full (strict)").
+      - ./certs:/etc/nginx/certs:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

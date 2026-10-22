@@ -1,0 +1,1946 @@
+import { DCLogic } from '../../runtime/DCLogic';
+import { websiteApi as api } from '../../lib/api/website';
+import { config } from '../../lib/config';
+
+// Page <-> URL path. Legal documents live under /legal/<slug>.
+const ROUTES = {
+  home: '/',
+  how: '/how-it-works',
+  sell: '/sell',
+  apply: '/sell/apply',
+  riders: '/riders',
+  rideApply: '/riders/apply',
+  status: '/status',
+  about: '/about',
+  faq: '/faq',
+  contact: '/contact',
+  legal: '/legal',
+};
+const LEGAL = {
+  'Terms of Service': 'terms',
+  'Privacy Policy': 'privacy',
+  'Refund Policy': 'refunds',
+  'Vendor Terms': 'vendor-terms',
+  'Rider Terms': 'rider-terms',
+};
+const TITLES = {
+  home: 'Wheez',
+  how: 'How it works · Wheez',
+  sell: 'Sell on Wheez · Wheez',
+  apply: 'Apply to sell · Wheez',
+  riders: 'Ride with us · Wheez',
+  rideApply: 'Apply to ride · Wheez',
+  status: 'Application status · Wheez',
+  about: 'About · Wheez',
+  faq: 'FAQ · Wheez',
+  contact: 'Contact · Wheez',
+};
+
+export default class WebsiteLogic extends DCLogic {
+  // Option lists come from the API (src/mocks/website/bootstrap.json in mock mode).
+  BANKS = this.props.data.banks;
+  AREAS = this.props.data.areas;
+  TYPES = this.props.data.businessTypes;
+  SELLS = this.props.data.businessCategories;
+  DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  VSTEPS = ['Business', 'Location & Hours', 'Contact', 'Documents', 'Payouts', 'Review'];
+  RSTEPS = ['About you', 'Vehicle', 'Documents', 'Payouts', 'Review'];
+  freshV() {
+    return {
+      bizName: '',
+      bizType: '',
+      otherType: '',
+      sells: [],
+      desc: '',
+      branches: '',
+      apps: [],
+      logo: null,
+      photos: [],
+      address: '',
+      area: '',
+      pin: null,
+      landmark: '',
+      hours: this.DAYS.map((d, i) => ({ open: i < 6, from: '09:00', to: i === 6 ? '18:00' : '21:00' })),
+      prep: '',
+      owner: '',
+      role: '',
+      phone: '',
+      otpSent: false,
+      otp: '',
+      phoneOk: false,
+      wa: '',
+      waSame: true,
+      email: '',
+      channels: ['Vendor app push notification'],
+      c2name: '',
+      c2phone: '',
+      cacNo: '',
+      cacFile: null,
+      idType: '',
+      idNo: '',
+      idFile: null,
+      pcnNo: '',
+      pcnFile: null,
+      supName: '',
+      supPcn: '',
+      healthFile: null,
+      bank: '',
+      bankQ: '',
+      acct: '',
+      acctName: '',
+      acctChecking: false,
+      acctErr: '',
+      acctType: '',
+      freq: '',
+      confirm: false,
+      agree: false,
+      tips: true,
+    };
+  }
+  // Application payloads sent to the API. Files are the File objects picked in the form.
+  vendorPayload(v) {
+    const f = (m) => (m ? m.file : null);
+    return {
+      business: {
+        name: v.bizName.trim(),
+        type: v.bizType === 'Other' ? v.otherType.trim() : v.bizType,
+        categories: v.sells,
+        description: v.desc,
+        branches: v.branches,
+        deliveryApps: v.apps,
+        logo: f(v.logo),
+        photos: v.photos.map(f),
+      },
+      location: {
+        address: v.address.trim(),
+        area: v.area,
+        pin: v.pin, // % position on the map picker
+        landmark: v.landmark,
+        hours: v.hours.map((h, i) => ({ day: this.DAYS[i], ...h })),
+        prepTime: v.prep,
+      },
+      contact: {
+        name: v.owner.trim(),
+        role: v.role,
+        phone: v.phone,
+        phoneVerificationToken: v.phoneToken || null,
+        whatsapp: v.waSame ? v.phone : v.wa,
+        email: v.email.trim(),
+        orderChannels: v.channels,
+        secondContact: v.c2name ? { name: v.c2name, phone: v.c2phone } : null,
+      },
+      documents: {
+        cacNumber: v.cacNo.trim(),
+        cacFile: f(v.cacFile),
+        idType: v.idType,
+        idNumber: v.idNo.trim(),
+        idFile: f(v.idFile),
+        pharmacy:
+          v.bizType === 'Pharmacy'
+            ? {
+                pcnNumber: v.pcnNo,
+                pcnFile: f(v.pcnFile),
+                superintendent: v.supName,
+                superintendentPcn: v.supPcn,
+              }
+            : null,
+        healthPermitFile: f(v.healthFile),
+      },
+      payout: {
+        bank: v.bank,
+        accountNumber: v.acct,
+        accountName: v.acctName,
+        accountType: v.acctType,
+        frequency: v.freq,
+      },
+      consent: { confirmed: v.confirm, agreedToTerms: v.agree, tips: v.tips },
+    };
+  }
+  riderPayload(r) {
+    const f = (m) => (m ? m.file : null);
+    return {
+      name: r.name.trim(),
+      phone: r.phone,
+      email: r.email.trim(),
+      area: r.area,
+      vehicle: { type: r.vehicle, plate: r.plate, ownership: r.owns },
+      partnerApps: r.apps,
+      experience: r.exp,
+      documents: { licence: f(r.licence), id: f(r.idFile), vehiclePapers: f(r.papers), selfie: f(r.selfie) },
+      payout: { bank: r.bank, accountNumber: r.acct, accountName: r.acctName },
+      consent: { confirmed: r.confirm, agreedToTerms: r.agree },
+    };
+  }
+  freshR() {
+    return {
+      name: '',
+      phone: '',
+      email: '',
+      area: '',
+      dob: '',
+      vehicle: '',
+      plate: '',
+      owns: '',
+      apps: [],
+      exp: '',
+      licence: null,
+      idFile: null,
+      papers: null,
+      selfie: null,
+      bank: '',
+      bankQ: '',
+      acct: '',
+      acctName: '',
+      acctChecking: false,
+      acctErr: '',
+      confirm: false,
+      agree: false,
+    };
+  }
+  state = {
+    hero: 0,
+    cust: false,
+    cat: 'Most Popular',
+    car: 1,
+    stepOpen: 0,
+    ...this.fromLocation(),
+    w: 1280,
+    menu: false,
+    dl: false,
+    toast: null,
+    spend: 40000,
+    ccat: 'Food',
+    faqTab: 'Customers',
+    faqQ: '',
+    open: {},
+    v: this.freshV(),
+    step: 0,
+    tried: {},
+    vDone: false,
+    appId: '',
+    saveLater: false,
+    saveTo: '',
+    netFail: false,
+    submitting: false,
+    submitErr: '',
+    r: this.freshR(),
+    rstep: 0,
+    rtried: {},
+    rDone: false,
+    rId: '',
+    st: { q: '', otpSent: false, otp: '', result: null, err: '' },
+    c: { name: '', contact: '', iam: 'Customer', topic: '', msg: '', sent: false, tried: false },
+    sub: { name: '', email: '', ok: false, sent: false },
+  };
+  toast(m) {
+    clearTimeout(this.tt);
+    this.setState({ toast: m });
+    this.tt = setTimeout(() => this.setState({ toast: null }), 2600);
+  }
+  fromLocation() {
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/legal' || path.startsWith('/legal/')) {
+      const slug = path.slice('/legal/'.length);
+      const legal = Object.keys(LEGAL).find((k) => LEGAL[k] === slug) || 'Terms of Service';
+      return { page: 'legal', legal };
+    }
+    const page = Object.keys(ROUTES).find((k) => ROUTES[k] === path) || 'home';
+    return { page, legal: 'Terms of Service' };
+  }
+  pathFor(page, legal) {
+    return page === 'legal' ? '/legal/' + (LEGAL[legal] || 'terms') : ROUTES[page] || '/';
+  }
+  syncTitle() {
+    const s = this.state;
+    document.title = s.page === 'legal' ? s.legal + ' · Wheez' : TITLES[s.page] || 'Wheez';
+  }
+  onPop = () => {
+    this.setState({ ...this.fromLocation(), menu: false });
+    this.syncTitle();
+  };
+  componentDidMount() {
+    window.addEventListener('popstate', this.onPop);
+    const s = this.state,
+      path = this.pathFor(s.page, s.legal);
+    // Unknown paths fall back to home; normalise the address bar to match.
+    if (path !== window.location.pathname)
+      window.history.replaceState(null, '', path + window.location.search);
+    this.syncTitle();
+  }
+  componentWillUnmount() {
+    window.removeEventListener('popstate', this.onPop);
+  }
+  go = (p) => {
+    this.setState({ page: p, menu: false });
+    const path = this.pathFor(p, this.state.legal);
+    if (path !== window.location.pathname) window.history.pushState(null, '', path);
+    this.syncTitle();
+    try {
+      window.scrollTo({ top: 0 });
+    } catch (e) {}
+  };
+  dl = () => {
+    const ua = navigator.userAgent || '';
+    if (/android/i.test(ua)) window.open('https://play.google.com/store', '_blank');
+    else if (/iphone|ipad|ipod/i.test(ua)) window.open('https://apps.apple.com', '_blank');
+    else this.setState({ dl: true });
+  };
+  setV(k, val) {
+    this.setState((s) => ({ v: { ...s.v, [k]: val }, submitErr: '' }));
+  }
+  setR(k, val) {
+    this.setState((s) => ({ r: { ...s.r, [k]: val } }));
+  }
+  tog(arr, x) {
+    return arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x];
+  }
+  file(e, cb, imgOnly) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const okT = imgOnly ? /^image\/(png|jpe?g|webp)$/ : /^(image\/(png|jpe?g)|application\/pdf)$/;
+    if (!okT.test(f.type)) {
+      cb(null, imgOnly ? 'Use a JPG, PNG or WebP image.' : 'Wrong file type. Use PDF, JPG or PNG.');
+      return;
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      cb(null, 'File too large. Max 5MB.');
+      return;
+    }
+    const meta = {
+      name: f.name,
+      size: (f.size / 1024 / 1024).toFixed(1) + ' MB',
+      url: null,
+      pdf: f.type === 'application/pdf',
+      file: f, // sent to the API on submit
+    };
+    if (meta.pdf) {
+      cb(meta);
+      return;
+    }
+    const rd = new FileReader();
+    rd.onload = () => cb({ ...meta, url: rd.result });
+    rd.readAsDataURL(f);
+  }
+  digits(x, n) {
+    return String(x).replace(/\D/g, '').slice(0, n);
+  }
+  emailOk(x) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x);
+  }
+  phoneOk(x) {
+    return /^0?[789][01]\d{8}$/.test(x);
+  }
+  checkAcct(kind) {
+    const S = kind === 'v' ? 'v' : 'r',
+      o = this.state[S];
+    if (o.acct.length !== 10 || !o.bank) return;
+    this.setState((s) => ({ [S]: { ...s[S], acctChecking: true, acctName: '', acctErr: '' } }));
+    const req = { bank: o.bank, accountNumber: o.acct };
+    const stale = () => this.state[S].acct !== req.accountNumber || this.state[S].bank !== req.bank;
+    api
+      .resolveBankAccount({
+        ...req,
+        // Only used by the mock to echo a plausible account name.
+        nameHint:
+          (kind === 'v' ? o.bizName || 'Your business' : o.name || 'Account holder').toUpperCase() +
+          (kind === 'v' && o.acctType === 'Business account' ? ' LTD' : ''),
+      })
+      .then(
+        (res) => {
+          if (stale()) return;
+          this.setState((s) => ({ [S]: { ...s[S], acctChecking: false, acctName: res.accountName } }));
+        },
+        (err) => {
+          if (stale()) return;
+          this.setState((s) => ({
+            [S]: {
+              ...s[S],
+              acctChecking: false,
+              acctErr: err.message || 'Account not found. Check the number and bank.',
+            },
+          }));
+        },
+      );
+  }
+  vErr(i) {
+    const v = this.state.v,
+      e = {};
+    if (i === 0) {
+      if (v.bizName.trim().length < 2) e.bizName = 'Enter your business name.';
+      if (!v.bizType) e.bizType = 'Pick a business type.';
+      if (v.bizType === 'Other' && !v.otherType.trim()) e.otherType = 'Tell us what you sell.';
+      if (!v.sells.length) e.sells = 'Pick at least one.';
+      if (!v.branches) e.branches = 'How many branches?';
+    }
+    if (i === 1) {
+      if (v.address.trim().length < 6) e.address = 'Enter the store address.';
+      if (!v.area) e.area = 'Pick your area.';
+      if (!v.pin) e.pin = 'Tap the map to pin your entrance.';
+      if (!v.hours.some((h) => h.open)) e.hours = 'Open at least one day.';
+      if (!v.prep) e.prep = 'Pick a prep time.';
+    }
+    if (i === 2) {
+      if (v.owner.trim().split(' ').length < 2) e.owner = 'Enter full name (first and last).';
+      if (!v.role) e.role = 'Pick a role.';
+      if (!this.phoneOk(v.phone)) e.phone = 'Enter a valid Nigerian number, e.g. 0803 123 4567.';
+      else if (!v.phoneOk) e.phone = 'Verify this number with the code we send.';
+      if (!v.waSame && !this.phoneOk(v.wa)) e.wa = 'Enter a valid WhatsApp number.';
+      if (!this.emailOk(v.email)) e.email = 'Enter a valid email address.';
+      if (!v.channels.length) e.channels = 'Pick at least one.';
+    }
+    if (i === 3) {
+      if (!/^(RC|BN)?\s?\d{5,8}$/i.test(v.cacNo.trim()))
+        e.cacNo = 'Enter a CAC number, e.g. RC 1234567 or BN 2345678.';
+      if (!v.idType) e.idType = 'Pick an ID type.';
+      if (v.idNo.trim().length < 6) e.idNo = 'Enter the ID number.';
+      if (!v.idFile) e.idFile = 'Upload the ID.';
+      if (v.bizType === 'Pharmacy') {
+        if (!v.pcnNo.trim()) e.pcnNo = 'PCN premises licence number is required for pharmacies.';
+        if (!v.pcnFile) e.pcnFile = 'Upload the PCN licence.';
+        if (!v.supName.trim()) e.supName = 'Enter the superintendent pharmacist.';
+        if (!v.supPcn.trim()) e.supPcn = 'Enter their PCN registration number.';
+      }
+    }
+    if (i === 4) {
+      if (!v.bank) e.bank = 'Pick your bank.';
+      if (v.acct.length !== 10) e.acct = 'Account number must be 10 digits.';
+      else if (v.acctErr) e.acct = v.acctErr;
+      else if (!v.acctName) e.acct = 'Waiting for account check…';
+      if (!v.acctType) e.acctType = 'Pick an account type.';
+      if (!v.freq) e.freq = 'Pick a payout frequency.';
+    }
+    if (i === 5) {
+      if (!v.confirm) e.confirm = 'Please confirm.';
+      if (!v.agree) e.agree = 'You need to agree to continue.';
+    }
+    return e;
+  }
+  rErr(i) {
+    const r = this.state.r,
+      e = {};
+    if (i === 0) {
+      if (r.name.trim().split(' ').length < 2) e.name = 'Enter your full name.';
+      if (!this.phoneOk(r.phone)) e.phone = 'Enter a valid Nigerian number.';
+      if (!this.emailOk(r.email)) e.email = 'Enter a valid email.';
+      if (!r.area) e.area = 'Pick the area you ride in.';
+    }
+    if (i === 1) {
+      if (!r.vehicle) e.vehicle = 'Pick your vehicle.';
+      if (r.vehicle && r.vehicle !== 'Bicycle' && r.plate.trim().length < 5)
+        e.plate = 'Enter your plate number.';
+      if (!r.owns) e.owns = 'Tell us who owns it.';
+      if (!r.exp) e.exp = 'Pick your experience.';
+    }
+    if (i === 2) {
+      if (r.vehicle !== 'Bicycle' && !r.licence) e.licence = "Upload your driver's licence or rider permit.";
+      if (!r.idFile) e.idFile = 'Upload a valid ID.';
+      if (!r.selfie) e.selfie = 'Upload a clear photo of your face.';
+    }
+    if (i === 3) {
+      if (!r.bank) e.bank = 'Pick your bank.';
+      if (r.acct.length !== 10) e.acct = 'Account number must be 10 digits.';
+      else if (r.acctErr) e.acct = r.acctErr;
+      else if (!r.acctName) e.acct = 'Waiting for account check…';
+    }
+    if (i === 4) {
+      if (!r.confirm) e.confirm = 'Please confirm.';
+      if (!r.agree) e.agree = 'You need to agree to continue.';
+    }
+    return e;
+  }
+  F(o) {
+    const kinds = [
+      'text',
+      'area',
+      'chips',
+      'cards',
+      'upload',
+      'check',
+      'hours',
+      'map',
+      'phone',
+      'bank',
+      'acct',
+      'note',
+    ];
+    const f = {
+      label: '',
+      req: '',
+      hint: '',
+      err: '',
+      placeholder: '',
+      value: '',
+      options: [],
+      inputMode: 'text',
+      sugg: [],
+      photos: [],
+      canAdd: false,
+      rows: [],
+      list: [],
+      ...o,
+    };
+    kinds.forEach((k) => (f['is' + k[0].toUpperCase() + k.slice(1)] = f.kind === k));
+    f.hasErr = !!f.err;
+    f.hasHint = !!f.hint;
+    f.reqMark = f.req ? ' *' : '';
+    f.bd = f.err ? '#FF0000' : '#E2DDD8';
+    return f;
+  }
+  opt(list, isOn, pick, multi) {
+    return list.map((l) => {
+      const on = isOn(l);
+      return {
+        l,
+        on,
+        onClick: () => pick(l),
+        bg: on ? '#111' : '#fff',
+        fg: on ? '#fff' : '#111',
+        bd: on ? '#111' : '#E2DDD8',
+        tick: multi && on ? '✓ ' : '',
+      };
+    });
+  }
+  up(meta, err, set, label, req, hint, imgOnly) {
+    return this.F({
+      kind: 'upload',
+      label,
+      req,
+      hint: hint || 'PDF, JPG or PNG · max 5MB',
+      err,
+      has: !!meta,
+      empty: !meta,
+      name: meta ? meta.name : '',
+      size: meta ? meta.size : '',
+      isImg: !!(meta && meta.url),
+      noImg: !(meta && meta.url),
+      thumb: meta && meta.url ? 'url(' + meta.url + ')' : 'none',
+      onFile: (e) =>
+        this.file(
+          e,
+          (m, er) => {
+            if (er) this.toast(er);
+            else set(m);
+          },
+          imgOnly,
+        ),
+      remove: () => set(null),
+      accept: imgOnly ? 'image/png,image/jpeg,image/webp' : 'application/pdf,image/png,image/jpeg',
+    });
+  }
+  vFields() {
+    const s = this.state,
+      v = s.v,
+      E = s.tried[s.step] ? this.vErr(s.step) : {},
+      set = (k) => (e) => this.setV(k, e.target.value),
+      S = (k, x) => this.setV(k, x);
+    if (s.step === 0)
+      return [
+        this.F({
+          kind: 'text',
+          label: 'Business name',
+          req: 1,
+          placeholder: "e.g. Mama Tee's Kitchen",
+          value: v.bizName,
+          onChange: set('bizName'),
+          err: E.bizName,
+        }),
+        this.F({
+          kind: 'cards',
+          label: 'Business type',
+          req: 1,
+          err: E.bizType,
+          options: this.opt(
+            this.TYPES,
+            (x) => v.bizType === x,
+            (x) => this.setState((st) => ({ v: { ...st.v, bizType: x, sells: [] } })),
+          ),
+        }),
+        ...(v.bizType === 'Other'
+          ? [
+              this.F({
+                kind: 'text',
+                label: 'Tell us what you sell',
+                req: 1,
+                value: v.otherType,
+                onChange: set('otherType'),
+                err: E.otherType,
+              }),
+            ]
+          : []),
+        ...(v.bizType
+          ? [
+              this.F({
+                kind: 'chips',
+                label: 'What do you sell?',
+                req: 1,
+                err: E.sells,
+                options: this.opt(
+                  this.SELLS[v.bizType],
+                  (x) => v.sells.includes(x),
+                  (x) => S('sells', this.tog(v.sells, x)),
+                  true,
+                ),
+              }),
+            ]
+          : []),
+        this.F({
+          kind: 'area',
+          label: 'Short description',
+          placeholder: "Tell customers what you're known for.",
+          value: v.desc,
+          onChange: (e) => this.setV('desc', e.target.value.slice(0, 160)),
+          hint: v.desc.length + ' / 160',
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Number of branches',
+          req: 1,
+          err: E.branches,
+          hint: v.branches && v.branches !== '1' ? 'You can add your other branches after approval.' : '',
+          options: this.opt(
+            ['1', '2–5', '6+'],
+            (x) => v.branches === x,
+            (x) => S('branches', x),
+          ),
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Are you already on any delivery apps?',
+          options: this.opt(
+            ['Chowdeck', 'Glovo', 'Other', 'Not yet'],
+            (x) => v.apps.includes(x),
+            (x) =>
+              S(
+                'apps',
+                x === 'Not yet'
+                  ? ['Not yet']
+                  : this.tog(
+                      v.apps.filter((a) => a !== 'Not yet'),
+                      x,
+                    ),
+              ),
+            true,
+          ),
+        }),
+        this.up(v.logo, '', (m) => S('logo', m), 'Logo', 0, 'Optional · JPG, PNG or WebP · max 5MB', true),
+        this.F({
+          kind: 'note',
+          label: 'Store photos',
+          hint: v.photos.length + ' of 5 added · optional',
+          photos: v.photos.map((p, i) => ({
+            thumb: 'url(' + p.url + ')',
+            remove: () =>
+              S(
+                'photos',
+                v.photos.filter((_, j) => j !== i),
+              ),
+          })),
+          canAdd: v.photos.length < 5,
+          onFile: (e) =>
+            this.file(
+              e,
+              (m, er) => (er ? this.toast(er) : S('photos', [...this.state.v.photos, m].slice(0, 5))),
+              true,
+            ),
+        }),
+      ];
+    if (s.step === 1)
+      return [
+        this.F({
+          kind: 'text',
+          label: 'Store address',
+          req: 1,
+          placeholder: 'Start typing, e.g. 14 Admiralty Way, Lekki Phase 1',
+          value: v.address,
+          onChange: set('address'),
+          err: E.address,
+          sugg:
+            v.address.length >= 3 && !v.addrPicked
+              ? [
+                  'Admiralty Way, Lekki Phase 1',
+                  'Adeola Odeku St, Victoria Island',
+                  'Herbert Macaulay Way, Yaba',
+                  'Allen Avenue, Ikeja',
+                ]
+                  .filter((x) => !v.address.toLowerCase().includes(x.toLowerCase()))
+                  .slice(0, 3)
+                  .map((x) => ({
+                    l: v.address.replace(/,.*$/, '') + ', ' + x,
+                    onClick: () =>
+                      this.setState((st) => ({
+                        v: {
+                          ...st.v,
+                          address: st.v.address.replace(/,.*$/, '') + ', ' + x,
+                          addrPicked: true,
+                          area: x.includes('Lekki')
+                            ? 'Lekki'
+                            : x.includes('Victoria')
+                              ? 'Victoria Island'
+                              : x.includes('Yaba')
+                                ? 'Yaba'
+                                : 'Ikeja',
+                        },
+                      })),
+                  }))
+              : [],
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Area / LGA',
+          req: 1,
+          err: E.area,
+          options: this.opt(
+            this.AREAS,
+            (x) => v.area === x,
+            (x) => S('area', x),
+          ),
+        }),
+        this.F({
+          kind: 'map',
+          label: 'Pin your location',
+          req: 1,
+          hint: 'Tap the map to drop the pin at your exact entrance.',
+          err: E.pin,
+          hasPin: !!v.pin,
+          px: v.pin ? v.pin.x + '%' : '50%',
+          py: v.pin ? v.pin.y + '%' : '50%',
+          onMap: (e) => {
+            const b = e.currentTarget.getBoundingClientRect();
+            S('pin', {
+              x: Math.round(((e.clientX - b.left) / b.width) * 100),
+              y: Math.round(((e.clientY - b.top) / b.height) * 100),
+            });
+          },
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Landmark / pickup instructions',
+          placeholder: 'e.g. Blue gate opposite the filling station. Riders come to the side door.',
+          value: v.landmark,
+          onChange: set('landmark'),
+        }),
+        this.F({
+          kind: 'hours',
+          label: 'Opening hours',
+          req: 1,
+          err: E.hours,
+          rows: v.hours.map((h, i) => ({
+            day: this.DAYS[i],
+            open: h.open,
+            closed: !h.open,
+            from: h.from,
+            to: h.to,
+            track: h.open ? '#0E7A45' : '#D8D2CC',
+            knob: h.open ? 19 : 3,
+            label: h.open ? 'Open' : 'Closed',
+            toggle: () =>
+              S(
+                'hours',
+                v.hours.map((x, j) => (j === i ? { ...x, open: !x.open } : x)),
+              ),
+            onFrom: (e) =>
+              S(
+                'hours',
+                v.hours.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)),
+              ),
+            onTo: (e) =>
+              S(
+                'hours',
+                v.hours.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)),
+              ),
+          })),
+          copyMon: () => {
+            S(
+              'hours',
+              v.hours.map(() => ({ ...v.hours[0] })),
+            );
+            this.toast('Copied Monday to all days');
+          },
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Average preparation / packing time',
+          req: 1,
+          err: E.prep,
+          options: this.opt(
+            ['Under 15 min', '15–30 min', '30–45 min', '45+ min'],
+            (x) => v.prep === x,
+            (x) => S('prep', x),
+          ),
+        }),
+      ];
+    if (s.step === 2)
+      return [
+        this.F({
+          kind: 'text',
+          label: 'Owner / manager full name',
+          req: 1,
+          value: v.owner,
+          onChange: set('owner'),
+          err: E.owner,
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Role',
+          req: 1,
+          err: E.role,
+          options: this.opt(
+            ['Owner', 'Manager', 'Other'],
+            (x) => v.role === x,
+            (x) => S('role', x),
+          ),
+        }),
+        this.F({
+          kind: 'phone',
+          label: 'Phone number',
+          req: 1,
+          err: E.phone,
+          value: v.phone,
+          onChange: (e) =>
+            this.setState((st) => ({
+              v: { ...st.v, phone: this.digits(e.target.value, 11), phoneOk: false, otpSent: false, otp: '' },
+            })),
+          verified: v.phoneOk,
+          notVerified: !v.phoneOk,
+          otpSent: v.otpSent && !v.phoneOk,
+          canVerify: !v.otpSent && !v.phoneOk,
+          otp: v.otp,
+          verify: () => {
+            if (!this.phoneOk(v.phone)) {
+              this.setState((st) => ({ tried: { ...st.tried, 2: true } }));
+              return;
+            }
+            const phone = v.phone;
+            api.requestPhoneOtp({ phone }).then(
+              () => {
+                if (this.state.v.phone !== phone) return;
+                S('otpSent', true);
+                this.toast('Code sent to +234 ' + phone.replace(/^0/, ''));
+              },
+              (err) => this.toast(err.message),
+            );
+          },
+          onOtp: (e) => {
+            const c = this.digits(e.target.value, 6);
+            this.setState((st) => ({ v: { ...st.v, otp: c } }));
+            if (c.length !== 6) return;
+            const phone = v.phone;
+            api.verifyPhoneOtp({ phone, code: c }).then(
+              (res) => {
+                if (this.state.v.phone !== phone) return;
+                this.setState((st) => ({ v: { ...st.v, phoneOk: true, phoneToken: res.verificationToken } }));
+                this.toast('Phone verified');
+              },
+              (err) => {
+                this.setState((st) => ({ v: { ...st.v, otp: '' } }));
+                this.toast(err.message);
+              },
+            );
+          },
+        }),
+        this.F({
+          kind: 'check',
+          label: 'WhatsApp number is the same as phone number',
+          on: v.waSame,
+          toggle: () => S('waSame', !v.waSame),
+        }),
+        ...(!v.waSame
+          ? [
+              this.F({
+                kind: 'text',
+                label: 'WhatsApp number',
+                req: 1,
+                inputMode: 'tel',
+                placeholder: '0803 123 4567',
+                value: v.wa,
+                onChange: (e) => this.setV('wa', this.digits(e.target.value, 11)),
+                err: E.wa,
+              }),
+            ]
+          : []),
+        this.F({
+          kind: 'text',
+          label: 'Email address',
+          req: 1,
+          inputMode: 'email',
+          placeholder: 'you@business.ng',
+          value: v.email,
+          onChange: set('email'),
+          err: E.email,
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Where should we send new orders?',
+          req: 1,
+          hint: 'Pick at least one.',
+          err: E.channels,
+          options: this.opt(
+            ['Vendor app push notification', 'Email', 'WhatsApp'],
+            (x) => v.channels.includes(x),
+            (x) => S('channels', this.tog(v.channels, x)),
+            true,
+          ),
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Second contact name',
+          hint: "Optional · someone we can reach if you're busy.",
+          value: v.c2name,
+          onChange: set('c2name'),
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Second contact phone',
+          inputMode: 'tel',
+          value: v.c2phone,
+          onChange: (e) => this.setV('c2phone', this.digits(e.target.value, 11)),
+        }),
+      ];
+    if (s.step === 3)
+      return [
+        this.F({
+          kind: 'text',
+          label: 'CAC registration number',
+          req: 1,
+          placeholder: 'RC 1234567 or BN 2345678',
+          value: v.cacNo,
+          onChange: set('cacNo'),
+          err: E.cacNo,
+        }),
+        this.up(v.cacFile, '', (m) => S('cacFile', m), 'CAC certificate', 0),
+        this.F({
+          kind: 'chips',
+          label: 'Owner / manager ID',
+          req: 1,
+          err: E.idType,
+          options: this.opt(
+            ['NIN', 'International passport', "Driver's licence", "Voter's card"],
+            (x) => v.idType === x,
+            (x) => S('idType', x),
+          ),
+        }),
+        this.F({
+          kind: 'text',
+          label: 'ID number',
+          req: 1,
+          value: v.idNo,
+          onChange: set('idNo'),
+          err: E.idNo,
+        }),
+        this.up(v.idFile, E.idFile, (m) => S('idFile', m), 'Upload ID', 1),
+        ...(v.bizType === 'Pharmacy'
+          ? [
+              this.F({
+                kind: 'note',
+                label: 'Pharmacy details',
+                hint: 'Required for pharmacies by PCN rules.',
+                photos: [],
+                canAdd: false,
+              }),
+              this.F({
+                kind: 'text',
+                label: 'PCN premises licence number',
+                req: 1,
+                value: v.pcnNo,
+                onChange: set('pcnNo'),
+                err: E.pcnNo,
+              }),
+              this.up(v.pcnFile, E.pcnFile, (m) => S('pcnFile', m), 'PCN licence', 1),
+              this.F({
+                kind: 'text',
+                label: 'Superintendent pharmacist name',
+                req: 1,
+                value: v.supName,
+                onChange: set('supName'),
+                err: E.supName,
+              }),
+              this.F({
+                kind: 'text',
+                label: 'Pharmacist PCN registration number',
+                req: 1,
+                value: v.supPcn,
+                onChange: set('supPcn'),
+                err: E.supPcn,
+              }),
+            ]
+          : []),
+        ...(['Restaurant / food spot', 'Bakery'].includes(v.bizType)
+          ? [
+              this.up(
+                v.healthFile,
+                '',
+                (m) => S('healthFile', m),
+                'Food handling / health permit',
+                0,
+                'Optional · PDF, JPG or PNG · max 5MB',
+              ),
+            ]
+          : []),
+      ];
+    if (s.step === 4)
+      return this.bankFields('v', E).concat([
+        this.F({
+          kind: 'chips',
+          label: 'Account type',
+          req: 1,
+          err: E.acctType,
+          options: this.opt(
+            ['Business account', 'Personal account of owner'],
+            (x) => v.acctType === x,
+            (x) => {
+              S('acctType', x);
+              setTimeout(() => this.checkAcct('v'), 10);
+            },
+          ),
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Payout frequency',
+          req: 1,
+          err: E.freq,
+          options: this.opt(
+            ['Daily', 'Weekly'],
+            (x) => v.freq === x,
+            (x) => S('freq', x),
+          ),
+        }),
+      ]);
+    return [];
+  }
+  bankFields(kind, E) {
+    const o = this.state[kind],
+      setO = (k, x) => (kind === 'v' ? this.setV(k, x) : this.setR(k, x));
+    const list = this.BANKS.filter((b) => b.toLowerCase().includes(o.bankQ.toLowerCase())).slice(0, 8);
+    return [
+      this.F({
+        kind: 'bank',
+        label: 'Bank',
+        req: 1,
+        err: E.bank,
+        q: o.bankQ,
+        picked: o.bank,
+        hasPicked: !!o.bank,
+        noPicked: !o.bank,
+        onQ: (e) => this.setState((s) => ({ [kind]: { ...s[kind], bankQ: e.target.value, bank: '' } })),
+        list: list.map((b) => ({
+          l: b,
+          onClick: () => {
+            this.setState((s) => ({ [kind]: { ...s[kind], bank: b, bankQ: b, acctName: '' } }));
+            setTimeout(() => this.checkAcct(kind), 10);
+          },
+        })),
+        showList: !o.bank && o.bankQ.length > 0,
+        clear: () => this.setState((s) => ({ [kind]: { ...s[kind], bank: '', bankQ: '', acctName: '' } })),
+      }),
+      this.F({
+        kind: 'acct',
+        label: 'Account number',
+        req: 1,
+        err: E.acct,
+        value: o.acct,
+        onChange: (e) => {
+          const d = this.digits(e.target.value, 10);
+          this.setState((s) => ({ [kind]: { ...s[kind], acct: d, acctName: '', acctErr: '' } }));
+          if (d.length === 10) setTimeout(() => this.checkAcct(kind), 10);
+        },
+        checking: o.acctChecking,
+        hasName: !!o.acctName,
+        name: o.acctName,
+        hint: "Payouts are sent. The account name should match your business or the owner's ID.",
+      }),
+    ];
+  }
+  rFields() {
+    const s = this.state,
+      r = s.r,
+      E = s.rtried[s.rstep] ? this.rErr(s.rstep) : {},
+      set = (k) => (e) => this.setR(k, e.target.value),
+      S = (k, x) => this.setR(k, x);
+    if (s.rstep === 0)
+      return [
+        this.F({
+          kind: 'text',
+          label: 'Full name',
+          req: 1,
+          value: r.name,
+          onChange: set('name'),
+          err: E.name,
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Phone number',
+          req: 1,
+          inputMode: 'tel',
+          placeholder: '0803 123 4567',
+          value: r.phone,
+          onChange: (e) => this.setR('phone', this.digits(e.target.value, 11)),
+          err: E.phone,
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Email address',
+          req: 1,
+          inputMode: 'email',
+          value: r.email,
+          onChange: set('email'),
+          err: E.email,
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Where do you ride?',
+          req: 1,
+          err: E.area,
+          options: this.opt(
+            this.AREAS,
+            (x) => r.area === x,
+            (x) => S('area', x),
+          ),
+        }),
+      ];
+    if (s.rstep === 1)
+      return [
+        this.F({
+          kind: 'cards',
+          label: 'Vehicle',
+          req: 1,
+          err: E.vehicle,
+          options: this.opt(
+            ['Motorbike', 'Car', 'Van', 'Bicycle'],
+            (x) => r.vehicle === x,
+            (x) => S('vehicle', x),
+          ),
+        }),
+        ...(r.vehicle && r.vehicle !== 'Bicycle'
+          ? [
+              this.F({
+                kind: 'text',
+                label: 'Plate number',
+                req: 1,
+                placeholder: 'LAG 482 KJA',
+                value: r.plate,
+                onChange: (e) => this.setR('plate', e.target.value.toUpperCase()),
+                err: E.plate,
+              }),
+            ]
+          : []),
+        this.F({
+          kind: 'chips',
+          label: 'Who owns the vehicle?',
+          req: 1,
+          err: E.owns,
+          options: this.opt(
+            ['I own it', 'Hire purchase', 'Company / fleet'],
+            (x) => r.owns === x,
+            (x) => S('owns', x),
+          ),
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Already riding with any partner apps?',
+          options: this.opt(
+            ['inDrive', 'Bolt', 'Kwik', 'Gokada', 'None'],
+            (x) => r.apps.includes(x),
+            (x) =>
+              S(
+                'apps',
+                x === 'None'
+                  ? ['None']
+                  : this.tog(
+                      r.apps.filter((a) => a !== 'None'),
+                      x,
+                    ),
+              ),
+            true,
+          ),
+        }),
+        this.F({
+          kind: 'chips',
+          label: 'Delivery experience',
+          req: 1,
+          err: E.exp,
+          options: this.opt(
+            ['New to delivery', 'Under 1 year', '1–3 years', '3+ years'],
+            (x) => r.exp === x,
+            (x) => S('exp', x),
+          ),
+        }),
+      ];
+    if (s.rstep === 2)
+      return [
+        ...(r.vehicle !== 'Bicycle'
+          ? [this.up(r.licence, E.licence, (m) => S('licence', m), "Driver's licence / rider permit", 1)]
+          : []),
+        this.up(r.idFile, E.idFile, (m) => S('idFile', m), "Valid ID (NIN, passport or voter's card)", 1),
+        this.up(
+          r.papers,
+          '',
+          (m) => S('papers', m),
+          'Vehicle papers',
+          0,
+          'Optional · registration or insurance',
+        ),
+        this.up(
+          r.selfie,
+          E.selfie,
+          (m) => S('selfie', m),
+          'A clear photo of you',
+          1,
+          'JPG or PNG · face clearly visible',
+          true,
+        ),
+      ];
+    if (s.rstep === 3) return this.bankFields('r', E);
+    return [];
+  }
+  extraVals(s) {
+    const tags = [
+        ['Chowdeck', '/assets/chowdeck.png'],
+        ['Glovo', '/assets/glovo.png'],
+        ['Heyfood', '/assets/heyfood.png'],
+      ],
+      t = s.tag || 0;
+    return {
+      heroTags: tags.map(([n, logo], i) => ({
+        n,
+        logo,
+        y: i === t ? '0%' : i === (t + 2) % 3 ? '-110%' : '110%',
+        op: i === t ? 1 : 0,
+      })),
+      tagName: tags[t][0],
+      logoSrc: s.logoHot ? '/assets/wheez-w-red.png' : '/assets/wheez-w-white.png',
+      logoColor: s.logoHot ? '#FF0000' : '#fff',
+      logoIn: () => this.setState({ logoHot: true }),
+      logoOut: () => this.setState({ logoHot: false }),
+    };
+  }
+  renderVals() {
+    if (!window.__wzTag)
+      window.__wzTag = setInterval(
+        () => window.__wzSite && window.__wzSite.setState((st) => ({ tag: ((st.tag || 0) + 1) % 3 })),
+        2200,
+      );
+    if (!this.rz) {
+      this.rz = true;
+      const f = () => this.setState({ w: window.innerWidth });
+      window.addEventListener('resize', f);
+      setTimeout(f, 0);
+    }
+    if (!window.__wzHero)
+      window.__wzHero = setInterval(
+        () => window.__wzSite && window.__wzSite.setState((st) => ({ hero: (st.hero + 1) % 3 })),
+        4200,
+      );
+    window.__wzSite = this;
+    const s = this.state,
+      P = s.page,
+      M = s.w < 820,
+      T = s.w < 1100,
+      v = s.v,
+      r = s.r;
+    const HEROES = [
+      ['Same cart.', 'Smaller bill.'],
+      ['Food. Groceries.', 'Pharmacy.'],
+      ['Pay safe.', 'Pay less.'],
+    ];
+    const CI = {
+      cart: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2M9.5 20h.01M17 20h.01',
+      food: 'M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-1.6 1.2-2.5 3.4-2.5 6.2 0 2.3 1 3.8 2.5 3.8v8',
+      basket: 'M3 9h18l-2 11H5zM8 9l4-6 4 6M9 13v4M15 13v4',
+      pill: 'M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM7 7l10 10',
+      box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+      heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+      link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+      camera: 'M4 8h3l2-3h6l2 3h3v11H4zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z',
+      tag: 'M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1l8.4 8.4-9.6 9.6zM7.5 7.5h.01M9 15l6-6',
+    };
+    const CAT = {
+      'Most Popular': [
+        ['Jollof & chicken', 'food', ['Pre-paid']],
+        ['Weekly groceries', 'basket', ['Tracked']],
+        ['Pharmacy refill', 'pill', ['Rx checked', 'Pre-paid']],
+        ['Suya night', 'food', ['Live tracking']],
+        ['Baby essentials', 'box', ['Tracked']],
+      ],
+      Food: [
+        ['Jollof & chicken', 'food', ['Pre-paid']],
+        ['Suya night', 'food', ['Live tracking']],
+        ['Small chops', 'heart', ['Pre-paid']],
+      ],
+      Groceries: [
+        ['Weekly groceries', 'basket', ['Tracked']],
+        ['Fresh produce', 'basket', ['Pre-paid']],
+        ['Pantry staples', 'box', ['Tracked']],
+      ],
+      Pharmacy: [
+        ['Pharmacy refill', 'pill', ['Rx checked', 'Pre-paid']],
+        ['Vitamins', 'pill', ['Tracked']],
+        ['Personal care', 'heart', ['Pre-paid']],
+      ],
+      'Essentials & more': [
+        ['Baby essentials', 'box', ['Tracked']],
+        ['Household', 'box', ['Pre-paid']],
+        ['Drinks', 'cart', ['Tracked']],
+      ],
+    };
+    const dotC = {
+      'Most Popular': '#fff',
+      Food: '#C8A46E',
+      Groceries: '#8E1F55',
+      Pharmacy: '#FF4F00',
+      'Essentials & more': '#3DB0E4',
+    };
+    const list = CAT[s.cat],
+      n = list.length,
+      ci = ((s.car % n) + n) % n,
+      vis = M ? [ci] : [ci - 1, ci, ci + 1].map((x) => (x + n) % n);
+    const STEPS3 = [
+      [
+        'Build your cart',
+        'Step 1',
+        'Build your cart anywhere.',
+        'Shop on your usual delivery app like you always do.',
+        '#FFC72C',
+        'cart',
+      ],
+      [
+        'Bring it to Wheez',
+        'Step 2',
+        'Bring it to Wheez.',
+        "Connect your delivery app and we'll pull your cart, or upload a screenshot and we'll read it.",
+        '#3DB0E4',
+        'link',
+      ],
+      [
+        'Pay less & relax',
+        'Step 3',
+        'Pay less & relax.',
+        'See your discounted price, pay safely, and track your order to your door.',
+        '#C7B8E5',
+        'tag',
+      ],
+    ];
+    const on = {};
+    [
+      'home',
+      'how',
+      'sell',
+      'apply',
+      'riders',
+      'rideApply',
+      'status',
+      'about',
+      'faq',
+      'contact',
+      'legal',
+    ].forEach((k) => (on[k] = P === k));
+    const G = (p) => () => this.go(p);
+    const navLinks = [
+      ['How It Works', 'how'],
+      ['Sell on Wheez', 'sell'],
+      ['Ride with us', 'riders'],
+      ['About', 'about'],
+      ['FAQ', 'faq'],
+    ].map(([l, p]) => ({ l, onClick: G(p), u: P === p ? '#FFC72C' : 'transparent' }));
+    const rate = this.props.data.savingsRates[s.ccat] ?? 0;
+    // FAQ content comes from the API.
+    const FAQ = Object.fromEntries(
+      Object.entries(this.props.data.faq).map(([k, list]) => [k, list.map((x) => [x.q, x.a])]),
+    );
+    const faqItems = (list, pre) =>
+      list
+        .filter(([q, a]) => !s.faqQ || (q + a).toLowerCase().includes(s.faqQ.toLowerCase()))
+        .map(([q, a]) => {
+          const k = pre + q,
+            o = !!s.open[k];
+          return {
+            q,
+            a,
+            open: o,
+            rot: o ? '45deg' : '0deg',
+            bg: o ? '#FFC72C' : '#fff',
+            toggle: () => this.setState((st) => ({ open: { ...st.open, [k]: !st.open[k] } })),
+          };
+        });
+    const vf = this.vFields(),
+      vErrNow = this.vErr(s.step),
+      vValid = !Object.keys(vErrNow).length;
+    const rf = this.rFields(),
+      rErrNow = this.rErr(s.rstep),
+      rValid = !Object.keys(rErrNow).length;
+    const fmt = (n) => '₦' + Math.round(n).toLocaleString('en-US');
+    const vSum = [
+      {
+        t: 'Business',
+        step: 0,
+        rows: [
+          ['Name', v.bizName],
+          ['Type', v.bizType === 'Other' ? v.otherType : v.bizType],
+          ['Sells', v.sells.join(', ')],
+          ['Branches', v.branches],
+          ['Delivery apps', v.apps.join(', ') || '—'],
+          ['Logo', v.logo ? v.logo.name : '—'],
+          ['Photos', v.photos.length + ' added'],
+        ],
+      },
+      {
+        t: 'Location & Hours',
+        step: 1,
+        rows: [
+          ['Address', v.address],
+          ['Area', v.area],
+          ['Pin', v.pin ? 'Dropped on map' : '—'],
+          ['Landmark', v.landmark || '—'],
+          [
+            'Hours',
+            v.hours.filter((h) => h.open).length +
+              ' days open · Mon ' +
+              (v.hours[0].open ? v.hours[0].from + '–' + v.hours[0].to : 'closed'),
+          ],
+          ['Prep time', v.prep],
+        ],
+      },
+      {
+        t: 'Contact',
+        step: 2,
+        rows: [
+          ['Name', v.owner + ' (' + v.role + ')'],
+          ['Phone', '+234 ' + v.phone.replace(/^0/, '') + (v.phoneOk ? ' ✓ verified' : '')],
+          ['WhatsApp', v.waSame ? 'Same as phone' : v.wa],
+          ['Email', v.email],
+          ['New orders via', v.channels.join(', ')],
+        ],
+      },
+      {
+        t: 'Documents',
+        step: 3,
+        rows: [
+          ['CAC', v.cacNo + (v.cacFile ? ' · ' + v.cacFile.name : '')],
+          ['ID', v.idType + ' · ' + v.idNo],
+          ...(v.bizType === 'Pharmacy'
+            ? [
+                ['PCN licence', v.pcnNo],
+                ['Superintendent', v.supName + ' · ' + v.supPcn],
+              ]
+            : []),
+        ],
+      },
+      {
+        t: 'Payouts',
+        step: 4,
+        rows: [
+          ['Bank', v.bank],
+          ['Account', v.acct + ' · ' + v.acctName],
+          ['Type', v.acctType],
+          ['Frequency', v.freq],
+        ],
+      },
+    ].map((c) => ({
+      ...c,
+      rows: c.rows.map(([k, x]) => ({ k, x: x || '—' })),
+      edit: () => this.setState({ step: c.step }),
+    }));
+    const rSum = [
+      {
+        t: 'About you',
+        step: 0,
+        rows: [
+          ['Name', r.name],
+          ['Phone', r.phone],
+          ['Email', r.email],
+          ['Area', r.area],
+        ],
+      },
+      {
+        t: 'Vehicle',
+        step: 1,
+        rows: [
+          ['Vehicle', r.vehicle + (r.plate ? ' · ' + r.plate : '')],
+          ['Ownership', r.owns],
+          ['Partner apps', r.apps.join(', ') || '—'],
+          ['Experience', r.exp],
+        ],
+      },
+      {
+        t: 'Documents',
+        step: 2,
+        rows: [
+          ['Licence', r.licence ? r.licence.name : '—'],
+          ['ID', r.idFile ? r.idFile.name : '—'],
+          ['Photo', r.selfie ? r.selfie.name : '—'],
+        ],
+      },
+      {
+        t: 'Payouts',
+        step: 3,
+        rows: [
+          ['Bank', r.bank],
+          ['Account', r.acct + ' · ' + r.acctName],
+        ],
+      },
+    ].map((c) => ({
+      ...c,
+      rows: c.rows.map(([k, x]) => ({ k, x: x || '—' })),
+      edit: () => this.setState({ rstep: c.step }),
+    }));
+    const prog = (steps, cur) =>
+      steps.map((l, i) => ({
+        l,
+        n: String(i + 1),
+        bg: i < cur ? '#0E7A45' : i === cur ? '#FF0000' : '#fff',
+        fg: i <= cur ? '#fff' : '#8C847E',
+        bd: i < cur ? '#0E7A45' : i === cur ? '#FF0000' : '#E2DDD8',
+        lw: i < cur ? '#0E7A45' : '#E2DDD8',
+        line: i === steps.length - 1 ? 'transparent' : i < cur ? '#0E7A45' : '#E2DDD8',
+        mark: i < cur ? '✓' : String(i + 1),
+      }));
+    const submitV = () => {
+      this.setState((st) => ({ tried: { ...st.tried, 5: true } }));
+      if (!vValid) return;
+      if (s.submitting) return;
+      const simulateNetworkFailure = this.state.netFail;
+      this.setState({ submitting: true, submitErr: '', netFail: false });
+      api.submitVendorApplication(this.vendorPayload(v), { simulateNetworkFailure }).then(
+        (res) => {
+          this.setState({ submitting: false, vDone: true, appId: res.applicationId });
+          try {
+            window.scrollTo({ top: 0 });
+          } catch (e) {}
+        },
+        (err) => this.setState({ submitting: false, submitErr: err.code === 'duplicate' ? 'dup' : 'net' }),
+      );
+    };
+    const st = s.st;
+    const lookup = () => {
+      const q = st.q.trim().toUpperCase();
+      if (q.length < 6) {
+        this.setState({ st: { ...st, err: 'Enter your Application ID (WZV-…) or phone number.' } });
+        return;
+      }
+      api.requestStatusOtp({ query: q }).then(
+        () => {
+          this.setState((x) => ({ st: { ...x.st, otpSent: true, err: '', otp: '' } }));
+          this.toast('Code sent to the phone on your application');
+        },
+        (err) => this.setState((x) => ({ st: { ...x.st, err: err.message } })),
+      );
+    };
+    const onStOtp = (e) => {
+      const c = this.digits(e.target.value, 6);
+      const q = st.q.trim().toUpperCase();
+      this.setState({ st: { ...st, otp: c, result: null } });
+      if (c.length !== 6) return;
+      api.verifyStatusOtp({ query: q, code: c }).then(
+        (res) => {
+          if (this.state.st.q.trim().toUpperCase() !== q) return;
+          this.setState((x) => ({ st: { ...x.st, result: res.status, token: res.statusToken } }));
+        },
+        (err) => {
+          this.setState((x) => ({ st: { ...x.st, otp: '' } }));
+          this.toast(err.message);
+        },
+      );
+    };
+    const stepIdx = { review: 1, info: 1, approved: 3, rejected: 1 }[st.result] ?? 0;
+    const rTitle =
+      { review: 'Under review', info: 'More info needed', approved: "You're in!", rejected: 'Not approved' }[
+        st.result
+      ] || '';
+    return {
+      on,
+      M,
+      T,
+      notM: !M,
+      ...this.extraVals(s),
+      navWide: s.w >= 1180,
+      navNarrow: s.w < 1180,
+      isT: T,
+      go: G,
+      G_home: G('home'),
+      G_how: G('how'),
+      G_sell: G('sell'),
+      G_apply: G('apply'),
+      G_riders: G('riders'),
+      G_rideApply: G('rideApply'),
+      G_status: G('status'),
+      G_about: G('about'),
+      G_faq: G('faq'),
+      G_contact: G('contact'),
+      legalLinks: ['Terms of Service', 'Privacy Policy', 'Refund Policy', 'Vendor Terms', 'Rider Terms'].map(
+        (l) => ({
+          l,
+          onClick: () => {
+            this.setState({ legal: l });
+            this.go('legal');
+          },
+        }),
+      ),
+      legalTitle: s.legal,
+      navLinks,
+      menu: s.menu,
+      toggleMenu: () => this.setState({ menu: !s.menu }),
+      dl: this.dl,
+      dlOpen: s.dl,
+      closeDl: () => this.setState({ dl: false }),
+      play: () => window.open('https://play.google.com/store', '_blank'),
+      ios: () => window.open('https://apps.apple.com', '_blank'),
+      hero: {
+        cols: M ? '1fr' : 'minmax(0,1.1fr) minmax(0,.9fr)',
+        h1: M ? '54px' : T ? '84px' : '112px',
+        align: M ? 'center' : 'left',
+        jc: M ? 'center' : 'flex-start',
+      },
+      h2: M ? '44px' : T ? '64px' : '88px',
+      h3: M ? '30px' : '44px',
+      pad: M ? '64px 20px' : '110px 48px',
+      grid2: M ? '1fr' : 'repeat(2,minmax(0,1fr))',
+      grid3: M ? '1fr' : T ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))',
+      grid4: M ? '1fr' : T ? 'repeat(2,minmax(0,1fr))' : 'repeat(4,minmax(0,1fr))',
+      spend: String(s.spend),
+      spendF: fmt(s.spend),
+      onSpend: (e) => this.setState({ spend: +e.target.value }),
+      save: fmt(s.spend * rate),
+      saveY: fmt(s.spend * rate * 12),
+      rate: Math.round(rate * 100) + '%',
+      ccats: ['Food', 'Groceries', 'Pharmacy', 'A bit of everything'].map((c) => ({
+        l: c,
+        bg: s.ccat === c ? '#231F20' : '#fff',
+        fg: s.ccat === c ? '#fff' : '#231F20',
+        onClick: () => this.setState({ ccat: c }),
+      })),
+      faqHome: faqItems(FAQ.Customers.slice(0, 4), 'h'),
+      faqVendor: faqItems(FAQ.Vendors.slice(0, 6), 'v'),
+      faqRider: faqItems(FAQ.Riders, 'r'),
+      faqList: faqItems(FAQ[s.faqTab], 'f'),
+      faqEmpty: !faqItems(FAQ[s.faqTab], 'f').length,
+      faqQ: s.faqQ,
+      onFaqQ: (e) => this.setState({ faqQ: e.target.value }),
+      faqTabs: ['Customers', 'Vendors', 'Riders'].map((t) => ({
+        l: t,
+        bg: s.faqTab === t ? '#111' : 'transparent',
+        fg: s.faqTab === t ? '#fff' : '#111',
+        onClick: () => this.setState({ faqTab: t }),
+      })),
+      vProg: prog(this.VSTEPS, s.step),
+      vStepT: this.VSTEPS[s.step],
+      vStepN: 'Step ' + (s.step + 1) + ' of 6',
+      vFields: vf,
+      vIsReview: s.step === 5 && !s.vDone,
+      vIsForm: s.step < 5 && !s.vDone,
+      vDone: s.vDone,
+      vNotDone: !s.vDone,
+      vSum,
+      vBack: () => (s.step ? this.setState({ step: s.step - 1 }) : this.go('sell')),
+      vBackL: s.step ? 'Back' : 'Cancel',
+      vNext: () => {
+        this.setState((st2) => ({ tried: { ...st2.tried, [s.step]: true } }));
+        if (vValid) {
+          this.setState({ step: s.step + 1 });
+          try {
+            window.scrollTo({ top: 0 });
+          } catch (e) {}
+        } else this.toast('Fix the highlighted fields');
+      },
+      vNextBg: vValid ? '#FFC72C' : '#EFE9E3',
+      vNextFg: vValid ? '#111' : '#9A928B',
+      vNextBd: vValid ? '#111' : '#E2DDD8',
+      chk: (k) => ({ on: !!v[k], toggle: () => this.setV(k, !v[k]) }),
+      vConfirm: {
+        on: v.confirm,
+        bd: s.tried[5] && !v.confirm ? '#FF0000' : '#111',
+        bg: v.confirm ? '#111' : '#fff',
+        toggle: () => this.setV('confirm', !v.confirm),
+      },
+      vAgree: {
+        on: v.agree,
+        bd: s.tried[5] && !v.agree ? '#FF0000' : '#111',
+        bg: v.agree ? '#111' : '#fff',
+        toggle: () => this.setV('agree', !v.agree),
+      },
+      vTips: {
+        on: v.tips,
+        bd: '#111',
+        bg: v.tips ? '#111' : '#fff',
+        toggle: () => this.setV('tips', !v.tips),
+      },
+      submitV,
+      submitting: s.submitting,
+      notSubmitting: !s.submitting,
+      submitL: s.submitting ? 'Submitting…' : 'Submit application',
+      dupErr: s.submitErr === 'dup',
+      netErr: s.submitErr === 'net',
+      netFail: s.netFail,
+      demoNet: config.demoTools && config.useMocks,
+      toggleNet: () => this.setState({ netFail: !s.netFail }),
+      netL: s.netFail ? 'On: next submit will fail' : 'Off',
+      appId: s.appId,
+      copyId: () => {
+        try {
+          navigator.clipboard.writeText(s.appId);
+        } catch (e) {}
+        this.toast('Application ID copied');
+      },
+      checkMine: () => {
+        this.setState({ st: { q: s.appId, otpSent: false, otp: '', result: null, err: '' } });
+        this.go('status');
+      },
+      newApp: () => {
+        this.setState({ v: this.freshV(), step: 0, tried: {}, vDone: false });
+      },
+      saveLater: s.saveLater,
+      openSave: () => this.setState({ saveLater: true, saveTo: v.email || v.phone }),
+      closeSave: () => this.setState({ saveLater: false }),
+      saveTo: s.saveTo,
+      onSaveTo: (e) => this.setState({ saveTo: e.target.value }),
+      doSave: () => {
+        if (!this.emailOk(s.saveTo) && !this.phoneOk(this.digits(s.saveTo, 11))) {
+          this.toast('Enter a valid email or phone');
+          return;
+        }
+        const to = s.saveTo;
+        api.sendResumeLink({ to, draft: { ...this.vendorPayload(v), step: s.step } }).then(
+          () => {
+            this.setState({ saveLater: false });
+            this.toast('Resume link sent to ' + to);
+          },
+          (err) => this.toast(err.message),
+        );
+      },
+      rProg: prog(this.RSTEPS, s.rstep),
+      rStepT: this.RSTEPS[s.rstep],
+      rStepN: 'Step ' + (s.rstep + 1) + ' of 5',
+      rFields: rf,
+      rIsReview: s.rstep === 4 && !s.rDone,
+      rIsForm: s.rstep < 4 && !s.rDone,
+      rDone: s.rDone,
+      rNotDone: !s.rDone,
+      rSum,
+      rBack: () => (s.rstep ? this.setState({ rstep: s.rstep - 1 }) : this.go('riders')),
+      rBackL: s.rstep ? 'Back' : 'Cancel',
+      rNext: () => {
+        this.setState((st2) => ({ rtried: { ...st2.rtried, [s.rstep]: true } }));
+        if (rValid) {
+          this.setState({ rstep: s.rstep + 1 });
+          try {
+            window.scrollTo({ top: 0 });
+          } catch (e) {}
+        } else this.toast('Fix the highlighted fields');
+      },
+      rNextBg: rValid ? '#FFC72C' : '#EFE9E3',
+      rNextFg: rValid ? '#111' : '#9A928B',
+      rNextBd: rValid ? '#111' : '#E2DDD8',
+      rConfirm: {
+        bd: s.rtried[4] && !r.confirm ? '#FF0000' : '#111',
+        bg: r.confirm ? '#111' : '#fff',
+        toggle: () => this.setR('confirm', !r.confirm),
+      },
+      rAgree: {
+        bd: s.rtried[4] && !r.agree ? '#FF0000' : '#111',
+        bg: r.agree ? '#111' : '#fff',
+        toggle: () => this.setR('agree', !r.agree),
+      },
+      submitR: () => {
+        this.setState((st2) => ({ rtried: { ...st2.rtried, 4: true } }));
+        if (!rValid) return;
+        if (s.submitting) return;
+        this.setState({ submitting: true });
+        api.submitRiderApplication(this.riderPayload(r)).then(
+          (res) => {
+            this.setState({ submitting: false, rDone: true, rId: res.applicationId });
+            try {
+              window.scrollTo({ top: 0 });
+            } catch (e) {}
+          },
+          (err) => {
+            this.setState({ submitting: false });
+            this.toast(err.message || 'Something went wrong. Try again.');
+          },
+        );
+      },
+      rId: s.rId,
+      newRide: () => this.setState({ r: this.freshR(), rstep: 0, rtried: {}, rDone: false }),
+      stQ: st.q,
+      onStQ: (e) =>
+        this.setState({ st: { ...st, q: e.target.value, otpSent: false, result: null, err: '' } }),
+      lookup,
+      stErr: st.err,
+      hasStErr: !!st.err,
+      stOtpSent: st.otpSent && !st.result,
+      stOtp: st.otp,
+      onStOtp,
+      hasResult: !!st.result && st.result !== 'none',
+      noneResult: st.result === 'none',
+      resTitle: rTitle,
+      isReview: st.result === 'review',
+      isInfo: st.result === 'info',
+      isApproved: st.result === 'approved',
+      isRejected: st.result === 'rejected',
+      stSteps: ['Submitted', 'Under review', 'Onboarding call', 'Live'].map((l, i) => ({
+        l,
+        bg: st.result === 'rejected' && i === 1 ? '#FF0000' : i <= stepIdx ? '#0E7A45' : '#fff',
+        fg: i <= stepIdx ? '#fff' : '#8C847E',
+        bd: st.result === 'rejected' && i === 1 ? '#FF0000' : i <= stepIdx ? '#0E7A45' : '#E2DDD8',
+        mark:
+          st.result === 'rejected' && i === 1
+            ? '✕'
+            : i < stepIdx || (i === stepIdx && st.result === 'approved')
+              ? '✓'
+              : String(i + 1),
+      })),
+      reupload: (e) =>
+        this.file(e, (m, er) =>
+          er
+            ? this.toast(er)
+            : api
+                .reuploadDocument({
+                  query: st.q.trim().toUpperCase(),
+                  statusToken: st.token,
+                  kind: 'cac',
+                  file: m.file,
+                })
+                .then(
+                  (res) => {
+                    this.toast("CAC certificate re-uploaded. We'll take another look.");
+                    this.setState((x) => ({ st: { ...x.st, result: res.status || 'review' } }));
+                  },
+                  (err2) => this.toast(err2.message),
+                ),
+        ),
+      resetSt: () => this.setState({ st: { q: '', otpSent: false, otp: '', result: null, err: '' } }),
+      cF: s.c,
+      onC: (k) => (e) => this.setState({ c: { ...s.c, [k]: e.target.value } }),
+      cName: s.c.name,
+      cContact: s.c.contact,
+      cTopic: s.c.topic,
+      cMsg: s.c.msg,
+      onCName: (e) => this.setState({ c: { ...s.c, name: e.target.value } }),
+      onCContact: (e) => this.setState({ c: { ...s.c, contact: e.target.value } }),
+      onCTopic: (e) => this.setState({ c: { ...s.c, topic: e.target.value } }),
+      onCMsg: (e) => this.setState({ c: { ...s.c, msg: e.target.value } }),
+      cIam: ['Customer', 'Vendor', 'Rider', 'Other'].map((x) => ({
+        l: x,
+        bg: s.c.iam === x ? '#111' : '#fff',
+        fg: s.c.iam === x ? '#fff' : '#111',
+        onClick: () => this.setState({ c: { ...s.c, iam: x } }),
+      })),
+      cSent: s.c.sent,
+      cNotSent: !s.c.sent,
+      cErr: s.c.tried && (!s.c.name || !s.c.contact || !s.c.msg),
+      sendC: () => {
+        if (!s.c.name || !s.c.contact || !s.c.msg) {
+          this.setState({ c: { ...s.c, tried: true } });
+          return;
+        }
+        const { name, contact, iam, topic, msg } = s.c;
+        api.sendContactMessage({ name, contact, iam, topic, message: msg }).then(
+          () => this.setState((x) => ({ c: { ...x.c, sent: true } })),
+          (err) => this.toast(err.message),
+        );
+      },
+      resetC: () =>
+        this.setState({
+          c: { name: '', contact: '', iam: 'Customer', topic: '', msg: '', sent: false, tried: false },
+        }),
+      subName: s.sub.name,
+      subEmail: s.sub.email,
+      onSubName: (e) => this.setState({ sub: { ...s.sub, name: e.target.value } }),
+      onSubEmail: (e) => this.setState({ sub: { ...s.sub, email: e.target.value } }),
+      subOk: {
+        bg: s.sub.ok ? '#111' : 'transparent',
+        toggle: () => this.setState({ sub: { ...s.sub, ok: !s.sub.ok } }),
+      },
+      sendSub: () => {
+        if (!s.sub.name || !this.emailOk(s.sub.email)) {
+          this.toast('Enter your name and a valid email');
+          return;
+        }
+        const { name, email, ok } = s.sub;
+        api.subscribeNewsletter({ name, email, marketingOptIn: ok }).then(
+          () => {
+            this.setState((x) => ({ sub: { ...x.sub, sent: true } }));
+            this.toast("You're on the list!");
+          },
+          (err) => this.toast(err.message),
+        );
+      },
+      subSent: s.sub.sent,
+      subNotSent: !s.sub.sent,
+      hasToast: !!s.toast,
+      toast: s.toast || '',
+      custOpen: s.cust,
+      custRot: s.cust ? '180deg' : '0deg',
+      toggleCust: () => this.setState({ cust: !s.cust }),
+      heroL1: HEROES[s.hero][0],
+      heroL2: HEROES[s.hero][1],
+      heroDots: HEROES.map((_, i) => ({
+        w: i === s.hero ? '36px' : '10px',
+        bg: i === s.hero ? '#231F20' : 'rgba(35,31,32,.3)',
+        onClick: () => this.setState({ hero: i }),
+      })),
+      catTabs: Object.keys(CAT).map((k) => ({
+        l: (k === 'Most Popular' ? '' : '') + k,
+        bg: s.cat === k ? '#231F20' : 'transparent',
+        fg: s.cat === k ? '#fff' : '#231F20',
+        dot: s.cat === k ? '#fff' : dotC[k] === '#fff' ? '#FFC72C' : dotC[k],
+        onClick: () => this.setState({ cat: k, car: 1 }),
+      })),
+      carCols: M ? '1fr' : 'repeat(3,minmax(0,1fr))',
+      carItems: vis.map((x, j) => ({
+        t: list[x][0],
+        img:
+          '/assets/illus/' +
+          list[x][0]
+            .toLowerCase()
+            .replace(/&/g, '')
+            .replace(/[^a-z]+/g, '-')
+            .replace(/-+$/, '') +
+          '.svg',
+        icon: CI[list[x][1]],
+        tags: list[x][2].map((t) => ({ t })),
+        op: M || j === 1 ? 1 : 0.55,
+        sc: M || j === 1 ? 1.06 : 0.9,
+        shape: M || j === 1 ? '#FF4F00' : '#EFE6D6',
+        color: M || j === 1 ? '#FF4F00' : '#8C847E',
+      })),
+      carDots: list.map((_, i) => ({
+        w: i === ci ? '28px' : '8px',
+        bg: i === ci ? '#fff' : 'rgba(255,255,255,.4)',
+      })),
+      carPrev: () => this.setState({ car: ci - 1 }),
+      carNext: () => this.setState({ car: ci + 1 }),
+      steps: STEPS3.map(([tab, k, t, d, bg, ic], i) => ({
+        tab,
+        img: 'url(/assets/people/step' + (i + 1) + '.jpg)',
+        hasImg: true,
+        noImg: false,
+        kicker: k,
+        t,
+        d,
+        bg,
+        icon: CI[ic],
+        open: s.stepOpen === i,
+        closed: s.stepOpen !== i,
+        flex: s.stepOpen === i ? (M ? '0 0 auto' : '1 1 0') : M ? '0 0 78px' : '0 0 104px',
+        wm: M ? 'horizontal-tb' : 'vertical-rl',
+        rot: M ? 'none' : 'rotate(180deg)',
+        onClick: () => this.setState({ stepOpen: i }),
+      })),
+      stepH: M ? 'auto' : '560px',
+      stepDir: M ? 'column' : 'row',
+      stepGrid: T ? '1fr' : 'minmax(0,1fr) minmax(0,1fr)',
+      calcCols: T ? '1fr' : 'minmax(0,1.4fr) minmax(0,.8fr)',
+      footCols: T ? '1fr' : 'minmax(0,1.1fr) minmax(0,1fr) minmax(0,.8fr)',
+      showSub: !['apply', 'rideApply', 'status', 'legal'].includes(P),
+      qr:
+        this.qr ||
+        (this.qr = Array.from({ length: 81 }, (_, i) => {
+          const x = i % 9,
+            y = Math.floor(i / 9),
+            corner = (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5);
+          const ring = corner && !(x % 6 === 1 && y % 6 === 1);
+          return { c: corner ? (ring ? '#111' : '#fff') : (i * 7919) % 3 ? '#111' : '#fff' };
+        })),
+      mobileBar: M && !['apply', 'rideApply'].includes(P),
+    };
+  }
+}

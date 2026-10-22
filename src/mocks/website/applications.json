@@ -1,0 +1,15 @@
+{
+  "_comment": "Mock application records used by the status lookup and duplicate checks.",
+  "statuses": {
+    "WZV-482913": "review",
+    "WZV-310557": "info",
+    "WZV-771204": "approved",
+    "WZV-129930": "rejected"
+  },
+  "appliedPhones": [
+    "8031234567"
+  ],
+  "appliedCacNumbers": [
+    "1234567"
+  ]
+}

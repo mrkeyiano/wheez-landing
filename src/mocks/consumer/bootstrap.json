@@ -1,0 +1,362 @@
+{
+  "carts": {
+    "place": {
+      "name": "Yakojeun",
+      "initials": "YK",
+      "img": "/assets/yakojeun.png",
+      "platform": "chowdeck",
+      "cat": "Korean",
+      "addr": "Admiralty Way, Lekki Phase 1 · 2.1 km",
+      "items": [
+        [
+          "2×",
+          "Bibimbap",
+          "Beef, extra egg",
+          4200
+        ],
+        [
+          "2×",
+          "Korean fried chicken",
+          "Yangnyeom, spicy",
+          3400
+        ],
+        [
+          "1×",
+          "Kimchi",
+          "Side",
+          800
+        ],
+        [
+          "1×",
+          "Iced barley tea",
+          "Large",
+          1000
+        ]
+      ],
+      "delivery": 900,
+      "service": 300,
+      "theirs": 12450,
+      "orderNo": "WZ-48213",
+      "ref": "NP-482130",
+      "acct": "9012482130",
+      "scenario": "normal"
+    },
+    "chilli": {
+      "name": "Yellow Chilli",
+      "initials": "YC",
+      "platform": "chowdeck",
+      "cat": "Nigerian",
+      "addr": "Joel Ogunnaike St, Ikeja GRA · 3.4 km",
+      "items": [
+        [
+          "1×",
+          "Seafood okra",
+          "Large",
+          7500
+        ],
+        [
+          "2×",
+          "Pounded yam",
+          "",
+          2400
+        ],
+        [
+          "1×",
+          "Asun",
+          "Peppered goat",
+          3200
+        ],
+        [
+          "2×",
+          "Zobo",
+          "Chilled",
+          1500
+        ]
+      ],
+      "delivery": 1000,
+      "service": 300,
+      "theirs": 18200,
+      "orderNo": "WZ-48214",
+      "ref": "NP-482147",
+      "acct": "9012482147",
+      "scenario": "partial",
+      "unavailable": [
+        2,
+        3
+      ]
+    },
+    "cr": {
+      "name": "Chicken Republic",
+      "initials": "CR",
+      "platform": "glovo",
+      "cat": "Fast food",
+      "addr": "Allen Avenue, Ikeja · 1.8 km",
+      "items": [
+        [
+          "1×",
+          "Refuel Max",
+          "Jollof + chicken",
+          3200
+        ],
+        [
+          "1×",
+          "Chicken wings",
+          "6 pieces",
+          1700
+        ]
+      ],
+      "delivery": 700,
+      "service": 300,
+      "theirs": 6900,
+      "orderNo": "WZ-48215",
+      "ref": "NP-482159",
+      "acct": "9012482159",
+      "scenario": "declined"
+    },
+    "suya": {
+      "name": "Suya Spot",
+      "initials": "SS",
+      "platform": "heyfood",
+      "cat": "Grills",
+      "addr": "Ozumba Mbadiwe Ave, VI · 4.0 km",
+      "items": [
+        [
+          "1×",
+          "Beef suya",
+          "Large, extra yaji",
+          3800
+        ],
+        [
+          "1×",
+          "Chicken suya",
+          "Regular",
+          1800
+        ]
+      ],
+      "delivery": 900,
+      "service": 300,
+      "theirs": 8000,
+      "orderNo": "WZ-48216",
+      "ref": "NP-482162",
+      "acct": "9012482162",
+      "scenario": "normal"
+    },
+    "mama": {
+      "name": "Mama Tee's",
+      "initials": "MT",
+      "platform": "chowdeck",
+      "cat": "Nigerian",
+      "addr": "Admiralty Way, Lekki Phase 1 · 1.9 km",
+      "items": [
+        [
+          "1×",
+          "Jollof rice",
+          "Party size",
+          4500
+        ],
+        [
+          "1×",
+          "Chicken",
+          "Fried",
+          2000
+        ],
+        [
+          "2×",
+          "Moi moi",
+          "",
+          2400
+        ],
+        [
+          "1×",
+          "Plantain",
+          "Fried",
+          1200
+        ]
+      ],
+      "delivery": 1500,
+      "service": 500,
+      "theirs": 14000,
+      "orderNo": "WZ-48218",
+      "ref": "NP-482184",
+      "acct": "9012482184",
+      "scenario": "issue"
+    },
+    "shot": {
+      "name": "Kilimanjaro",
+      "initials": "KJ",
+      "platform": "glovo",
+      "cat": "Fast food",
+      "addr": "Admiralty Way, Lekki Phase 1 · 1.6 km",
+      "items": [
+        [
+          "1×",
+          "Jollof combo",
+          "With coleslaw",
+          3500
+        ],
+        [
+          "1×",
+          "Chicken & chips",
+          "",
+          2900
+        ],
+        [
+          "1×",
+          "Coke",
+          "50cl",
+          600
+        ]
+      ],
+      "delivery": 1100,
+      "service": 300,
+      "theirs": 9800,
+      "orderNo": "WZ-48217",
+      "ref": "NP-482175",
+      "acct": "9012482175",
+      "scenario": "normal"
+    }
+  },
+  "platformNames": {
+    "chowdeck": "Chowdeck",
+    "glovo": "Glovo",
+    "heyfood": "Heyfood",
+    "screenshot": "Screenshot"
+  },
+  "platformDescriptions": {
+    "chowdeck": "Most restaurants in Lagos",
+    "glovo": "Restaurants and quick bites",
+    "heyfood": "Local spots and grills"
+  },
+  "addresses": {
+    "home": {
+      "label": "Home",
+      "line": "7 Fola Osibo Rd, Lekki Phase 1"
+    },
+    "office": {
+      "label": "Office",
+      "line": "Plot 5 Adeola Odeku St, Victoria Island"
+    },
+    "far": {
+      "label": "Mum's place",
+      "line": "14 Ojo Rd, Ikorodu"
+    }
+  },
+  "pastOrders": [
+    {
+      "key": "WZ-47102",
+      "name": "Yellow Chilli",
+      "date": "14 Oct",
+      "items": [
+        [
+          "1×",
+          "Seafood okra",
+          7500
+        ],
+        [
+          "2×",
+          "Pounded yam",
+          2400
+        ]
+      ],
+      "total": 11200,
+      "save": 1900,
+      "ref": "NP-471022",
+      "status": "Delivered"
+    },
+    {
+      "key": "WZ-46881",
+      "name": "Chicken Republic",
+      "date": "11 Oct",
+      "items": [
+        [
+          "1×",
+          "Refuel Max",
+          3200
+        ],
+        [
+          "1×",
+          "Chicken wings",
+          1700
+        ]
+      ],
+      "total": 5900,
+      "save": 1000,
+      "ref": "NP-468815",
+      "status": "Delivered"
+    },
+    {
+      "key": "WZ-46620",
+      "name": "Kilimanjaro",
+      "date": "8 Oct",
+      "items": [
+        [
+          "1×",
+          "Jollof combo",
+          3500
+        ],
+        [
+          "2×",
+          "Chicken & chips",
+          5800
+        ]
+      ],
+      "total": 10700,
+      "save": 0,
+      "ref": "NP-466204",
+      "status": "Declined",
+      "refund": 10700
+    },
+    {
+      "key": "WZ-46093",
+      "name": "Bukka Hut",
+      "date": "2 Oct",
+      "items": [
+        [
+          "2×",
+          "Amala & ewedu",
+          4800
+        ],
+        [
+          "2×",
+          "Goat meat",
+          2600
+        ]
+      ],
+      "total": 9350,
+      "save": 1450,
+      "ref": "NP-460931",
+      "status": "Delivered"
+    }
+  ],
+  "coverageAreas": [
+    "Lekki",
+    "Victoria Island",
+    "Ikoyi",
+    "Ajah",
+    "Ikeja",
+    "Yaba",
+    "Surulere",
+    "Maryland"
+  ],
+  "replacementOptions": [
+    [
+      "Beef",
+      1500
+    ],
+    [
+      "Goat meat",
+      2500
+    ],
+    [
+      "Turkey",
+      2050
+    ]
+  ],
+  "savedCartIds": [
+    "place",
+    "chilli",
+    "cr",
+    "suya",
+    "mama"
+  ]
+}

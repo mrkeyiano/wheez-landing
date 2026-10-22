@@ -1,0 +1,26 @@
+/* Global styles from the design file. */
+body{margin:0;background:#E9E4E1;font-family:'Poppins',sans-serif;color:#1E1E1E;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit;color:inherit}
+a{color:#E0551F}a:hover{color:#B8441A}
+@keyframes wzFwd{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes wzBack{from{transform:translateX(-28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes wzFade{from{opacity:0}to{opacity:1}}
+@keyframes wzUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes wzDown{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
+@keyframes wzPop{from{transform:translate(-50%,10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes wzspin{to{transform:rotate(360deg)}}
+@keyframes wzpulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+@keyframes wzscan{0%{top:0}100%{top:calc(100% - 3px)}}
+@keyframes wzBurst{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}@keyframes wzMark{0%{opacity:0;transform:scale(.3) rotate(-18deg)}60%{opacity:1;transform:scale(1.12) rotate(4deg)}80%{transform:scale(.96) rotate(-1deg)}100%{opacity:1;transform:none}}@keyframes wzLetter{0%{opacity:0;transform:translateY(26px) scale(.85)}70%{opacity:1;transform:translateY(-4px)}100%{opacity:1;transform:none}}@keyframes wzTag{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes wzRing{0%{transform:scale(.6);opacity:.5}100%{transform:scale(2.4);opacity:0}}@keyframes wzSwing{0%,100%{transform:rotate(8deg)}20%{transform:rotate(-10deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}@keyframes wzbar{from{width:0}to{width:100%}}
+
+/* Hover / active states from the design (style-hover / style-active). */
+.scp0:hover{background:rgba(255,255,255,.3) !important}
+.scp1:hover{background:#000 !important}
+.scp2:active{transform:scale(.985) !important}
+.scp3:hover{background:#E0551F !important}
+.scp4:active{transform:scale(.98) !important}
+.scp5:hover{background:#FFF1C7 !important}
+.scp6:hover{background:#F0EEEB !important}
+.scp7:hover{background:#529C70 !important}
+.scp8:hover{background:#F1EFEC !important}
+.scp9:active{transform:scale(.85) !important}

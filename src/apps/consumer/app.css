@@ -1,0 +1,14 @@
+/* On phones the app fills the screen instead of sitting in the device frame. */
+@media (max-width: 500px) {
+  #root > .sc-host > div:first-child {
+    padding: 0 !important;
+    min-height: 100dvh !important;
+  }
+  [data-screen-label='Phone'] {
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}

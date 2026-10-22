@@ -1,0 +1,10 @@
+/* The design runtime applied this to full-page designs (website, customer app, admin). */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+#root,
+#root > .sc-host {
+  height: 100%;
+}
