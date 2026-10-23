@@ -2,7 +2,7 @@
 const env = import.meta.env;
 
 export const config = {
-  // Base URL of the Wheez API, e.g. https://api.weez.co. No trailing slash.
+  // Base URL of the Wheez API, e.g. https://api.wheez.co. No trailing slash.
   apiBaseUrl: (env.VITE_API_BASE_URL || '').replace(/\/+$/, ''),
   // While true, every API call is answered from the JSON fixtures in src/mocks.
   useMocks: env.VITE_USE_MOCKS !== 'false',

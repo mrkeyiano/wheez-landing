@@ -27,7 +27,7 @@ Everything currently runs on **static JSON data** (`src/mocks/`). Switching to t
 - [Working on the UI](#working-on-the-ui)
 - [Demo tools](#demo-tools)
 - [Docker](#docker)
-- [Deployment (dev.weez.co)](#deployment-devweezco)
+- [Deployment (dev.wheez.co)](#deployment-devweezco)
 - [Cloudflare](#cloudflare)
 - [Rollback and operations](#rollback-and-operations)
 - [Troubleshooting](#troubleshooting)
@@ -70,7 +70,7 @@ Vite inlines these **at build time**. Changing them means rebuilding. The deploy
 
 | Variable               | Default | Purpose                                                                                     |
 | ---------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL`    | `""`    | API origin, e.g. `https://api.weez.co`, no trailing slash. Empty means same origin.          |
+| `VITE_API_BASE_URL`    | `""`    | API origin, e.g. `https://api.wheez.co`, no trailing slash. Empty means same origin.          |
 | `VITE_USE_MOCKS`       | `true`  | `true`: every API call is answered from the JSON fixtures. `false`: calls go to the live API. |
 | `VITE_MOCK_LATENCY_MS` | `500`   | Default latency for mock responses. Some mocks use the design's own timings instead.         |
 | `VITE_DEMO_TOOLS`      | `true`  | Shows the design's Demo panels and demo-only hints. Turn it off for production.               |
@@ -396,7 +396,7 @@ Most actions in the vendor and admin apps update the screen immediately and sync
 
 ## Demo tools
 
-The designs include "Demo" panels that jump to any screen or trigger events (new order, rider arrived, payment failed, network error, scenario carts…). They are on when `VITE_DEMO_TOOLS=true` (the default for dev.weez.co). Demo-only hints, such as "demo: any 6 digits", also only show then. Set `VITE_DEMO_TOOLS=false` for production builds.
+The designs include "Demo" panels that jump to any screen or trigger events (new order, rider arrived, payment failed, network error, scenario carts…). They are on when `VITE_DEMO_TOOLS=true` (the default for dev.wheez.co). Demo-only hints, such as "demo: any 6 digits", also only show then. Set `VITE_DEMO_TOOLS=false` for production builds.
 
 ---
 
@@ -411,7 +411,7 @@ The `Dockerfile` has two stages:
 docker build -t wheez-frontend \
   --build-arg VITE_USE_MOCKS=true \
   --build-arg VITE_DEMO_TOOLS=true \
-  --build-arg VITE_API_BASE_URL=https://api.weez.co \
+  --build-arg VITE_API_BASE_URL=https://api.wheez.co \
   .
 docker run --rm -p 8080:80 wheez-frontend
 # http://localhost:8080  /app/  /vendor/  /admin/  /healthz
@@ -428,7 +428,7 @@ The nginx setup (`deploy/nginx/`):
 
 ---
 
-## Deployment (dev.weez.co)
+## Deployment (dev.wheez.co)
 
 ### Pipeline
 
@@ -506,7 +506,7 @@ Once the server is up, the files on it are:
 2. **SSL/TLS mode**, either:
    - **Flexible:** works immediately. Visitors use HTTPS to Cloudflare, and Cloudflare reaches the server over HTTP on port 80.
    - **Full (strict)** (recommended):
-     1. In Cloudflare, go to **SSL/TLS → Origin Server → Create certificate** for `dev.weez.co`.
+     1. In Cloudflare, go to **SSL/TLS → Origin Server → Create certificate** for `dev.wheez.co`.
      2. On the server, save the certificate as `/opt/wheez/frontend/certs/origin.pem` and the private key as `/opt/wheez/frontend/certs/origin.key`.
      3. Run `docker restart wheez-frontend` (or redeploy). The logs should show `wheez: HTTPS enabled on :443`.
      4. Switch Cloudflare to **Full (strict)**.
