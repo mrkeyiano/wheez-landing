@@ -1,4 +1,4 @@
-name: Deploy to dev (dev.wheez.co)
+name: Deploy (wheez.co)
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: dev
-      url: https://dev.wheez.co
+      url: https://wheez.co
     env:
       IMAGE_TAG: ${{ github.sha }}
       SSH_HOST: ${{ secrets.SSH_HOST }}

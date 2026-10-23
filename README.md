@@ -27,7 +27,7 @@ Everything currently runs on **static JSON data** (`src/mocks/`). Switching to t
 - [Working on the UI](#working-on-the-ui)
 - [Demo tools](#demo-tools)
 - [Docker](#docker)
-- [Deployment (dev.wheez.co)](#deployment-devweezco)
+- [Deployment (wheez.co)](#deployment-wheezco)
 - [Cloudflare](#cloudflare)
 - [Rollback and operations](#rollback-and-operations)
 - [Troubleshooting](#troubleshooting)
@@ -396,7 +396,7 @@ Most actions in the vendor and admin apps update the screen immediately and sync
 
 ## Demo tools
 
-The designs include "Demo" panels that jump to any screen or trigger events (new order, rider arrived, payment failed, network error, scenario carts…). They are on when `VITE_DEMO_TOOLS=true` (the default for dev.wheez.co). Demo-only hints, such as "demo: any 6 digits", also only show then. Set `VITE_DEMO_TOOLS=false` for production builds.
+The designs include "Demo" panels that jump to any screen or trigger events (new order, rider arrived, payment failed, network error, scenario carts…). They are on when `VITE_DEMO_TOOLS=true` (the default for wheez.co). Demo-only hints, such as "demo: any 6 digits", also only show then. Set `VITE_DEMO_TOOLS=false` for production builds.
 
 ---
 
@@ -428,7 +428,7 @@ The nginx setup (`deploy/nginx/`):
 
 ---
 
-## Deployment (dev.wheez.co)
+## Deployment (wheez.co)
 
 ### Pipeline
 
@@ -477,7 +477,7 @@ Go to Repository → **Settings → Secrets and variables → Actions**. Add the
 | `VITE_DEMO_TOOLS`      | `true`                | Demo panels on/off                     |
 | `VITE_MOCK_LATENCY_MS` | `500`                 | Mock latency                           |
 
-Changing a `VITE_*` variable takes effect on the next deploy. Use **Actions → Deploy to dev → Run workflow** to redeploy without a new commit.
+Changing a `VITE_*` variable takes effect on the next deploy. Use **Actions → Deploy (wheez.co) → Run workflow** to redeploy without a new commit.
 
 ### Server requirements
 
@@ -502,11 +502,11 @@ Once the server is up, the files on it are:
 
 ## Cloudflare
 
-1. **DNS:** add an `A` record with name `dev`, IPv4 set to the droplet IP, proxy status **Proxied** (orange cloud).
+1. **DNS:** add an `A` record with name `@` (the root, `wheez.co`), IPv4 set to the droplet IP, proxy status **Proxied** (orange cloud). Optionally add the same record for `www`.
 2. **SSL/TLS mode**, either:
    - **Flexible:** works immediately. Visitors use HTTPS to Cloudflare, and Cloudflare reaches the server over HTTP on port 80.
    - **Full (strict)** (recommended):
-     1. In Cloudflare, go to **SSL/TLS → Origin Server → Create certificate** for `dev.wheez.co`.
+     1. In Cloudflare, go to **SSL/TLS → Origin Server → Create certificate** for `wheez.co` and `*.wheez.co` (the default).
      2. On the server, save the certificate as `/opt/wheez/frontend/certs/origin.pem` and the private key as `/opt/wheez/frontend/certs/origin.key`.
      3. Run `docker restart wheez-frontend` (or redeploy). The logs should show `wheez: HTTPS enabled on :443`.
      4. Switch Cloudflare to **Full (strict)**.
