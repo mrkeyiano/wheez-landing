@@ -2,7 +2,7 @@
 
 # ---- build ----
 FROM node:20-alpine AS build
-WORKDIR /app
+WORKDIR /build
 
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -27,7 +27,7 @@ FROM nginx:1.27-alpine
 COPY deploy/nginx/site.conf /etc/nginx/snippets/wheez-site.conf
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=755 deploy/nginx/40-wheez-ssl.sh /docker-entrypoint.d/40-wheez-ssl.sh
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=build /build/dist /usr/share/nginx/html
 
 EXPOSE 80 443
 
