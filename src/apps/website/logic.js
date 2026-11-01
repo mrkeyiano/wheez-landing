@@ -70,6 +70,9 @@ export default class WebsiteLogic extends DCLogic {
       logo: null,
       photos: [],
       address: '',
+      addrPicked: false,
+      places: [],
+      coords: null,
       area: '',
       pin: null,
       landmark: '',
@@ -134,6 +137,8 @@ export default class WebsiteLogic extends DCLogic {
         location: {
           address: v.address.trim(),
           area: v.area,
+          lat: v.coords?.lat,
+          lng: v.coords?.lng,
           landmark: v.landmark.trim() || undefined,
           hours: v.hours.map((h, i) => ({ day: this.DAYS[i].toLowerCase(), open: h.open, from: h.from, to: h.to })),
           prepTime: PREP_TIMES[v.prep],
@@ -294,6 +299,7 @@ export default class WebsiteLogic extends DCLogic {
   }
   componentWillUnmount() {
     window.removeEventListener('popstate', this.onPop);
+    clearTimeout(this.placesT);
   }
   go = (p) => {
     this.setState({ page: p, menu: false });
@@ -478,6 +484,29 @@ export default class WebsiteLogic extends DCLogic {
       if (!r.agree) e.agree = 'You need to agree to continue.';
     }
     return e;
+  }
+  // Suggestions are street-level, so keep the house number the vendor typed.
+  withHouseNo(typed, label) {
+    const no = (typed.match(/^\s*(\d+[A-Za-z]?)\b/) || [])[1];
+    return no && !/^\d/.test(label) ? no + ' ' + label : label;
+  }
+  // Store address: suggestions come from GET /v1/public/places/autocomplete
+  // (debounced). Picking one also gives the store's coordinates.
+  onAddress(address) {
+    this.setState((st) => ({ v: { ...st.v, address, addrPicked: false, coords: null } }));
+    clearTimeout(this.placesT);
+    if (address.trim().length < 3) {
+      this.setState((st) => ({ v: { ...st.v, places: [] } }));
+      return;
+    }
+    this.placesT = setTimeout(() => {
+      api.placeSuggestions(address.trim()).then(
+        (places) => {
+          if (this.state.v.address === address) this.setState((st) => ({ v: { ...st.v, places } }));
+        },
+        () => {}, // suggestions are optional; the address is geocoded on submit anyway
+      );
+    }, 300);
   }
   // Phone number with SMS verification, shared by the vendor contact step and
   // the rider "About you" step. A verified phone gives the applicant token the
@@ -736,37 +765,24 @@ export default class WebsiteLogic extends DCLogic {
           req: 1,
           placeholder: 'Start typing, e.g. 14 Admiralty Way, Lekki Phase 1',
           value: v.address,
-          onChange: set('address'),
+          onChange: (e) => this.onAddress(e.target.value),
           err: E.address,
-          sugg:
-            v.address.length >= 3 && !v.addrPicked
-              ? [
-                  'Admiralty Way, Lekki Phase 1',
-                  'Adeola Odeku St, Victoria Island',
-                  'Herbert Macaulay Way, Yaba',
-                  'Allen Avenue, Ikeja',
-                ]
-                  .filter((x) => !v.address.toLowerCase().includes(x.toLowerCase()))
-                  .slice(0, 3)
-                  .map((x) => ({
-                    l: v.address.replace(/,.*$/, '') + ', ' + x,
-                    onClick: () =>
-                      this.setState((st) => ({
-                        v: {
-                          ...st.v,
-                          address: st.v.address.replace(/,.*$/, '') + ', ' + x,
-                          addrPicked: true,
-                          area: x.includes('Lekki')
-                            ? 'Lekki'
-                            : x.includes('Victoria')
-                              ? 'Victoria Island'
-                              : x.includes('Yaba')
-                                ? 'Yaba'
-                                : 'Ikeja',
-                        },
-                      })),
-                  }))
-              : [],
+          sugg: v.addrPicked
+            ? []
+            : (v.places || []).slice(0, 3).map((x) => ({
+                l: x.label,
+                onClick: () =>
+                  this.setState((st) => ({
+                    v: {
+                      ...st.v,
+                      address: this.withHouseNo(st.v.address, x.label),
+                      addrPicked: true,
+                      places: [],
+                      coords: { lat: x.lat, lng: x.lng },
+                      area: this.AREAS.find((ar) => ar !== 'Other' && x.label.includes(ar)) || st.v.area,
+                    },
+                  })),
+              })),
         }),
         this.F({
           kind: 'chips',
