@@ -104,19 +104,23 @@
     "Customers": [
       {
         "q": "What is Wheez?",
-        "a": "Wheez gives you a discounted price on carts you've built on supported delivery apps, for food, groceries, pharmacy and more. You pay us, and we get your order delivered."
+        "a": "Wheez gives you a lower price on carts you've built on any delivery app, for food, groceries, pharmacy and more. Upload a screenshot of your cart, pay us, and we deliver it from the same store."
       },
       {
         "q": "Can I order on the website?",
         "a": "No, Wheez works in the app. Download it from Google Play or the App Store."
       },
       {
-        "q": "Is Wheez a food delivery app?",
-        "a": "Not exactly. You keep shopping on Chowdeck, Glovo and your favourite apps. Wheez just makes your cart cheaper."
+        "q": "Is Wheez part of Chowdeck or Glovo?",
+        "a": "No. Wheez is an independent company. You can bring a cart from any delivery app, and we deliver it from the same store for less."
       },
       {
-        "q": "Which apps are supported?",
-        "a": "Chowdeck, Glovo, with more coming soon."
+        "q": "Is Wheez a food delivery app?",
+        "a": "Not exactly. You keep building your cart on the apps you already use, then bring it to Wheez. Restaurants add the app's commission to menu prices. Wheez charges stores less, so you pay less."
+      },
+      {
+        "q": "Which delivery apps can I use?",
+        "a": "Chowdeck, Glovo or any other delivery app. Upload a screenshot of your cart and we read it. You can save up to 35%*. *Highest saving on a real cart checked in the last 30 days. Most carts save less."
       },
       {
         "q": "Where is Wheez available?",
@@ -124,7 +128,7 @@
       },
       {
         "q": "Do you see my delivery app password?",
-        "a": "Never. When you connect, you approve access on your delivery app itself."
+        "a": "Never. Wheez doesn't ask for your delivery app login. You just upload a screenshot of your cart."
       },
       {
         "q": "Can I change items in Wheez?",
@@ -165,7 +169,7 @@
         "a": "[Free to join / onboarding fee]. [Commission or fee per order: X%.]"
       },
       {
-        "q": "Do I need to be on Chowdeck or Glovo?",
+        "q": "Do I need to be on another delivery app?",
         "a": "[Your policy, e.g. \"No, but if you already are, tell us so we can match your menu.\"]"
       },
       {
@@ -174,7 +178,7 @@
       },
       {
         "q": "Who delivers?",
-        "a": "We book a courier from our delivery partners for every order."
+        "a": "We book a courier from our courier partners for every order."
       },
       {
         "q": "What if I can't fulfil an order?",

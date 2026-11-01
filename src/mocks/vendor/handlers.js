@@ -11,24 +11,33 @@ const demoWorkspace = () => ({
   ...workspace,
   demo: { ...workspace.demo, pendingApplication: accounts.pendingApplication },
 });
+// challengeId -> phone, for the OTP flow.
+const challenges = new Map();
 
-// Mock mode always hands out the demo workspace so the demo panel works
-// before signing in.
+// Mock mode always hands out the demo workspace so the demo panel works before signing in.
 export function bootstrap() {
   return respond({ session: vendorSession.get(), workspace: demoWorkspace() }, 0);
 }
+export const getWorkspace = () => respond(demoWorkspace());
+// No live events with mocks: new orders come from the demo panel.
+export const stream = () => () => {};
 
+// Auth
 export async function requestOtp(phone) {
-  if (digits(phone).length < 10) return fail('Enter your phone number', { status: 422 });
-  return ok({ expiresIn: 300 });
+  if (digits(phone).length < 10) return fail('Enter your full phone number.', { status: 422 });
+  const challengeId = 'ch_' + Math.random().toString(36).slice(2, 10);
+  challenges.set(challengeId, digits(phone).slice(-10));
+  return respond({ challengeId, expiresIn: 300 });
 }
 
-export async function verifyOtp(phone, code) {
+export async function verifyOtp(challengeId, code) {
   if (digits(code).length !== 6 || code === accounts.invalidCode) {
-    return fail('That code is not correct. Try again.', { status: 401, code: 'invalid_code' });
+    return fail('That code is not correct. Try again.', { status: 422, code: 'invalid_code' });
   }
+  const phone = challenges.get(challengeId);
+  if (!phone) return fail('That code has expired. Send a new one.', { status: 422, code: 'expired' });
   const token = mockToken('vendor');
-  if (accounts.pendingPhones.includes(digits(phone))) {
+  if (accounts.pendingPhones.includes(phone)) {
     return respond({
       token,
       expiresAt: sessionExpiry(),
@@ -37,11 +46,12 @@ export async function verifyOtp(phone, code) {
       staff: [],
     });
   }
+  const { id, name, area } = workspace.store;
   return respond({
     token,
     expiresAt: sessionExpiry(),
     application: { status: 'approved' },
-    store: { id: workspace.store.id, name: workspace.store.name, branch: workspace.store.branch },
+    store: { id, name, area },
     staff: workspace.staff,
     workspace: demoWorkspace(),
   });
@@ -54,49 +64,35 @@ export async function selectStaff(staffId) {
 }
 
 export const logout = () => ok();
-export const getWorkspace = () => respond(workspace);
 
 // Orders
 export const acceptOrder = () => ok();
+export const acceptPartial = () => ok();
 export const declineOrder = () => ok();
-export const reportItemIssue = () => ok();
-export const startPreparing = () => ok();
-export const extendPrep = () => ok();
 export const markReady = () => ok();
-export const verifyRider = () => ok();
+export const extendPrep = () => ok();
 export const handOver = () => ok();
 export const reportRider = () => ok();
-export const acceptPrescription = () => ok();
-export const saveOrderPhoto = () => ok();
+export const approvePrescription = () => ok();
+export const reportItemIssue = () => ok();
+export const sendOrderMessage = () => ok();
 
-// Store & menu
-export const setStoreStatus = () => ok();
-export const setItemAvailability = () => ok();
-export const addMenuItem = () => ok();
-export const addMenuCategory = () => ok();
-export const switchBranch = () => ok();
-export const updateSettings = () => ok();
-export const addStaff = () => ok();
+// Store & staff
+export const updateStore = () => ok();
+export async function addStaff({ phone, role }) {
+  if (digits(phone).length < 10) return fail('Enter a full phone number.', { status: 422 });
+  return respond({ id: 'sf_' + Math.random().toString(36).slice(2, 8), name: 'New staff', role, phone });
+}
 export const removeStaff = () => ok();
-export const uploadDocument = () => ok();
 
-// Earnings
+// Money
 export const setPayoutSchedule = () => ok();
-export const requestBankOtp = () => ok({ sentTo: workspace.store.ownerPhone });
-export async function resolveBankAccount(accountNumber) {
-  if (digits(accountNumber).length !== 10) return fail('Enter a 10-digit account number', { status: 422 });
-  return respond({ accountName: accounts.bankAccountName, bankName: accounts.bankName }, 300);
-}
-export async function verifyBankAccount({ accountNumber, code }) {
-  if (digits(code).length < 6 || code === accounts.invalidCode)
-    return fail('That code is not correct', { status: 422, code: 'invalid_code' });
-  return respond({ bank: `${accounts.bankName} •••• ${digits(accountNumber).slice(-4)}` });
-}
-export const disputeRefund = () => ok();
+export const disputeDeduction = () => ok();
 
-// Growth & support
-export const setPromotion = () => ok();
-export const replyToReview = () => ok();
-export async function sendSupportMessage() {
-  return respond({ reply: { me: false, text: 'Thanks. A wheez agent will reply within 2 minutes.' } }, 1200);
+// Inbox & support (the design's canned replies and timings)
+export const markInboxRead = () => ok();
+export async function sendSupportMessage(text) {
+  const update = /update my store/i.test(text);
+  const reply = update ? accounts.supportReplies.storeUpdate : accounts.supportReplies.default;
+  return respond({ reply: { me: false, text: reply } }, update ? 1000 : 1100);
 }

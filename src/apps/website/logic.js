@@ -608,7 +608,7 @@ export default class WebsiteLogic extends DCLogic {
           kind: 'chips',
           label: 'Are you already on any delivery apps?',
           options: this.opt(
-            ['Chowdeck', 'Glovo', 'Other', 'Not yet'],
+            ['Yes, on other apps', 'Not yet'],
             (x) => v.apps.includes(x),
             (x) =>
               S(
@@ -1194,20 +1194,7 @@ export default class WebsiteLogic extends DCLogic {
     return [];
   }
   extraVals(s) {
-    const tags = [
-        ['Chowdeck', '/assets/chowdeck.png'],
-        ['Glovo', '/assets/glovo.png'],
-        ['Heyfood', '/assets/heyfood.png'],
-      ],
-      t = s.tag || 0;
     return {
-      heroTags: tags.map(([n, logo], i) => ({
-        n,
-        logo,
-        y: i === t ? '0%' : i === (t + 2) % 3 ? '-110%' : '110%',
-        op: i === t ? 1 : 0,
-      })),
-      tagName: tags[t][0],
       logoSrc: s.logoHot ? '/assets/wheez-w-red.png' : '/assets/wheez-w-white.png',
       logoColor: s.logoHot ? '#FF0000' : '#fff',
       logoIn: () => this.setState({ logoHot: true }),
@@ -1217,7 +1204,7 @@ export default class WebsiteLogic extends DCLogic {
   renderVals() {
     if (!window.__wzTag)
       window.__wzTag = setInterval(
-        () => window.__wzSite && window.__wzSite.setState((st) => ({ tag: ((st.tag || 0) + 1) % 3 })),
+        () => window.__wzSite && window.__wzSite.setState((st) => ({ tag: ((st.tag || 0) + 1) % 2 })),
         2200,
       );
     if (!this.rz) {
@@ -1228,7 +1215,7 @@ export default class WebsiteLogic extends DCLogic {
     }
     if (!window.__wzHero)
       window.__wzHero = setInterval(
-        () => window.__wzSite && window.__wzSite.setState((st) => ({ hero: (st.hero + 1) % 3 })),
+        () => window.__wzSite && window.__wzSite.setState((st) => ({ hero: 0 })),
         4200,
       );
     window.__wzSite = this;
@@ -1238,11 +1225,7 @@ export default class WebsiteLogic extends DCLogic {
       T = s.w < 1100,
       v = s.v,
       r = s.r;
-    const HEROES = [
-      ['Same cart.', 'Smaller bill.'],
-      ['Food. Groceries.', 'Pharmacy.'],
-      ['Pay safe.', 'Pay less.'],
-    ];
+    const HEROES = [['Same cart.', 'Smaller bill.']];
     const CI = {
       cart: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2M9.5 20h.01M17 20h.01',
       food: 'M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-1.6 1.2-2.5 3.4-2.5 6.2 0 2.3 1 3.8 2.5 3.8v8',
@@ -1307,7 +1290,7 @@ export default class WebsiteLogic extends DCLogic {
         'Bring it to Wheez',
         'Step 2',
         'Bring it to Wheez.',
-        "Connect your delivery app and we'll pull your cart, or upload a screenshot and we'll read it.",
+        "Upload a screenshot of your cart from any delivery app and we'll read it.",
         '#3DB0E4',
         'link',
       ],
@@ -1870,8 +1853,9 @@ export default class WebsiteLogic extends DCLogic {
       custOpen: s.cust,
       custRot: s.cust ? '180deg' : '0deg',
       toggleCust: () => this.setState({ cust: !s.cust }),
-      heroL1: HEROES[s.hero][0],
-      heroL2: HEROES[s.hero][1],
+      heroL1: HEROES[0][0],
+      heroL2: HEROES[0][1],
+      brandName: ['Chowdeck', 'Glovo'][(s.tag || 0) % 2],
       heroDots: HEROES.map((_, i) => ({
         w: i === s.hero ? '36px' : '10px',
         bg: i === s.hero ? '#231F20' : 'rgba(35,31,32,.3)',

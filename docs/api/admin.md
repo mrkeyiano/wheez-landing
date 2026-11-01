@@ -63,7 +63,12 @@ Any fixture team email with **any password of 8+ characters**:
   "seed": {
     "pastOrders": [], "appOrders": [], "issueOrders": [], "waitingIssueOrder": {},
     "reviewQueue": [], "disputeNotes": [], "storeSetup": {}, "storeOverrides": {}, "expiredDocs": {}
-  }
+  },
+  "applications": [{ "id": "WZV-482913", "status": "New", "biz": "Ofada Republic", "type": "Restaurant / food spot",
+                     "area": "Yaba", "owner": "Kemi Adebayo", "phone": "0809 214 7730", "bank": "GTBank",
+                     "acct": "0123948812", "acctName": "OFADA REPUBLIC LTD", "ago": 38,
+                     "docs": [{ "name": "CAC certificate", "no": "RC 1948823", "file": "CAC_certificate.pdf", "req": 1 }],
+                     "log": [], "...": "see src/mocks/admin/applications.json" }]
 }
 ```
 
@@ -74,6 +79,13 @@ Notes:
   history and a live order stream on the client (the prototype's simulation). When the live API is ready, replace
   `seed` with real `orders`, `refunds`, `reviews`, `disputes` and `notifications` lists and drop the client simulation in
   `logic.js` (`seed()`, `spawn()`, `simStep()`).
+
+- `applications` are the vendor applications submitted on the website (`/sell`), shown on the Applications page. The
+  client fills in defaults for missing optional fields (hours, prep, `bankOk`, `pinOk`, `reviewer`, …) and prepends a
+  "Submitted on wheez.ng/sell" log entry. `docs[].file` is `null` when the vendor has not uploaded the file yet and `""`
+  when the check has no file (e.g. a registration number only). `ago` is minutes since submission. If the field is
+  missing the page is just empty. The live API serves the same list at `GET /v1/admin/applications?kind=vendor&status=`
+  and one application at `GET /v1/admin/applications/:id`.
 
 ## Actions
 
@@ -101,6 +113,10 @@ on error the message is shown as a toast.
 | renewStoreDocument | POST `/v1/admin/stores/:storeId/documents/renew` | `{ document, expires }` |
 | remindStoreDocument | POST `/v1/admin/stores/:storeId/documents/remind` | `{ document }` |
 | retryStorePayout | POST `/v1/admin/stores/:storeId/payouts/retry` | – |
+| approveApplication | POST `/v1/admin/applications/:id/approve` | `{ commissionPct? }` (default 15) |
+| requestApplicationInfo | POST `/v1/admin/applications/:id/request-info` | `{ items: string[], message }` |
+| rejectApplication | POST `/v1/admin/applications/:id/reject` | `{ reason }` |
+| resendApplicationLogin | POST `/v1/admin/applications/:id/resend-login` | – |
 | setCustomerBlocked | POST `/v1/admin/customers/:customerId/block` or `/unblock` | – |
 | updatePlatform | PATCH `/v1/admin/platforms/:key` | any of `{ connect, shots, visible }` |
 | addPlatform | POST `/v1/admin/platforms` | `{ key, name }` |
@@ -115,6 +131,16 @@ on error the message is shown as a toast.
 | inviteTeamMember | POST `/v1/admin/team/invites` | `{ name, email, role }` |
 | testWebhook | POST `/v1/admin/integrations/:provider/test-webhook` | – |
 | rotateKeys | POST `/v1/admin/integrations/:provider/rotate-keys` | – |
+
+Applications:
+- `approveApplication` creates the store and sends the vendor app login (WhatsApp + email, template
+  "Vendor login access"). The mock returns `{ ok: true, status: "Approved", storeId }`. The dashboard adds the store
+  locally as `ap` + the last 4 digits of the application id.
+- `requestApplicationInfo` sends `items` (names of the checklist rows not yet verified, e.g. `"CAC certificate"`) and the
+  reviewer's message (template "Application needs info", email + WhatsApp).
+- `rejectApplication` sends one of the reasons in the reject dialog (template "Application not approved", email).
+- `resendApplicationLogin` is **not in the backend spec yet**. The path above is the proposed one.
+- Ticking checklist rows (documents, payout account, map pin) is client-only for now. The spec has no endpoint for it.
 
 Banner images are currently sent as data URLs (the design crops uploads to 1080 × 540 on the client). For the live API
 an upload endpoint returning a CDN URL is recommended.

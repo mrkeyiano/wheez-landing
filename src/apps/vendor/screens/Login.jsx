@@ -1,15 +1,19 @@
-// Screen: Login
+// Screen: 01 Log in
 export default function Login({ $ }) {
   return (
     <div
-      data-screen-label="Login"
+      data-screen-label="01 Log in"
       style={{
         flex: '1',
         display: 'flex',
         flexDirection: 'column',
-        padding: '28px 24px 40px',
+        padding: '28px 22px 28px',
         gap: '22px',
         animation: 'vFade .3s',
+        maxWidth: '480px',
+        width: '100%',
+        margin: '0 auto',
+        boxSizing: 'border-box',
       }}
     >
       <div
@@ -22,7 +26,7 @@ export default function Login({ $ }) {
           alignItems: 'center',
           justifyContent: 'center',
           color: '#fff',
-          fontSize: '24px',
+          fontSize: '26px',
           fontWeight: '800',
         }}
       >
@@ -35,8 +39,8 @@ export default function Login({ $ }) {
         <span style={{ fontSize: '30px', lineHeight: '1.12', fontWeight: '800', letterSpacing: '-.02em' }}>
           Log in to your store
         </span>
-        <span style={{ fontSize: '15px', lineHeight: '1.5', color: '#8A8784' }}>
-          Use the phone number you registered with. No password needed.
+        <span style={{ fontSize: '15px', lineHeight: '1.5', color: '#7D6B60' }}>
+          Enter your store's phone number. We'll text you a 6-digit code. No password.
         </span>
       </div>
       <div style={{ display: 'flex', gap: '10px' }}>
@@ -45,11 +49,11 @@ export default function Login({ $ }) {
             height: '58px',
             padding: '0 16px',
             borderRadius: '14px',
-            background: '#F7F6F3',
+            background: '#F6F1EC',
             display: 'flex',
             alignItems: 'center',
             fontSize: '17px',
-            fontWeight: '600',
+            fontWeight: '700',
           }}
         >
           +234
@@ -60,24 +64,25 @@ export default function Login({ $ }) {
             height: '58px',
             padding: '0 16px',
             borderRadius: '14px',
-            border: `1.5px solid ${$.phoneBd ?? ''}`,
+            border: '2px solid #EDE3DB',
             display: 'flex',
             alignItems: 'center',
             boxSizing: 'border-box',
+            minWidth: '0',
           }}
         >
           <input
             value={$.phone ?? ''}
             onChange={$.onPhone}
             inputMode="numeric"
-            placeholder="802 555 0101"
+            placeholder="803 412 7765"
             style={{
               width: '100%',
               border: 'none',
               outline: 'none',
               background: 'transparent',
               fontSize: '18px',
-              fontWeight: '600',
+              fontWeight: '700',
             }}
           />
         </div>
@@ -88,15 +93,29 @@ export default function Login({ $ }) {
         style={{
           height: '60px',
           border: 'none',
-          borderRadius: '14px',
-          background: $.sendBg ?? '',
+          borderRadius: '16px',
+          background: '#F2622E',
           color: '#fff',
           fontSize: '18px',
-          fontWeight: '700',
+          fontWeight: '800',
           cursor: 'pointer',
         }}
       >
         Send code
+      </button>
+      <button
+        onClick={$.showPending}
+        style={{
+          height: '56px',
+          border: 'none',
+          background: 'none',
+          color: '#7D6B60',
+          fontSize: '15px',
+          fontWeight: '600',
+          cursor: 'pointer',
+        }}
+      >
+        Store not live yet? Check your status
       </button>
     </div>
   );

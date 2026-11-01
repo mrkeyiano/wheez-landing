@@ -2,6 +2,7 @@
 import catalog from './catalog.json';
 import adminConfig from './config.json';
 import orders from './orders.json';
+import applications from './applications.json';
 import { respond, fail, mockToken, sessionExpiry } from '../util';
 import { adminSession } from '../../lib/auth/session';
 
@@ -36,6 +37,7 @@ export const bootstrap = () =>
       catalog,
       config: adminConfig,
       seed: orders,
+      applications,
     },
     0,
   );
@@ -60,6 +62,11 @@ export const reopenStore = () => ok();
 export const renewStoreDocument = () => ok();
 export const remindStoreDocument = () => ok();
 export const retryStorePayout = () => ok({ status: 'Paid' });
+export const approveApplication = ({ id }) =>
+  ok({ status: 'Approved', storeId: 'ap' + String(id).slice(-4) });
+export const requestApplicationInfo = () => ok({ status: 'Needs info' });
+export const rejectApplication = () => ok({ status: 'Rejected' });
+export const resendApplicationLogin = () => ok();
 export const setCustomerBlocked = () => ok();
 export const updatePlatform = () => ok();
 export const addPlatform = () => ok();

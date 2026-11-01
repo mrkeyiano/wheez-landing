@@ -63,10 +63,8 @@ export default function AboutPage({ $ }) {
               animation: 'wzUp .6s .2s both',
             }}
           >
-            Order through a delivery app and the same meal often arrives smaller, at a higher price than you
-            would pay walking into the restaurant. Groceries and essentials carry the same quiet markup, all
-            before service and delivery fees are added. Wheez closes that gap, so you keep the apps and stores
-            you love and pay what things should actually cost.
+            Restaurants add the app's commission to menu prices. Wheez charges stores less, so you pay less. Bring
+            your cart from any delivery app, upload a screenshot, and we deliver it from the same store.
           </p>
           <div
             style={{

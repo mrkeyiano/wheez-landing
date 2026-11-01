@@ -6,27 +6,38 @@ export default function SupportChat({ $ }) {
   return (
     <div
       data-screen-label="Support chat"
-      style={{ flex: '1', display: 'flex', flexDirection: 'column', minHeight: '0', animation: 'vFade .25s' }}
+      style={{
+        position: 'absolute',
+        top: '30px',
+        left: '0',
+        right: '0',
+        bottom: '0',
+        zIndex: '45',
+        background: '#fff',
+        display: 'flex',
+        flexDirection: 'column',
+        animation: 'vFade .2s',
+      }}
     >
       <div
         style={{
-          height: '56px',
           flex: 'none',
           display: 'flex',
           alignItems: 'center',
-          gap: '6px',
-          padding: '0 10px',
-          borderBottom: '1px solid #EEEBE7',
+          gap: '10px',
+          padding: '8px 12px',
+          borderBottom: '1px solid #F2EBE5',
         }}
       >
         <button
-          onClick={$.backSupport}
+          onClick={$.closeSupport}
           aria-label="Back"
           style={{
-            width: '44px',
-            height: '44px',
+            width: '56px',
+            height: '56px',
             border: 'none',
-            background: 'none',
+            borderRadius: '16px',
+            background: '#F6F1EC',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -34,39 +45,45 @@ export default function SupportChat({ $ }) {
           }}
         >
           <svg
-            width="22"
-            height="22"
+            width="24"
+            height="24"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="m15 6-6 6 6 6"></path>
+            <path d="M15 18l-6-6 6-6"></path>
           </svg>
         </button>
-        <span style={{ fontSize: '18px', fontWeight: '800' }}>wheez support</span>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '20px', fontWeight: '800' }}>Wheez support</span>
+          <span style={{ fontSize: '13px', color: '#17803D', fontWeight: '700' }}>
+            Usually replies in 2 min
+          </span>
+        </div>
       </div>
-      <div
-        style={{
-          flex: '1',
-          overflow: 'auto',
-          padding: '14px 18px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-        }}
-      >
-        {each($.sup, (m, i44) => (
-          <Fragment key={i44}>
-            <div style={{ display: 'flex', justifyContent: m?.justify ?? '' }}>
+      <div style={{ flex: '1', overflowY: 'auto', minHeight: '0', background: '#FAF6F2' }}>
+        <div
+          style={{
+            maxWidth: '600px',
+            margin: '0 auto',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          {each($.sup, (m, i24) => (
+            <Fragment key={i24}>
               <div
                 style={{
-                  maxWidth: '270px',
+                  alignSelf: m?.align ?? '',
+                  maxWidth: '80%',
                   background: m?.bg ?? '',
                   color: m?.fg ?? '',
-                  borderRadius: '16px',
+                  borderRadius: '18px',
                   padding: '10px 14px',
                   fontSize: '15px',
                   lineHeight: '1.45',
@@ -74,36 +91,45 @@ export default function SupportChat({ $ }) {
               >
                 {t(m?.text)}
               </div>
-            </div>
-          </Fragment>
-        ))}
+            </Fragment>
+          ))}
+        </div>
       </div>
-      <div style={{ padding: '10px 18px 26px', display: 'flex', gap: '8px', borderTop: '1px solid #EEEBE7' }}>
+      <div
+        style={{
+          flex: 'none',
+          display: 'flex',
+          gap: '8px',
+          padding: '10px 12px',
+          borderTop: '1px solid #F2EBE5',
+        }}
+      >
         <input
           value={$.supText ?? ''}
-          onChange={$.onSup}
+          onChange={$.onSupText}
           placeholder="Type a message"
           style={{
             flex: '1',
-            height: '48px',
-            borderRadius: '999px',
-            border: '1.5px solid #E6E3DF',
-            padding: '0 16px',
-            fontSize: '15px',
+            minWidth: '0',
+            height: '56px',
+            border: '2px solid #EDE3DB',
+            borderRadius: '16px',
+            padding: '0 14px',
             outline: 'none',
+            boxSizing: 'border-box',
           }}
         />
         <button
           onClick={$.sendSup}
           style={{
-            height: '48px',
+            height: '56px',
             padding: '0 18px',
             border: 'none',
-            borderRadius: '999px',
-            background: '#1E1E1E',
+            borderRadius: '16px',
+            background: '#F2622E',
             color: '#fff',
-            fontSize: '15px',
-            fontWeight: '700',
+            fontSize: '16px',
+            fontWeight: '800',
             cursor: 'pointer',
           }}
         >

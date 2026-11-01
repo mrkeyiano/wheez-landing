@@ -1,42 +1,80 @@
 import { Fragment } from 'react';
 import { t, each } from '../../../runtime/template';
 
-// Screen: OTP
+// Screen: 01 Log in · OTP
 export default function OTP({ $ }) {
   return (
     <div
-      data-screen-label="OTP"
+      data-screen-label="01 Log in · OTP"
       style={{
         flex: '1',
         display: 'flex',
         flexDirection: 'column',
-        padding: '28px 24px 40px',
+        padding: '20px 22px 28px',
         gap: '22px',
         animation: 'vFade .3s',
+        maxWidth: '480px',
+        width: '100%',
+        margin: '0 auto',
+        boxSizing: 'border-box',
       }}
     >
+      <button
+        onClick={$.backPhone}
+        style={{
+          width: '56px',
+          height: '56px',
+          border: 'none',
+          borderRadius: '16px',
+          background: '#F6F1EC',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </button>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={{ fontSize: '28px', fontWeight: '800', letterSpacing: '-.02em' }}>Enter the code</span>
-        <span style={{ fontSize: '15px', color: '#8A8784' }}>
-          {'Sent to +234 '}
-          {t($.phoneFmt)}
+        <span style={{ fontSize: '28px', lineHeight: '1.15', fontWeight: '800', letterSpacing: '-.02em' }}>
+          Enter the code
+        </span>
+        <span style={{ fontSize: '15px', lineHeight: '1.5', color: '#7D6B60' }}>
+          We sent 6 digits to +234 {t($.phone)}.
         </span>
       </div>
-      <div style={{ position: 'relative', display: 'flex', gap: '8px' }}>
-        {each($.codeBoxes, (b, i1) => (
-          <Fragment key={i1}>
+      <div
+        style={{
+          position: 'relative',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(6,minmax(0,1fr))',
+          gap: '8px',
+        }}
+      >
+        {each($.otpBoxes, (b, i0) => (
+          <Fragment key={i0}>
             <div
               style={{
-                flex: '1',
-                height: '60px',
+                height: '62px',
                 borderRadius: '14px',
-                background: '#F7F6F3',
                 border: `2px solid ${b?.bd ?? ''}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '24px',
-                fontWeight: '700',
+                fontSize: '26px',
+                fontWeight: '800',
+                background: '#fff',
               }}
             >
               {t(b?.ch)}
@@ -44,52 +82,43 @@ export default function OTP({ $ }) {
           </Fragment>
         ))}
         <input
-          value={$.code ?? ''}
-          onChange={$.onCode}
+          value={$.otp ?? ''}
+          onChange={$.onOtp}
           inputMode="numeric"
+          maxLength={6}
           autoFocus={true}
           style={{
             position: 'absolute',
             inset: '0',
+            opacity: '0',
             width: '100%',
             height: '100%',
-            opacity: '0',
             border: 'none',
-            cursor: 'pointer',
+            cursor: 'text',
           }}
         />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button
-          onClick={$.changePhone}
-          style={{
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
-            fontSize: '15px',
-            fontWeight: '500',
-            color: '#8A8784',
-            padding: '8px 0',
-          }}
-        >
-          Change number
-        </button>
-        <button
-          onClick={$.resend}
-          style={{
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
-            fontSize: '15px',
-            fontWeight: '600',
-            color: '#F2622E',
-            padding: '8px 0',
-          }}
-        >
-          Resend code
-        </button>
-      </div>
-      <span style={{ fontSize: '12px', color: '#A8A4A0', textAlign: 'center' }}>demo: any 6 digits</span>
+      {$.demoTools ? (
+        <>
+          <span style={{ fontSize: '14px', color: '#7D6B60' }}>Demo: type any 6 digits.</span>
+        </>
+      ) : null}
+      <div style={{ flex: '1' }}></div>
+      <button
+        onClick={$.verifyOtp}
+        style={{
+          height: '60px',
+          border: 'none',
+          borderRadius: '16px',
+          background: $.otpBg ?? '',
+          color: '#fff',
+          fontSize: '18px',
+          fontWeight: '800',
+          cursor: 'pointer',
+        }}
+      >
+        Log in
+      </button>
     </div>
   );
 }

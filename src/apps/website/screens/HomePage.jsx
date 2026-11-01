@@ -130,6 +130,19 @@ export default function HomePage({ $ }) {
             <br />
             {t($.heroL2)}
           </h1>
+          <p
+            style={{
+              margin: '-8px 0 0',
+              fontSize: 'clamp(18px,1.8vw,24px)',
+              lineHeight: '1.45',
+              fontWeight: '600',
+              color: '#231F20',
+              maxWidth: '620px',
+              textWrap: 'pretty',
+            }}
+          >
+            Upload your cart from any delivery app. Pay less at the same restaurant.
+          </p>
           <div
             style={{
               position: 'relative',
@@ -211,52 +224,21 @@ export default function HomePage({ $ }) {
                 <span style={{ fontSize: '13px', color: '#8C847E' }}>Your cart</span>
                 <span
                   style={{
-                    position: 'relative',
-                    display: 'inline-flex',
-                    height: '30px',
-                    width: '122px',
-                    overflow: 'hidden',
+                    height: '26px',
+                    padding: '0 12px',
                     borderRadius: '999px',
-                    background: '#F7F2E9',
+                    background: '#EDEBE8',
+                    color: '#6B6560',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    display: 'inline-flex',
+                    alignItems: 'center',
                   }}
                 >
-                  {each($.heroTags, (item2, i2) => (
-                    <Fragment key={i2}>
-                      <span
-                        style={{
-                          position: 'absolute',
-                          inset: '0',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '7px',
-                          padding: '0 8px',
-                          fontSize: '12.5px',
-                          fontWeight: '700',
-                          transform: `translateY(${item2?.y ?? ''})`,
-                          opacity: item2?.op ?? '',
-                          transition: 'transform .55s cubic-bezier(.2,.9,.3,1.25),opacity .4s',
-                        }}
-                      >
-                        <img
-                          src={item2?.logo}
-                          alt=""
-                          style={{
-                            width: '22px',
-                            height: '22px',
-                            borderRadius: '50%',
-                            objectFit: 'contain',
-                            background: '#fff',
-                            flex: 'none',
-                          }}
-                        />
-                        {t(item2?.n)}
-                      </span>
-                    </Fragment>
-                  ))}
+                  {t('From ' + ($.brandName || ''))}
                 </span>
               </div>
-              <div style={{ fontSize: '19px', fontWeight: '800' }}>Yakojeun · 4 items</div>
+              <div style={{ fontSize: '19px', fontWeight: '800' }}>Jollof rice &amp; chicken</div>
               <div
                 style={{
                   display: 'flex',
@@ -267,12 +249,12 @@ export default function HomePage({ $ }) {
                 }}
               >
                 <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>2× Bibimbap</span>
-                  <span>₦4,200</span>
+                  <span>Food</span>
+                  <span>₦7,500</span>
                 </span>
                 <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>2× Korean fried chicken</span>
-                  <span>₦3,400</span>
+                  <span>Service fee + delivery</span>
+                  <span>₦1,600</span>
                 </span>
               </div>
               <div
@@ -285,8 +267,8 @@ export default function HomePage({ $ }) {
                 }}
               >
                 <span style={{ fontSize: '13px', color: '#8C847E' }}>
-                  {t($.tagName)}
-                  {' price'}
+                  {'On '}
+                  {t($.brandName)}
                 </span>
                 <span
                   style={{
@@ -296,7 +278,7 @@ export default function HomePage({ $ }) {
                     textDecoration: 'line-through',
                   }}
                 >
-                  ₦8,500
+                  ₦9,100
                 </span>
               </div>
               <div
@@ -310,10 +292,13 @@ export default function HomePage({ $ }) {
                 }}
               >
                 <span style={{ fontWeight: '800', textTransform: 'uppercase', fontSize: '13px' }}>
-                  Wheez price
+                  On Wheez
                 </span>
-                <span style={{ fontSize: '24px', fontWeight: '800' }}>₦6,900</span>
+                <span style={{ fontSize: '24px', fontWeight: '800' }}>₦8,167</span>
               </div>
+              <span style={{ fontSize: '11.5px', lineHeight: '1.35', color: '#8C847E' }}>
+                Same restaurant · same items · fees included
+              </span>
               <div
                 style={{
                   height: '46px',
@@ -489,25 +474,6 @@ export default function HomePage({ $ }) {
                 </svg>
               </span>
             </button>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {each($.heroDots, (d, i3) => (
-              <Fragment key={i3}>
-                <button
-                  onClick={d?.onClick}
-                  style={{
-                    width: d?.w ?? '',
-                    height: '10px',
-                    borderRadius: '5px',
-                    border: 'none',
-                    background: d?.bg ?? '',
-                    cursor: 'pointer',
-                    transition: 'all .3s',
-                    padding: '0',
-                  }}
-                ></button>
-              </Fragment>
-            ))}
           </div>
         </div>
       </section>
@@ -1580,14 +1546,14 @@ export default function HomePage({ $ }) {
                 lineHeight: '1.5',
               }}
             >
-              Real carts from Lagos stores. Here's what they cost on the delivery app, and what they cost on
-              wheez.
+              The same carts, priced on Chowdeck, Glovo and on Wheez. Same restaurant, same items, full bill. Save
+              up to 35%*.
             </p>
           </div>
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,270px),1fr))',
+              gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,300px),1fr))',
               gap: 'clamp(36px,3vw,40px) clamp(18px,2vw,26px)',
               paddingTop: '30px',
             }}
@@ -1633,7 +1599,7 @@ export default function HomePage({ $ }) {
                     textTransform: 'uppercase',
                   }}
                 >
-                  Save ₦1,850
+                  Save ₦933
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
@@ -1642,7 +1608,7 @@ export default function HomePage({ $ }) {
                     width: '54px',
                     height: '54px',
                     borderRadius: '16px',
-                    background: '#fff url(/assets/yakojeun.png) center/cover',
+                    background: '#fff url(/assets/illus/jollof-chicken.svg) center/80% no-repeat',
                     flex: 'none',
                     border: '2px solid #111',
                   }}
@@ -1656,11 +1622,9 @@ export default function HomePage({ $ }) {
                       lineHeight: '1',
                     }}
                   >
-                    Yakojeun
+                    Jollof rice &amp; chicken
                   </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>
-                    Bibimbap, Korean fried chicken +2
-                  </span>
+                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>2 plates · Lekki</span>
                 </div>
               </div>
               <div
@@ -1671,61 +1635,90 @@ export default function HomePage({ $ }) {
                   padding: '14px 16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '12px',
+                  gap: '10px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/chowdeck.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Chowdeck</span>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                    color: '#6B635D',
+                    alignItems: 'end',
+                  }}
+                >
+                  <span></span>
+                  <span style={{ textAlign: 'right', lineHeight: '1.2' }}>Chowdeck / Glovo</span>
+                  <span style={{ textAlign: 'right', color: '#FF0000' }}>Wheez</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Food</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦7,500</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦6,667</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Service fee</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦400</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦300</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Delivery</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦1,200</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦1,200</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    fontWeight: '800',
+                    borderTop: '2px dashed #E2DDD8',
+                    paddingTop: '10px',
+                  }}
+                >
+                  <span style={{ fontWeight: '800' }}>Total</span>
                   <span
                     style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
+                      textAlign: 'right',
+                      color: '#6B635D',
                       textDecoration: 'line-through',
                       textDecorationColor: '#FF0000',
                       textDecorationThickness: '2px',
                     }}
                   >
-                    ₦12,450
+                    ₦9,100
                   </span>
-                </div>
-                <div
-                  style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦10,600
-                  </span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#FF0000', fontSize: '20px' }}>₦8,167</span>
                 </div>
               </div>
             </div>
@@ -1753,7 +1746,7 @@ export default function HomePage({ $ }) {
                   flexDirection: 'column',
                   alignItems: 'center',
                   transformOrigin: '50% 0',
-                  animation: 'wzTagSwing 1.7s ease-in-out infinite',
+                  animation: 'wzTagSwing 1.7000000000000002s ease-in-out infinite',
                 }}
               >
                 <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
@@ -1770,7 +1763,7 @@ export default function HomePage({ $ }) {
                     textTransform: 'uppercase',
                   }}
                 >
-                  Save ₦2,300
+                  Save ₦800
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
@@ -1779,7 +1772,7 @@ export default function HomePage({ $ }) {
                     width: '54px',
                     height: '54px',
                     borderRadius: '16px',
-                    background: '#fff url(/assets/stores/lagos-buka.jpg) center/cover',
+                    background: '#fff url(/assets/illus/suya-night.svg) center/80% no-repeat',
                     flex: 'none',
                     border: '2px solid #111',
                   }}
@@ -1793,9 +1786,9 @@ export default function HomePage({ $ }) {
                       lineHeight: '1',
                     }}
                   >
-                    Lagos Buka
+                    Suya platter
                   </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Seafood okra, pounded yam +2</span>
+                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Beef &amp; chicken suya · Ikeja</span>
                 </div>
               </div>
               <div
@@ -1806,61 +1799,90 @@ export default function HomePage({ $ }) {
                   padding: '14px 16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '12px',
+                  gap: '10px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/chowdeck.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Chowdeck</span>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                    color: '#6B635D',
+                    alignItems: 'end',
+                  }}
+                >
+                  <span></span>
+                  <span style={{ textAlign: 'right', lineHeight: '1.2' }}>Chowdeck / Glovo</span>
+                  <span style={{ textAlign: 'right', color: '#FF0000' }}>Wheez</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Food</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦6,000</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦5,300</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Service fee</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦350</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦250</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Delivery</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦1,000</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦1,000</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    fontWeight: '800',
+                    borderTop: '2px dashed #E2DDD8',
+                    paddingTop: '10px',
+                  }}
+                >
+                  <span style={{ fontWeight: '800' }}>Total</span>
                   <span
                     style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
+                      textAlign: 'right',
+                      color: '#6B635D',
                       textDecoration: 'line-through',
                       textDecorationColor: '#FF0000',
                       textDecorationThickness: '2px',
                     }}
                   >
-                    ₦18,200
+                    ₦7,350
                   </span>
-                </div>
-                <div
-                  style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦15,900
-                  </span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#FF0000', fontSize: '20px' }}>₦6,550</span>
                 </div>
               </div>
             </div>
@@ -1905,7 +1927,7 @@ export default function HomePage({ $ }) {
                     textTransform: 'uppercase',
                   }}
                 >
-                  Save ₦2,800
+                  Save ₦650
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
@@ -1914,7 +1936,7 @@ export default function HomePage({ $ }) {
                     width: '54px',
                     height: '54px',
                     borderRadius: '16px',
-                    background: '#fff url(/assets/stores/fusion.jpg) center/cover',
+                    background: '#fff url(/assets/illus/small-chops.svg) center/80% no-repeat',
                     flex: 'none',
                     border: '2px solid #111',
                   }}
@@ -1928,9 +1950,9 @@ export default function HomePage({ $ }) {
                       lineHeight: '1',
                     }}
                   >
-                    Fusion
+                    Small chops box
                   </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Grilled prawns, jollof rice +1</span>
+                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Puff-puff, samosa, spring rolls · Yaba</span>
                 </div>
               </div>
               <div
@@ -1941,67 +1963,96 @@ export default function HomePage({ $ }) {
                   padding: '14px 16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '12px',
+                  gap: '10px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/glovo.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Glovo</span>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                    color: '#6B635D',
+                    alignItems: 'end',
+                  }}
+                >
+                  <span></span>
+                  <span style={{ textAlign: 'right', lineHeight: '1.2' }}>Chowdeck / Glovo</span>
+                  <span style={{ textAlign: 'right', color: '#FF0000' }}>Wheez</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Food</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦5,500</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦4,900</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Service fee</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦300</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦250</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Delivery</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦1,000</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦1,000</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    fontWeight: '800',
+                    borderTop: '2px dashed #E2DDD8',
+                    paddingTop: '10px',
+                  }}
+                >
+                  <span style={{ fontWeight: '800' }}>Total</span>
                   <span
                     style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
+                      textAlign: 'right',
+                      color: '#6B635D',
                       textDecoration: 'line-through',
                       textDecorationColor: '#FF0000',
                       textDecorationThickness: '2px',
                     }}
                   >
-                    ₦21,500
+                    ₦6,800
                   </span>
-                </div>
-                <div
-                  style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦18,700
-                  </span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#FF0000', fontSize: '20px' }}>₦6,150</span>
                 </div>
               </div>
             </div>
             <div
               style={{
-                background: '#F37021',
+                background: '#FF4F00',
                 color: '#111',
                 borderRadius: '30px',
                 padding: '22px',
@@ -2023,7 +2074,171 @@ export default function HomePage({ $ }) {
                   flexDirection: 'column',
                   alignItems: 'center',
                   transformOrigin: '50% 0',
-                  animation: 'wzTagSwing 1.9s ease-in-out infinite',
+                  animation: 'wzTagSwing 1.6s ease-in-out infinite',
+                }}
+              >
+                <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
+                <span
+                  style={{
+                    background: '#111',
+                    color: '#fff',
+                    fontWeight: '800',
+                    fontSize: '15px',
+                    padding: '9px 14px 9px 22px',
+                    borderRadius: '8px',
+                    position: 'relative',
+                    clipPath: 'polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Save ₦1,050
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
+                <span
+                  style={{
+                    width: '54px',
+                    height: '54px',
+                    borderRadius: '16px',
+                    background: '#fff url(/assets/illus/jollof-chicken.svg) center/80% no-repeat',
+                    flex: 'none',
+                    border: '2px solid #111',
+                  }}
+                ></span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0' }}>
+                  <span
+                    style={{
+                      fontSize: '22px',
+                      fontWeight: '800',
+                      textTransform: 'uppercase',
+                      lineHeight: '1',
+                    }}
+                  >
+                    Fried rice &amp; turkey
+                  </span>
+                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>2 plates · Victoria Island</span>
+                </div>
+              </div>
+              <div
+                style={{
+                  background: '#fff',
+                  color: '#111',
+                  borderRadius: '20px',
+                  padding: '14px 16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                    color: '#6B635D',
+                    alignItems: 'end',
+                  }}
+                >
+                  <span></span>
+                  <span style={{ textAlign: 'right', lineHeight: '1.2' }}>Chowdeck / Glovo</span>
+                  <span style={{ textAlign: 'right', color: '#FF0000' }}>Wheez</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Food</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦8,400</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦7,450</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Service fee</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦400</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦300</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Delivery</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦1,200</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦1,200</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    fontWeight: '800',
+                    borderTop: '2px dashed #E2DDD8',
+                    paddingTop: '10px',
+                  }}
+                >
+                  <span style={{ fontWeight: '800' }}>Total</span>
+                  <span
+                    style={{
+                      textAlign: 'right',
+                      color: '#6B635D',
+                      textDecoration: 'line-through',
+                      textDecorationColor: '#FF0000',
+                      textDecorationThickness: '2px',
+                    }}
+                  >
+                    ₦10,000
+                  </span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#FF0000', fontSize: '20px' }}>₦8,950</span>
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                background: '#FFC72C',
+                color: '#111',
+                borderRadius: '30px',
+                padding: '22px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+                position: 'relative',
+                transform: 'rotate(1deg)',
+                transition: 'transform .3s',
+              }}
+              className="scp8"
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  right: '22px',
+                  top: '-30px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  transformOrigin: '50% 0',
+                  animation: 'wzTagSwing 1.7000000000000002s ease-in-out infinite',
                 }}
               >
                 <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
@@ -2049,7 +2264,7 @@ export default function HomePage({ $ }) {
                     width: '54px',
                     height: '54px',
                     borderRadius: '16px',
-                    background: '#fff url(/assets/stores/sunny-plate.jpg) center/cover',
+                    background: '#fff url(/assets/illus/suya-night.svg) center/80% no-repeat',
                     flex: 'none',
                     border: '2px solid #111',
                   }}
@@ -2063,9 +2278,9 @@ export default function HomePage({ $ }) {
                       lineHeight: '1',
                     }}
                   >
-                    The Sunny Plate
+                    Asun &amp; ofada rice
                   </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Jollof, grilled fish +1</span>
+                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Ofada sauce, plantain · Surulere</span>
                 </div>
               </div>
               <div
@@ -2076,202 +2291,96 @@ export default function HomePage({ $ }) {
                   padding: '14px 16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '12px',
+                  gap: '10px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/heyfood.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Heyfood</span>
-                  <span
-                    style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
-                      textDecoration: 'line-through',
-                      textDecorationColor: '#FF0000',
-                      textDecorationThickness: '2px',
-                    }}
-                  >
-                    ₦8,000
-                  </span>
-                </div>
                 <div
                   style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦6,800
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div
-              style={{
-                background: '#0E7A45',
-                color: '#fff',
-                borderRadius: '30px',
-                padding: '22px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-                position: 'relative',
-                transform: 'rotate(1deg)',
-                transition: 'transform .3s',
-              }}
-              className="scp8"
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  right: '22px',
-                  top: '-30px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  transformOrigin: '50% 0',
-                  animation: 'wzTagSwing 2.0s ease-in-out infinite',
-                }}
-              >
-                <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
-                <span
-                  style={{
-                    background: '#111',
-                    color: '#fff',
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    fontSize: '12px',
                     fontWeight: '800',
-                    fontSize: '15px',
-                    padding: '9px 14px 9px 22px',
-                    borderRadius: '8px',
-                    position: 'relative',
-                    clipPath: 'polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)',
                     textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                    color: '#6B635D',
+                    alignItems: 'end',
                   }}
                 >
-                  Save ₦1,300
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
-                <span
-                  style={{
-                    width: '54px',
-                    height: '54px',
-                    borderRadius: '16px',
-                    background: '#fff url(/assets/stores/fork-leaf.jpg) center/cover',
-                    flex: 'none',
-                    border: '2px solid #111',
-                  }}
-                ></span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0' }}>
-                  <span
-                    style={{
-                      fontSize: '22px',
-                      fontWeight: '800',
-                      textTransform: 'uppercase',
-                      lineHeight: '1',
-                    }}
-                  >
-                    {'Fork & Leaf'}
-                  </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Chicken salad, smoothie bowl</span>
+                  <span></span>
+                  <span style={{ textAlign: 'right', lineHeight: '1.2' }}>Chowdeck / Glovo</span>
+                  <span style={{ textAlign: 'right', color: '#FF0000' }}>Wheez</span>
                 </div>
-              </div>
-              <div
-                style={{
-                  background: '#fff',
-                  color: '#111',
-                  borderRadius: '20px',
-                  padding: '14px 16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/glovo.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Glovo</span>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Food</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦9,200</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦8,150</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Service fee</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦450</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦300</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Delivery</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦1,300</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦1,300</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    fontWeight: '800',
+                    borderTop: '2px dashed #E2DDD8',
+                    paddingTop: '10px',
+                  }}
+                >
+                  <span style={{ fontWeight: '800' }}>Total</span>
                   <span
                     style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
+                      textAlign: 'right',
+                      color: '#6B635D',
                       textDecoration: 'line-through',
                       textDecorationColor: '#FF0000',
                       textDecorationThickness: '2px',
                     }}
                   >
-                    ₦9,400
+                    ₦10,950
                   </span>
-                </div>
-                <div
-                  style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦8,100
-                  </span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#FF0000', fontSize: '20px' }}>₦9,750</span>
                 </div>
               </div>
             </div>
             <div
               style={{
-                background: '#FFE9E9',
+                background: '#3DB0E4',
                 color: '#111',
                 borderRadius: '30px',
                 padding: '22px',
@@ -2293,7 +2402,7 @@ export default function HomePage({ $ }) {
                   flexDirection: 'column',
                   alignItems: 'center',
                   transformOrigin: '50% 0',
-                  animation: 'wzTagSwing 2.1s ease-in-out infinite',
+                  animation: 'wzTagSwing 1.8s ease-in-out infinite',
                 }}
               >
                 <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
@@ -2310,7 +2419,7 @@ export default function HomePage({ $ }) {
                     textTransform: 'uppercase',
                   }}
                 >
-                  Save ₦3,600
+                  Save ₦1,550
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
@@ -2319,7 +2428,7 @@ export default function HomePage({ $ }) {
                     width: '54px',
                     height: '54px',
                     borderRadius: '16px',
-                    background: '#fff url(/assets/stores/fresh-basket.jpg) center/cover',
+                    background: '#fff url(/assets/illus/small-chops.svg) center/80% no-repeat',
                     flex: 'none',
                     border: '2px solid #111',
                   }}
@@ -2333,9 +2442,9 @@ export default function HomePage({ $ }) {
                       lineHeight: '1',
                     }}
                   >
-                    Fresh Basket
+                    Party pack
                   </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Rice 5kg, eggs, tomatoes +6</span>
+                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Jollof, chicken, small chops · Ajah</span>
                 </div>
               </div>
               <div
@@ -2346,337 +2455,108 @@ export default function HomePage({ $ }) {
                   padding: '14px 16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '12px',
+                  gap: '10px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/chowdeck.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Chowdeck</span>
-                  <span
-                    style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
-                      textDecoration: 'line-through',
-                      textDecorationColor: '#FF0000',
-                      textDecorationThickness: '2px',
-                    }}
-                  >
-                    ₦28,900
-                  </span>
-                </div>
                 <div
                   style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦25,300
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div
-              style={{
-                background: '#FFC72C',
-                color: '#111',
-                borderRadius: '30px',
-                padding: '22px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-                position: 'relative',
-                transform: 'rotate(1.5deg)',
-                transition: 'transform .3s',
-              }}
-              className="scp8"
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  right: '22px',
-                  top: '-30px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  transformOrigin: '50% 0',
-                  animation: 'wzTagSwing 2.2s ease-in-out infinite',
-                }}
-              >
-                <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
-                <span
-                  style={{
-                    background: '#111',
-                    color: '#fff',
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    fontSize: '12px',
                     fontWeight: '800',
-                    fontSize: '15px',
-                    padding: '9px 14px 9px 22px',
-                    borderRadius: '8px',
-                    position: 'relative',
-                    clipPath: 'polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)',
                     textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                    color: '#6B635D',
+                    alignItems: 'end',
                   }}
                 >
-                  Save ₦2,150
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
-                <span
-                  style={{
-                    width: '54px',
-                    height: '54px',
-                    borderRadius: '16px',
-                    background: '#fff url(/assets/stores/mega-cart.jpg) center/cover',
-                    flex: 'none',
-                    border: '2px solid #111',
-                  }}
-                ></span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0' }}>
-                  <span
-                    style={{
-                      fontSize: '22px',
-                      fontWeight: '800',
-                      textTransform: 'uppercase',
-                      lineHeight: '1',
-                    }}
-                  >
-                    Mega Cart
-                  </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Detergent, tissue, cereal +4</span>
-                </div>
-              </div>
-              <div
-                style={{
-                  background: '#fff',
-                  color: '#111',
-                  borderRadius: '20px',
-                  padding: '14px 16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/heyfood.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Heyfood</span>
-                  <span
-                    style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
-                      textDecoration: 'line-through',
-                      textDecorationColor: '#FF0000',
-                      textDecorationThickness: '2px',
-                    }}
-                  >
-                    ₦16,750
-                  </span>
+                  <span></span>
+                  <span style={{ textAlign: 'right', lineHeight: '1.2' }}>Chowdeck / Glovo</span>
+                  <span style={{ textAlign: 'right', color: '#FF0000' }}>Wheez</span>
                 </div>
                 <div
                   style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦14,600
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div
-              style={{
-                background: '#3DB0E4',
-                color: '#111',
-                borderRadius: '30px',
-                padding: '22px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-                position: 'relative',
-                transform: 'rotate(-1deg)',
-                transition: 'transform .3s',
-              }}
-              className="scp8"
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  right: '22px',
-                  top: '-30px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  transformOrigin: '50% 0',
-                  animation: 'wzTagSwing 2.3s ease-in-out infinite',
-                }}
-              >
-                <span style={{ width: '2px', height: '20px', background: '#111' }}></span>
-                <span
-                  style={{
-                    background: '#111',
-                    color: '#fff',
-                    fontWeight: '800',
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
                     fontSize: '15px',
-                    padding: '9px 14px 9px 22px',
-                    borderRadius: '8px',
-                    position: 'relative',
-                    clipPath: 'polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)',
-                    textTransform: 'uppercase',
                   }}
                 >
-                  Save ₦3,100
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '8px' }}>
-                <span
-                  style={{
-                    width: '54px',
-                    height: '54px',
-                    borderRadius: '16px',
-                    background: '#fff url(/assets/stores/epicure.jpg) center/cover',
-                    flex: 'none',
-                    border: '2px solid #111',
-                  }}
-                ></span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0' }}>
-                  <span
-                    style={{
-                      fontSize: '22px',
-                      fontWeight: '800',
-                      textTransform: 'uppercase',
-                      lineHeight: '1',
-                    }}
-                  >
-                    Epicure
-                  </span>
-                  <span style={{ fontSize: '14px', lineHeight: '1.3' }}>Olive oil, pasta, cheese +3</span>
+                  <span style={{ fontWeight: '600' }}>Food</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦12,800</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦11,400</span>
                 </div>
-              </div>
-              <div
-                style={{
-                  background: '#fff',
-                  color: '#111',
-                  borderRadius: '20px',
-                  padding: '14px 16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img
-                    src="/assets/glovo.png"
-                    alt=""
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      objectFit: 'contain',
-                      background: '#F6F3F1',
-                      flex: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '15px', fontWeight: '600', flex: '1' }}>On Glovo</span>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Service fee</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦500</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦350</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                  }}
+                >
+                  <span style={{ fontWeight: '600' }}>Delivery</span>
+                  <span style={{ textAlign: 'right', color: '#6B635D' }}>₦1,500</span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#111' }}>₦1,500</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0,1fr) 84px 84px',
+                    gap: '8px',
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    fontWeight: '800',
+                    borderTop: '2px dashed #E2DDD8',
+                    paddingTop: '10px',
+                  }}
+                >
+                  <span style={{ fontWeight: '800' }}>Total</span>
                   <span
                     style={{
-                      fontSize: '18px',
-                      fontWeight: '700',
-                      color: '#8C847E',
+                      textAlign: 'right',
+                      color: '#6B635D',
                       textDecoration: 'line-through',
                       textDecorationColor: '#FF0000',
                       textDecorationThickness: '2px',
                     }}
                   >
-                    ₦24,300
+                    ₦14,800
                   </span>
-                </div>
-                <div
-                  style={{
-                    height: '2px',
-                    background: 'repeating-linear-gradient(90deg,#E2DDD8 0 8px,transparent 8px 14px)',
-                  }}
-                ></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '9px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flex: 'none',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="" style={{ width: '19px' }} />
-                  </span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', flex: '1' }}>On wheez</span>
-                  <span style={{ fontSize: '30px', fontWeight: '800', color: '#FF0000', lineHeight: '1' }}>
-                    ₦21,200
-                  </span>
+                  <span style={{ textAlign: 'right', fontWeight: '800', color: '#FF0000', fontSize: '20px' }}>₦13,250</span>
                 </div>
               </div>
             </div>
           </div>
-          <span style={{ textAlign: 'center', fontSize: '14px', color: '#6B635D' }}>
-            Sample orders. Your savings depend on your cart, store and location.
+          <span
+            style={{
+              textAlign: 'center',
+              fontSize: '14px',
+              color: '#6B635D',
+              maxWidth: '560px',
+              margin: '0 auto',
+              lineHeight: '1.5',
+            }}
+          >
+            Carts priced on Chowdeck, Glovo and Wheez at the same Lagos restaurants, October 2026. Prices and savings
+            vary by store and cart.
+            <br />
+            *Highest saving on a real cart checked in the last 30 days. Most carts save less.
           </span>
         </div>
       </section>
@@ -2703,18 +2583,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/yakojeun.png"
+              src="/assets/illus/jollof-chicken.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            Yakojeun<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦12,450</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦10,600 on wheez</span>
+            Bring your cart from any delivery app
           </span>
           <span
             style={{
@@ -2730,18 +2609,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/stores/lagos-buka.jpg"
+              src="/assets/illus/suya-night.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            Lagos Buka<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦18,200</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦15,900 on wheez</span>
+            Upload a screenshot, pay less
           </span>
           <span
             style={{
@@ -2757,18 +2635,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/stores/fresh-basket.jpg"
+              src="/assets/illus/weekly-groceries.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            Fresh Basket<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦28,900</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦25,300 on wheez</span>
+            Same store, same items
           </span>
           <span
             style={{
@@ -2784,18 +2661,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/stores/sunny-plate.jpg"
+              src="/assets/illus/pharmacy-refill.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            The Sunny Plate<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦8,000</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦6,800 on wheez</span>
+            Pay securely
           </span>
           <span
             style={{
@@ -2811,18 +2687,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/yakojeun.png"
+              src="/assets/illus/small-chops.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            Yakojeun<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦12,450</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦10,600 on wheez</span>
+            Track it live
           </span>
           <span
             style={{
@@ -2838,18 +2713,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/stores/lagos-buka.jpg"
+              src="/assets/illus/jollof-chicken.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            Lagos Buka<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦18,200</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦15,900 on wheez</span>
+            Bring your cart from any delivery app
           </span>
           <span
             style={{
@@ -2865,18 +2739,17 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/stores/fresh-basket.jpg"
+              src="/assets/illus/suya-night.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            Fresh Basket<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦28,900</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦25,300 on wheez</span>
+            Upload a screenshot, pay less
           </span>
           <span
             style={{
@@ -2892,18 +2765,69 @@ export default function HomePage({ $ }) {
             }}
           >
             <img
-              src="/assets/stores/sunny-plate.jpg"
+              src="/assets/illus/weekly-groceries.svg"
               alt=""
               style={{
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 background: '#fff',
               }}
             />
-            The Sunny Plate<s style={{ color: '#9C958F', textDecorationColor: '#FF0000' }}>₦8,000</s>
-            <span style={{ color: '#FFC72C' }}>→ ₦6,800 on wheez</span>
+            Same store, same items
+          </span>
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              background: 'rgba(255,255,255,.08)',
+              borderRadius: '999px',
+              padding: '8px 18px 8px 8px',
+              fontSize: '18px',
+              fontWeight: '700',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <img
+              src="/assets/illus/pharmacy-refill.svg"
+              alt=""
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '50%',
+                objectFit: 'contain',
+                background: '#fff',
+              }}
+            />
+            Pay securely
+          </span>
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              background: 'rgba(255,255,255,.08)',
+              borderRadius: '999px',
+              padding: '8px 18px 8px 8px',
+              fontSize: '18px',
+              fontWeight: '700',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <img
+              src="/assets/illus/small-chops.svg"
+              alt=""
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '50%',
+                objectFit: 'contain',
+                background: '#fff',
+              }}
+            />
+            Track it live
           </span>
         </div>
       </div>
@@ -3239,7 +3163,7 @@ export default function HomePage({ $ }) {
               Keep your apps
             </span>
             <span style={{ fontSize: '17px', lineHeight: '1.45', minHeight: '50px' }}>
-              Keep using Chowdeck, Glovo and the apps you love.
+              Bring your cart from Chowdeck, Glovo or any delivery app. Upload a screenshot, pay less.
             </span>
             <div>
               <button
@@ -3802,11 +3726,8 @@ export default function HomePage({ $ }) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '22px', alignItems: 'flex-start' }}>
             <p style={{ margin: '0', fontSize: 'clamp(17px,1.5vw,20px)', lineHeight: '1.55' }}>
-              {'Estimate based on an average discount of '}
-              {t($.rate)}
-              {". Actual savings depend on your cart, store and location. That's about "}
-              {t($.saveY)}
-              {' back in your pocket every year.'}
+              Illustrative estimate, not a promise. Prices and savings vary by store and cart. Fees and delivery are
+              shown at checkout.
             </p>
             <button
               onClick={$.dl}

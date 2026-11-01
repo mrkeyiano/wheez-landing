@@ -1,120 +1,63 @@
 import { t } from '../../../runtime/template';
 
-// Screen: Missed order
+// Screen: 03 Missed order
 export default function MissedOrder({ $ }) {
   return (
     <div
-      data-screen-label="Missed order"
+      data-screen-label="03 Missed order"
       style={{
         position: 'absolute',
-        inset: '0',
-        zIndex: '50',
-        background: '#fff',
+        top: '30px',
+        left: '0',
+        right: '0',
+        bottom: '0',
+        zIndex: '36',
+        background: 'rgba(42,28,20,.6)',
         display: 'flex',
-        flexDirection: 'column',
-        padding: '90px 24px 36px',
-        gap: '16px',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '20px',
         animation: 'vFade .2s',
       }}
     >
       <div
         style={{
-          width: '76px',
-          height: '76px',
-          borderRadius: '50%',
-          background: '#FDE3D8',
-          color: '#D9452B',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <svg
-          width="34"
-          height="34"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M12 7v5l3 2"></path>
-        </svg>
-      </div>
-      <span style={{ fontSize: '28px', lineHeight: '1.15', fontWeight: '800', letterSpacing: '-.02em' }}>
-        Order auto-declined. Customer refunded.
-      </span>
-      <span style={{ fontSize: '15px', color: '#8A8784' }}>
-        #{t($.mi?.id)}
-        {" wasn't accepted in time."}
-      </span>
-      <div
-        style={{
-          background: '#FFE7B3',
-          borderRadius: '16px',
-          padding: '14px 16px',
-          fontSize: '14.5px',
-          lineHeight: '1.45',
-          color: '#5C3A00',
-        }}
-      >
-        {'You missed '}
-        {t($.missedToday)} {t($.missedPlural)}
-        {' today. Missing orders lowers your ranking.'}
-      </div>
-      {$.paused ? (
-        <>
-          <div
-            style={{
-              background: '#FDE3D8',
-              borderRadius: '16px',
-              padding: '14px 16px',
-              fontSize: '14.5px',
-              lineHeight: '1.45',
-              color: '#8E2A17',
-              fontWeight: '600',
-            }}
-          >
-            Your store was auto-paused after 3 missed orders in a row.
-          </div>
-        </>
-      ) : null}
-      <div style={{ flex: '1' }}></div>
-      {$.paused ? (
-        <>
-          <button
-            onClick={$.reopenStore}
-            style={{
-              height: '58px',
-              border: 'none',
-              borderRadius: '14px',
-              background: '#2F9E5B',
-              color: '#fff',
-              fontSize: '18px',
-              fontWeight: '700',
-              cursor: 'pointer',
-            }}
-          >
-            Reopen store
-          </button>
-        </>
-      ) : null}
-      <button
-        onClick={$.closeMissed}
-        style={{
-          height: '56px',
-          border: '1.5px solid #E6E3DF',
-          borderRadius: '14px',
           background: '#fff',
-          fontSize: '17px',
-          fontWeight: '600',
-          cursor: 'pointer',
+          borderRadius: '24px',
+          padding: '22px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          maxWidth: '400px',
+          width: '100%',
+          boxSizing: 'border-box',
         }}
       >
-        Got it
-      </button>
+        <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#C62E22' }}>
+          {t($.missedId)}
+        </span>
+        <span style={{ fontSize: '22px', fontWeight: '800', lineHeight: '1.25' }}>
+          You missed this order. The customer was refunded.
+        </span>
+        <span style={{ fontSize: '15px', lineHeight: '1.45', color: '#5E4C41' }}>
+          Missing 3 orders in a row pauses your store. {t($.missLine)}
+        </span>
+        <button
+          onClick={$.closeMissed}
+          style={{
+            height: '60px',
+            border: 'none',
+            borderRadius: '16px',
+            background: '#3A2419',
+            color: '#fff',
+            fontSize: '17px',
+            fontWeight: '800',
+            cursor: 'pointer',
+          }}
+        >
+          OK
+        </button>
+      </div>
     </div>
   );
 }

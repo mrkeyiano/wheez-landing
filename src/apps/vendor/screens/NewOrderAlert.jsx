@@ -1,179 +1,229 @@
 import { Fragment } from 'react';
 import { t, each } from '../../../runtime/template';
 
-// Screen: New order alert
+// Screen: 03 New order alert
 export default function NewOrderAlert({ $ }) {
   return (
     <div
-      data-screen-label="New order alert"
+      data-screen-label="03 New order alert"
       style={{
         position: 'absolute',
-        inset: '0',
-        zIndex: '50',
+        top: '30px',
+        left: '0',
+        right: '0',
+        bottom: '0',
+        zIndex: '30',
         background: '#fff',
         display: 'flex',
         flexDirection: 'column',
-        animation: 'vFade .2s',
       }}
     >
       <div
         style={{
-          padding: '52px 20px 18px',
+          flex: 'none',
+          animation: 'vFlash 1s infinite',
           color: '#fff',
+          padding: '16px',
           display: 'flex',
-          flexDirection: 'column',
-          gap: '4px',
-          animation: 'vFlash 1s steps(1) infinite',
-          background: '#F2622E',
+          alignItems: 'center',
+          gap: '12px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '13px',
-              fontWeight: '800',
-              letterSpacing: '.1em',
-            }}
+        <span
+          style={{
+            width: '52px',
+            height: '52px',
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,.2)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flex: 'none',
+          }}
+        >
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ animation: 'vRing 1s infinite' }}
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ animation: 'vRing .8s infinite' }}
-            >
-              <path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"></path>
-            </svg>
-            NEW ORDER
-          </span>
-          <button
-            onClick={$.laterAlert}
-            style={{
-              height: '32px',
-              padding: '0 12px',
-              borderRadius: '999px',
-              border: '1.5px solid rgba(255,255,255,.6)',
-              background: 'none',
-              color: '#fff',
-              fontSize: '12.5px',
-              fontWeight: '600',
-              cursor: 'pointer',
-            }}
-          >
-            Minimise
-          </button>
-        </div>
-        <span style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-.01em' }}>#{t($.al?.id)}</span>
-        <span style={{ fontSize: '15px', fontWeight: '500' }}>
-          {t($.al?.name)}
-          {' · '}
-          {t($.al?.count)}
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+          </svg>
         </span>
-      </div>
-      <div
-        style={{
-          flex: '1',
-          overflow: 'auto',
-          padding: '16px 20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ position: 'relative', width: '92px', height: '92px', flex: 'none' }}>
-            <svg width="92" height="92" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#F3F1EE" strokeWidth="11"></circle>
-              <circle
-                cx="60"
-                cy="60"
-                r="54"
-                fill="none"
-                stroke={$.al?.ringColor}
-                strokeWidth="11"
-                strokeLinecap="round"
-                strokeDasharray="339.3"
-                strokeDashoffset={$.al?.offset}
-                transform="rotate(-90 60 60)"
-                style={{ transition: 'stroke-dashoffset 1s linear' }}
-              ></circle>
-            </svg>
-            <span
-              style={{
-                position: 'absolute',
-                inset: '0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '20px',
-                fontWeight: '800',
-              }}
-            >
-              {t($.al?.timer)}
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <span style={{ fontSize: '14px', color: '#8A8784' }}>Accept within</span>
-            <span style={{ fontSize: '30px', fontWeight: '800' }}>{t($.al?.timer)}</span>
-          </div>
+        <div style={{ flex: '1', display: 'flex', flexDirection: 'column', minWidth: '0' }}>
+          <span style={{ fontSize: '14px', fontWeight: '800', letterSpacing: '.08em' }}>NEW ORDER</span>
+          <span style={{ fontSize: '30px', fontWeight: '800', lineHeight: '1.05' }}>{t($.al?.id)}</span>
         </div>
-        {$.al?.rx ? (
-          <>
-            <button
-              onClick={$.openRx}
-              style={{
-                border: 'none',
-                background: '#FDE3D8',
-                borderRadius: '14px',
-                padding: '12px 14px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>
+        </svg>
+      </div>
+      <div style={{ flex: '1', overflowY: 'auto', minHeight: '0' }}>
+        <div
+          style={{
+            maxWidth: '600px',
+            margin: '0 auto',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ position: 'relative', width: '92px', height: '92px', flex: 'none' }}>
+              <svg width="92" height="92" viewBox="0 0 92 92" style={{ transform: 'rotate(-90deg)' }}>
+                <circle cx="46" cy="46" r="40" fill="none" stroke="#F4EDE7" strokeWidth="9"></circle>
+                <circle
+                  cx="46"
+                  cy="46"
+                  r="40"
+                  fill="none"
+                  stroke={$.al?.ringC ?? ''}
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeDasharray="251.3"
+                  strokeDashoffset={$.al?.dash ?? ''}
+                  style={{ transition: 'stroke-dashoffset 1s linear' }}
+                ></circle>
+              </svg>
               <span
                 style={{
-                  height: '26px',
-                  padding: '0 8px',
-                  borderRadius: '6px',
-                  background: '#D9452B',
-                  color: '#fff',
-                  fontSize: '13px',
-                  fontWeight: '800',
+                  position: 'absolute',
+                  inset: '0',
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '22px',
+                  fontWeight: '800',
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
-                Rx
+                {t($.al?.left)}
               </span>
-              <span style={{ flex: '1', fontSize: '14px', fontWeight: '600', color: '#8E2A17' }}>
-                Prescription items. Check the prescription before you accept.
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '0' }}>
+              <span style={{ fontSize: '22px', fontWeight: '800', lineHeight: '1.15' }}>
+                Accept in {t($.al?.left)}
               </span>
-              <span style={{ fontSize: '14px', fontWeight: '700', color: '#8E2A17' }}>Review</span>
-            </button>
-          </>
-        ) : null}
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {each($.al?.items, (it, i47) => (
-            <Fragment key={i47}>
+              <span style={{ fontSize: '15px', color: '#5E4C41' }}>
+                For {t($.al?.name)} · {t($.al?.count)}
+              </span>
+            </div>
+          </div>
+          <div
+            style={{
+              background: '#F6F1EC',
+              borderRadius: '14px',
+              padding: '10px 12px',
+              fontSize: '14px',
+              fontWeight: '600',
+              lineHeight: '1.4',
+              color: '#5E4C41',
+            }}
+          >
+            We've also sent this order to your WhatsApp.
+          </div>
+          {$.al?.rxNeed ? (
+            <>
               <div
-                style={{ display: 'flex', gap: '12px', padding: '12px 0', borderBottom: '1px solid #F1EFEC' }}
+                style={{
+                  border: '3px solid #C62E22',
+                  borderRadius: '18px',
+                  padding: '14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
               >
-                <span style={{ fontSize: '22px', fontWeight: '800', minWidth: '38px' }}>{t(it?.q)}×</span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '19px', fontWeight: '600' }}>{t(it?.n)}</span>
+                <span
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '17px',
+                    fontWeight: '800',
+                    color: '#C62E22',
+                  }}
+                >
+                  <span
+                    style={{
+                      background: '#C62E22',
+                      color: '#fff',
+                      fontSize: '13px',
+                      borderRadius: '6px',
+                      padding: '2px 7px',
+                    }}
+                  >
+                    Rx
+                  </span>
+                  Prescription item. Check it before you accept.
+                </span>
+                <button
+                  onClick={$.al?.openRx}
+                  style={{
+                    height: '56px',
+                    border: 'none',
+                    borderRadius: '14px',
+                    background: '#C62E22',
+                    color: '#fff',
+                    fontSize: '16px',
+                    fontWeight: '800',
+                    cursor: 'pointer',
+                  }}
+                >
+                  View prescription
+                </button>
+              </div>
+            </>
+          ) : null}
+          {$.al?.rxDone ? (
+            <>
+              <div
+                style={{
+                  background: '#E2F5E8',
+                  color: '#0F5A2A',
+                  borderRadius: '14px',
+                  padding: '12px 14px',
+                  fontSize: '15px',
+                  fontWeight: '800',
+                }}
+              >
+                Prescription checked: valid, name matches, in date.
+              </div>
+            </>
+          ) : null}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {each($.al?.items, (it, i25) => (
+              <Fragment key={i25}>
+                <div
+                  style={{
+                    borderBottom: '1px solid #F2EBE5',
+                    padding: '6px 0 10px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px',
+                  }}
+                >
+                  <span style={{ fontSize: '22px', fontWeight: '800', lineHeight: '1.2' }}>
+                    {t(it?.label)}
+                  </span>
                   {it?.hasAdd ? (
                     <>
-                      <span style={{ fontSize: '14.5px', color: '#5C5955' }}>{t(it?.add)}</span>
+                      <span style={{ fontSize: '15px', color: '#7D6B60' }}>{t(it?.add)}</span>
                     </>
                   ) : null}
                   {it?.hasNote ? (
@@ -181,156 +231,93 @@ export default function NewOrderAlert({ $ }) {
                       <span
                         style={{
                           alignSelf: 'flex-start',
-                          background: '#FFE7B3',
-                          color: '#5C3A00',
+                          background: '#FFE58A',
                           borderRadius: '8px',
-                          padding: '3px 10px',
-                          fontSize: '14px',
-                          fontWeight: '700',
+                          padding: '4px 10px',
+                          fontSize: '17px',
+                          fontWeight: '800',
                         }}
                       >
-                        {t(it?.note)}
+                        Note: {t(it?.note)}
                       </span>
                     </>
                   ) : null}
                 </div>
-              </div>
-            </Fragment>
-          ))}
-        </div>
-        <div
-          style={{
-            background: '#E6F3EB',
-            borderRadius: '16px',
-            padding: '14px 16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <span style={{ fontSize: '13.5px', color: '#1F7A45', fontWeight: '600' }}>You'll receive</span>
-            <span style={{ fontSize: '28px', fontWeight: '800' }}>{t($.al?.recv)}</span>
-          </div>
-          <button
-            onClick={$.openBreakdown}
-            style={{
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '700',
-              color: '#1F7A45',
-              textDecoration: 'underline',
-            }}
-          >
-            See breakdown
-          </button>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <span style={{ fontSize: '14px', fontWeight: '700' }}>Prep time</span>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {each($.prepChips, (p, i48) => (
-              <Fragment key={i48}>
-                <button
-                  onClick={p?.pick}
-                  style={{
-                    flex: '1',
-                    height: '46px',
-                    borderRadius: '12px',
-                    border: `1.5px solid ${p?.bd ?? ''}`,
-                    background: p?.bg ?? '',
-                    color: p?.fg ?? '',
-                    fontSize: '14px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    padding: '0',
-                  }}
-                >
-                  {t(p?.label)}
-                </button>
               </Fragment>
             ))}
           </div>
-          {$.busy ? (
-            <>
-              <span style={{ fontSize: '12.5px', color: '#B06A00', fontWeight: '600' }}>
-                Busy mode: +15 min will be added
-              </span>
-            </>
-          ) : null}
+          <div
+            style={{
+              background: '#FFC72C',
+              borderRadius: '18px',
+              padding: '14px 16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
+            <span style={{ fontSize: '16px', fontWeight: '700' }}>You'll receive</span>
+            <span style={{ fontSize: '28px', fontWeight: '800' }}>{t($.al?.recv)}</span>
+          </div>
         </div>
       </div>
       <div
         style={{
-          padding: '12px 20px 30px',
+          flex: 'none',
+          padding: '12px 16px 16px',
+          borderTop: '1px solid #F2EBE5',
           display: 'flex',
           flexDirection: 'column',
           gap: '8px',
-          borderTop: '1px solid #F1EFEC',
+          maxWidth: '600px',
+          width: '100%',
+          margin: '0 auto',
+          boxSizing: 'border-box',
         }}
       >
         <button
-          onClick={$.acceptAll}
+          onClick={$.al?.accept}
           style={{
-            height: '66px',
+            height: '68px',
             border: 'none',
-            borderRadius: '16px',
-            background: '#2F9E5B',
+            borderRadius: '18px',
+            background: $.al?.accBg ?? '',
             color: '#fff',
-            fontSize: '21px',
+            fontSize: '22px',
             fontWeight: '800',
+            letterSpacing: '.05em',
             cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '10px',
           }}
-          className="scp3"
         >
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m5 12.5 4.5 4.5L19 7.5"></path>
-          </svg>
-          Accept all
+          ACCEPT
         </button>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', gap: '8px' }}>
           <button
-            onClick={$.goMissing}
+            onClick={$.al?.missing}
             style={{
-              flex: '2',
-              height: '54px',
-              border: '2px solid #F0A43A',
-              borderRadius: '14px',
-              background: '#FFE7B3',
-              color: '#5C3A00',
-              fontSize: '16px',
-              fontWeight: '700',
+              height: '56px',
+              border: 'none',
+              borderRadius: '16px',
+              background: '#F2A007',
+              color: '#3A2419',
+              fontSize: '15px',
+              fontWeight: '800',
               cursor: 'pointer',
             }}
           >
-            Something's missing
+            SOMETHING'S MISSING
           </button>
           <button
-            onClick={$.askDecline}
+            onClick={$.al?.decline}
             style={{
-              flex: '1',
-              height: '54px',
-              border: '2px solid #F4C7BC',
-              borderRadius: '14px',
+              height: '56px',
+              border: '2px solid #C62E22',
+              borderRadius: '16px',
               background: '#fff',
-              color: '#D9452B',
+              color: '#C62E22',
               fontSize: '15px',
-              fontWeight: '700',
+              fontWeight: '800',
               cursor: 'pointer',
             }}
           >
