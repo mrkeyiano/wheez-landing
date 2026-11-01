@@ -10,10 +10,29 @@ export class ApiError extends Error {
   }
 }
 
+// The API answers errors as { error: { code, message, details } }. Validation
+// failures (VALIDATION_FAILED) carry a generic message; the readable reasons are
+// in details[].message, so those are shown instead.
+function toApiError(res, data) {
+  const e = data && typeof data === 'object' ? (data.error && typeof data.error === 'object' ? data.error : data) : null;
+  const details = e?.details ?? null;
+  let msg = e?.message || (typeof data?.error === 'string' ? data.error : null);
+  if (e?.code === 'VALIDATION_FAILED' && Array.isArray(details)) {
+    const reasons = details.map((d) => d?.message).filter(Boolean);
+    if (reasons.length) msg = reasons.join(' ');
+  }
+  return new ApiError(msg || `Request failed (${res.status})`, {
+    status: res.status,
+    code: e?.code ?? null,
+    details,
+  });
+}
+
 // JSON client for the live API. When a session store is given, its token is
-// sent as a Bearer token and a 401 response clears the session.
+// sent as a Bearer token and a 401 response clears the session. A per-call
+// `token` option overrides the session token.
 export function createHttp(session) {
-  async function request(method, path, { body, query, signal } = {}) {
+  async function request(method, path, { body, query, signal, token: callToken } = {}) {
     const url = new URL(config.apiBaseUrl + path, window.location.origin);
     if (query) {
       for (const [k, v] of Object.entries(query)) {
@@ -23,7 +42,7 @@ export function createHttp(session) {
     const headers = { Accept: 'application/json' };
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
-    const token = session?.get()?.token;
+    const token = callToken ?? session?.get()?.token;
     if (token) headers.Authorization = `Bearer ${token}`;
 
     let res;
@@ -49,8 +68,7 @@ export function createHttp(session) {
 
     if (!res.ok) {
       if (res.status === 401 && session) session.clear();
-      const msg = (data && (data.message || data.error)) || `Request failed (${res.status})`;
-      throw new ApiError(msg, { status: res.status, code: data?.code ?? null, details: data });
+      throw toApiError(res, data);
     }
     return data;
   }

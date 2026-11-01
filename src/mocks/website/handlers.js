@@ -23,7 +23,7 @@ export async function requestPhoneOtp({ phone }) {
       ms: 300,
     });
   }
-  return respond({ sent: true, expiresIn: 300 }, 300);
+  return respond({ challengeId: mockToken('challenge'), resendInSec: 60 }, 300);
 }
 
 export async function verifyPhoneOtp({ code }) {
@@ -54,11 +54,8 @@ export async function submitVendorApplication(payload, { simulateNetworkFailure 
   await delay(1400);
   if (simulateNetworkFailure)
     return fail('Network error. Check your connection and try again.', { code: 'network', ms: 0 });
-  const cac = String(payload.documents?.cacNumber || '');
-  if (
-    applications.appliedPhones.includes(local(payload.contact?.phone)) ||
-    applications.appliedCacNumbers.some((n) => cac.includes(n))
-  ) {
+  const cac = String(payload.data?.documents?.cacNo || '');
+  if (applications.appliedCacNumbers.some((n) => cac.includes(n))) {
     return fail('An application already exists for this business.', {
       status: 409,
       code: 'duplicate',
@@ -82,7 +79,7 @@ export async function submitRiderApplication() {
 }
 
 export async function requestStatusOtp() {
-  return respond({ sent: true, expiresIn: 300 }, 300);
+  return respond({ challengeId: mockToken('challenge') }, 300);
 }
 
 export async function verifyStatusOtp({ query, code }) {
@@ -98,7 +95,8 @@ export async function verifyStatusOtp({ query, code }) {
     applications.statuses[q] ||
     created.get(q) ||
     (/^\d{10,11}$/.test(q) || /^WZV-\d{6}$/.test(q) ? 'review' : 'none');
-  return respond({ status }, 400);
+  const applicationId = /^WZ[VR]-\d{6}$/.test(q) ? q : status === 'none' ? null : 'WZV-482913';
+  return respond({ status, applicationId, statusToken: mockToken('applicant') }, 400);
 }
 
 export async function reuploadDocument() {

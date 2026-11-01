@@ -192,7 +192,7 @@ The logic's `page` state is kept in sync with the URL (History API, back/forward
 | Contact             | `/contact`                                                                        |
 | Legal               | `/legal/terms`, `/legal/privacy`, `/legal/refunds`, `/legal/vendor-terms`, `/legal/rider-terms` (`/legal` shows terms) |
 
-Backend data: banks, areas, business types and categories, savings rates and FAQ (`src/mocks/website/bootstrap.json`).
+Backend data: banks, areas, savings rates and FAQ (`src/mocks/website/bootstrap.json`). Application form options and their API values: `src/apps/website/applicationOptions.js`.
 
 Forms and the API calls behind them:
 

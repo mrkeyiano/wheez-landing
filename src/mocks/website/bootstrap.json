@@ -36,64 +36,6 @@
     "Magodo",
     "Other"
   ],
-  "businessTypes": [
-    "Restaurant / food spot",
-    "Supermarket / grocery",
-    "Pharmacy",
-    "Bakery",
-    "Drinks / liquor store",
-    "Other"
-  ],
-  "businessCategories": {
-    "Restaurant / food spot": [
-      "Nigerian",
-      "Grills & suya",
-      "Fast food",
-      "Pastries & small chops",
-      "Continental",
-      "Healthy",
-      "Drinks"
-    ],
-    "Supermarket / grocery": [
-      "Fresh produce",
-      "Pantry staples",
-      "Frozen",
-      "Drinks",
-      "Household",
-      "Baby care",
-      "Toiletries"
-    ],
-    "Pharmacy": [
-      "Prescription medicines",
-      "OTC medicines",
-      "Vitamins",
-      "Personal care",
-      "Baby care",
-      "Medical devices"
-    ],
-    "Bakery": [
-      "Bread",
-      "Cakes",
-      "Pastries",
-      "Small chops",
-      "Drinks"
-    ],
-    "Drinks / liquor store": [
-      "Soft drinks",
-      "Juice",
-      "Water",
-      "Wine",
-      "Spirits",
-      "Beer"
-    ],
-    "Other": [
-      "Flowers",
-      "Gifts",
-      "Electronics",
-      "Fashion",
-      "Other"
-    ]
-  },
   "savingsRates": {
     "Food": 0.15,
     "Groceries": 0.1,
