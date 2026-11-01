@@ -850,7 +850,7 @@ export default function ApplyPage({ $ }) {
                                         }}
                                       />
                                       <span style={{ fontSize: '13.5px', color: '#5C5550' }}>
-                                        Enter the code we texted. (Demo: any 6 digits.)
+                                        Enter the code we texted.
                                       </span>
                                     </div>
                                   </>
@@ -1790,24 +1790,6 @@ export default function ApplyPage({ $ }) {
                         ) : null}
                         {t($.submitL)}
                       </button>
-                      {$.demoNet ? (
-                        <>
-                          <button
-                            onClick={$.toggleNet}
-                            style={{
-                              alignSelf: 'center',
-                              border: 'none',
-                              background: 'none',
-                              fontSize: '12.5px',
-                              color: '#8C847E',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {'Demo · simulate network error: '}
-                            {t($.netL)}
-                          </button>
-                        </>
-                      ) : null}
                     </div>
                   </>
                 ) : null}

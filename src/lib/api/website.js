@@ -8,7 +8,7 @@ import { createHttp, ApiError } from '../http';
 // Callers pass it per call as `token`; it's sent as a Bearer token.
 const http = createHttp(null);
 
-// Bank names shown in the form -> bank codes, filled in by bootstrap().
+// Bank names shown in the form -> bank codes, filled in by loadBanks().
 const bankCodes = new Map();
 
 // The token field differs between OTP endpoints; take whichever is present.
@@ -108,20 +108,41 @@ async function submitApplication(kind, { data, consents }, token) {
   return { applicationId: res?.applicationId ?? res?.id, status: 'review' };
 }
 
+// site-config keys -> the labels the site shows (savings calculator chips, FAQ tabs).
+const SAVINGS_LABELS = { food: 'Food', groceries: 'Groceries', pharmacy: 'Pharmacy', mix: 'A bit of everything' };
+const FAQ_LABELS = { customers: 'Customers', vendors: 'Vendors', riders: 'Riders' };
+const byLabel = (obj, labels) =>
+  Object.fromEntries(Object.entries(obj || {}).map(([k, v]) => [labels[k] ?? k, v]));
+
+// Calls the backend has no endpoint for yet; these are answered by
+// src/mocks/website/handlers.js until it does (see docs/api/website.md).
+const pending = ['sendResumeLink', 'subscribeNewsletter'];
+
 export const websiteApi = defineApi(() => import('../../mocks/website/handlers.js'), {
-  // Site content (areas, savings rates, FAQ) plus the bank list for the payout steps.
+  // Site content: areas, savings rates, FAQ.
   bootstrap: async () => {
-    const [site, banks] = await Promise.all([http.get('/v1/public/site-config'), http.get('/v1/public/banks')]);
-    const list = banks?.items ?? [];
-    bankCodes.clear();
-    for (const b of list) bankCodes.set(b.name, b.code);
+    const site = await http.get('/v1/public/site-config');
     return {
       ...site,
       areas: (site?.areas ?? []).map((a) => a?.name ?? a),
-      savingsRates: site?.savingsRates ?? {},
-      faq: site?.faq ?? {},
-      banks: list.map((b) => b.name),
+      savingsRates: byLabel(site?.savingsRates, SAVINGS_LABELS),
+      // The FAQ page has these three tabs; a missing one shows the empty state.
+      faq: Object.fromEntries(
+        Object.entries({ Customers: [], Vendors: [], Riders: [], ...byLabel(site?.faq, FAQ_LABELS) }).map(([tab, list]) => [
+          tab,
+          (list || []).map((x) => (Array.isArray(x) ? { q: x[0], a: x[1] } : x)),
+        ]),
+      ),
     };
+  },
+
+  // Bank names for the payout steps; keeps name -> code for resolve and submit.
+  loadBanks: async () => {
+    const res = await http.get('/v1/public/banks');
+    const list = res?.items ?? [];
+    bankCodes.clear();
+    for (const b of list) bankCodes.set(b.name, b.code);
+    return list.map((b) => b.name);
   },
 
   // Phone verification for applications → { challengeId }, then the applicant token.
@@ -139,13 +160,12 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   submitVendorApplication: (payload, { token } = {}) => submitApplication('vendor', payload, token),
   submitRiderApplication: (payload, { token } = {}) => submitApplication('rider', payload, token),
 
-  // Saves the draft (once the phone is verified), then asks for a resume link.
-  // The resume-link endpoint isn't in the backend yet; see docs/api/website.md.
-  sendResumeLink: async ({ to, step, data, token }) => {
-    const draft = { step, data: withoutFiles(data) };
-    if (token) await http.put('/v1/public/applications/vendor/draft', draft, { token });
-    return http.post('/v1/public/applications/vendor/resume-link', { to, ...draft }, { token });
-  },
+  // Autosaved application draft (needs the applicant token).
+  saveVendorDraft: ({ step, data, token }) =>
+    http.put('/v1/public/applications/vendor/draft', { step, data: withoutFiles(data) }, { token }),
+  // Pending: the backend has no resume-link endpoint yet.
+  sendResumeLink: ({ to, step, data }) =>
+    http.post('/v1/public/applications/vendor/resume-link', { to, step, data: withoutFiles(data) }),
 
   // Application status: look up by application ID or phone, confirmed with an OTP.
   requestStatusOtp: ({ query }) => http.post('/v1/public/applications/lookup', { idOrPhone: query }),
@@ -164,9 +184,9 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   },
 
   sendContactMessage: ({ iAm, name, contact, message }) => http.post('/v1/public/contact', { iAm, name, contact, message }),
-  // Not in the backend yet; see docs/api/website.md.
+  // Pending: the backend has no newsletter endpoint yet.
   subscribeNewsletter: ({ name, email, marketingOptIn }) =>
     http.post('/v1/public/newsletter', { name, email, marketingOptIn }),
-});
+}, { pending });
 
 export default websiteApi;

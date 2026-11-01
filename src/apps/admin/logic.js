@@ -35,20 +35,21 @@ export default class AdminLogic extends DCLogic {
     Pharmacy: 'M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM7 7l10 10',
     More: 'M5 12h.01M12 12h.01M19 12h.01',
   };
-  // Business data comes from the API (mock fixtures: src/mocks/admin/*.json).
+  // Business data comes from the API (see adminApi.bootstrap).
   // The logic keeps the tuple shapes it was designed around.
   STORES = this.props.data.catalog.stores;
   MENU = Object.fromEntries(
-    Object.entries(this.props.data.catalog.menus).map(([id, m]) => [
+    Object.entries(this.props.data.catalog.menus || {}).map(([id, m]) => [
       id,
       m.map((x) => (x.rx ? [x.name, x.price, 1] : [x.name, x.price])),
     ]),
   );
-  CUSTS = this.props.data.catalog.customers.map((c) => [c.name, c.phone]);
-  PARTNERS = this.props.data.catalog.partners;
-  RIDERS = Object.fromEntries(
-    Object.entries(this.props.data.catalog.riders).map(([id, l]) => [id, l.map((r) => [r.name, r.plate])]),
+  // [name, phone] by customer index; records pointing at an unknown customer show dashes.
+  CUSTS = new Proxy(
+    this.props.data.catalog.customers.map((c) => [c.name, c.phone]),
+    { get: (a, k) => (typeof k === 'string' && /^\d+$/.test(k) && !(k in a) ? ['—', '—'] : a[k]) },
   );
+  PARTNERS = this.props.data.catalog.partners;
   LOGO = {
     chowdeck: {
       bgImg: 'url(/assets/chowdeck.png)',
@@ -95,10 +96,13 @@ export default class AdminLogic extends DCLogic {
   sync(action, payload) {
     const call = adminApi[action];
     if (!call) return;
-    call(payload).catch((e) => {
-      if (e && e.status === 401) return; // session cleared; main.jsx shows the login screen
-      this.toast((e && e.message) || 'Could not save. Check your connection.');
-    });
+    call(payload).then(
+      () => this.reloadSoon(),
+      (e) => {
+        if (e && e.status === 401) return; // session cleared; main.jsx shows the login screen
+        this.toast((e && e.message) || 'Could not save. Check your connection.');
+      },
+    );
   }
   bannersFrom(list) {
     return clone(list).map(({ art, ...b }) => ({
@@ -107,15 +111,6 @@ export default class AdminLogic extends DCLogic {
     }));
   }
 
-  rng(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   hash(s) {
     let h = 0;
     for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0;
@@ -137,10 +132,11 @@ export default class AdminLogic extends DCLogic {
     return dt.getDate() + ' ' + dt.toLocaleString('en-GB', { month: 'short' }) + ', ' + this.hm(m);
   }
   nowMin() {
-    return 865 + Math.floor((Date.now() - this.t0) / 60000);
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
   }
   store(id) {
-    return this.STORES.find((s) => s.id === id) || this.STORES[0];
+    return this.STORES.find((s) => s.id === id) || { id, name: id || '—', cat: 'More', area: '' };
   }
   acctFmt(a) {
     return a.slice(0, 3) + ' ' + a.slice(3, 6) + ' ' + a.slice(6);
@@ -157,7 +153,6 @@ export default class AdminLogic extends DCLogic {
   plat(name) {
     return String(name).toLowerCase();
   }
-  SIDES = this.props.data.catalog.sides;
   mmss(s) {
     s = Math.max(0, Math.round(s));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -182,51 +177,6 @@ export default class AdminLogic extends DCLogic {
   }
   issueLeft(o) {
     return Math.max(0, this.db.settings.issueWindow * 60 - Math.floor((Date.now() - o.issue.at) / 1000));
-  }
-  startIssue(o, m) {
-    let idx = o.items.findIndex((i) => i.name === 'Chicken' && !i.removed);
-    if (idx < 0)
-      idx = o.items
-        .map((i, k) => (!i.rx && !i.removed ? k : -1))
-        .filter((k) => k >= 0)
-        .pop();
-    if (idx == null || idx < 0) return false;
-    const it = o.items[idx],
-      unit = it.price / it.qty,
-      menu = this.MENU[o.store] || [];
-    const side = (n) => this.SIDES.includes(n),
-      offers = menu
-        .filter((x) => !x[2] && side(x[0]) === side(it.name) && !o.items.some((i) => i.name === x[0]))
-        .map((x) => ({ n: x[0], p: x[1] }))
-        .sort((a, b) => Math.abs(a.p - unit) - Math.abs(b.p - unit))
-        .slice(0, 2);
-    o.issue = {
-      id: 'IS-' + this.db.nextIs++,
-      phase: 'wait',
-      idx,
-      qty: it.qty,
-      unit,
-      offers,
-      at: Date.now(),
-      startMin: m,
-      fallback: offers.length ? 'replace' : 'remove',
-    };
-    o.events.push({
-      t: this.hm(m),
-      day: o.day,
-      text:
-        'Store reported ' +
-        it.name +
-        ' ×' +
-        it.qty +
-        ' unavailable' +
-        (offers.length ? '; offered ' + offers.map((x) => x.n + ' (' + this.fmt(x.p) + ')').join(', ') : '') +
-        '. Customer has ' +
-        this.db.settings.issueWindow +
-        ' min to choose',
-      tone: 'warn',
-    });
-    return true;
   }
   resolveIssue(o, kind, m, opt = {}) {
     const is = o.issue,
@@ -308,69 +258,6 @@ export default class AdminLogic extends DCLogic {
     }[is.outcome] || ['Resolved', 'grey'];
     return [r[0] + a, r[1]];
   }
-  missOrder(o) {
-    const m = this.nowMin(),
-      p = this.db.ops[o.store];
-    o.declineReason = 'Missed';
-    this.applyStage(o, 10, m);
-    if (!p) return;
-    p.missRow++;
-    if (p.missRow >= this.db.settings.autoPause && !p.autoPaused) {
-      p.autoPaused = true;
-      o.events.push({
-        t: this.hm(m),
-        day: 0,
-        text: 'Store auto-paused after ' + p.missRow + ' missed orders in a row',
-        tone: 'bad',
-      });
-      return 'paused';
-    }
-  }
-  makeDispute(o, status, note, opt = {}) {
-    const it = o.items.filter((i) => !i.removed).sort((a, b) => a.price - b.price)[0],
-      m = o.lastMin + 25;
-    const rf = this.addRefund(o, it.price, 'Partial', opt);
-    rf.status = 'Completed';
-    rf.min = m;
-    o.events.push({
-      t: this.hm(m),
-      day: o.day,
-      text:
-        'Customer reported ' +
-        it.name +
-        ' missing (photo attached); ' +
-        this.fmt(it.price) +
-        ' refunded via Nova Pay',
-      tone: 'warn',
-    });
-    o.events.push({
-      t: this.hm(m + 15),
-      day: o.day,
-      text: 'Store disputed the refund: “' + note + '”',
-      tone: 'warn',
-    });
-    const d = {
-      id: 'DP-' + this.db.nextDp++,
-      orderId: o.id,
-      store: o.store,
-      cust: o.cust,
-      amount: it.price,
-      item: it.name,
-      note,
-      status,
-      day: o.day,
-      min: m + 15,
-    };
-    if (status === 'Rejected')
-      o.events.push({
-        t: this.hm(m + 50),
-        day: o.day,
-        text: 'Dispute ' + d.id + ' rejected by Kunle; customer refund stands',
-        tone: 'note',
-      });
-    this.db.disputes.push(d);
-    return d;
-  }
   settleDispute(d, up) {
     d.status = up ? 'Upheld' : 'Rejected';
     this.orderEvent(
@@ -393,13 +280,9 @@ export default class AdminLogic extends DCLogic {
     this.sync('settleDispute', { disputeId: d.id, orderId: d.orderId, outcome: d.status });
   }
 
+  // Builds the dashboard state from the API (see adminApi.bootstrap).
   seed() {
-    const D = this.props.data,
-      S = D.seed;
-    this.t0 = Date.now();
-    this.STORES = this.STORES.filter((s) => !s.fromApp);
-    const r = this.rng(20261017),
-      pick = (a) => a[Math.floor(r() * a.length)];
+    const D = this.props.data;
     const db = (this.db = {
       orders: [],
       refunds: [],
@@ -410,309 +293,96 @@ export default class AdminLogic extends DCLogic {
       disputes: [],
       nextIs: 401,
       nextDp: 301,
-      nextId: 48220,
-      nextRv: 3107,
       nextRf: 9001,
       partners: clone(D.config.partnerStatus),
       platforms: clone(D.config.platforms),
-      settings: { ...clone(D.config.settings), banners: this.bannersFrom(D.config.banners), team: clone(D.config.team) },
+      settings: {
+        ...clone(D.config.settings),
+        banners: this.bannersFrom(D.config.banners),
+        team: clone(D.config.team),
+      },
       templates: clone(D.config.templates),
       banners: this.bannersFrom(D.config.banners),
       nextBn: D.config.settings.nextBn,
       team: clone(D.config.team),
     });
+    // Per-store operations (open/busy, docs, staff, payouts) come with each store record.
     db.ops = {};
     this.STORES.forEach((st) => {
-      const h = this.hash(st.id),
-        second = {
-          Food: 'Food handler permit',
-          Groceries: 'NAFDAC registration',
-          Pharmacy: 'PCN premises licence',
-          More: 'Trade permit',
-        }[st.cat];
       db.ops[st.id] = {
         mode: 'open',
         missRow: 0,
         autoPaused: false,
-        prep: [15, 20, 25, 30][h % 4],
-        docs: [
-          { name: 'CAC certificate', exp: 'Permanent', expired: false },
-          {
-            name: second,
-            exp: 1 + (h % 27) + ' ' + ['Jan', 'Mar', 'Jun', 'Sep', 'Nov'][h % 5] + ' 2027',
-            expired: false,
-          },
-        ],
-        staff: [
-          [st.contact, 'Owner'],
-          [['Ade', 'Bisi', 'Chuka', 'Dami', 'Efe'][h % 5] + ' ' + ['O.', 'A.', 'N.', 'K.'][h % 4], 'Manager'],
-          ['Front counter', 'Staff'],
-        ],
-        bank: ['GTBank', 'Access Bank', 'Zenith Bank', 'UBA', 'Kuda'][h % 5] + ' •••• ' + (1000 + (h % 9000)),
-        payout: 'Paid · today, 9:00 am',
+        prep: 20,
+        docs: [],
+        staff: [],
+        bank: '',
+        payout: '',
+        ...clone(st.ops || {}),
       };
     });
-    Object.entries(S.storeSetup).forEach(([id, x]) => Object.assign(db.ops[id], clone(x)));
     this.seedApps(db);
-    const healthy = {
-      indrive: { enabled: true, status: 'Connected' },
-      bolt: { enabled: true, status: 'Connected' },
-      kwik: { enabled: true, status: 'Connected' },
-    };
-    const pools = {
-      Food: this.STORES.filter((s) => s.cat === 'Food'),
-      Groceries: this.STORES.filter((s) => s.cat === 'Groceries'),
-      Pharmacy: this.STORES.filter((s) => s.cat === 'Pharmacy'),
-      More: this.STORES.filter((s) => s.cat === 'More'),
-    };
-    const storePick = () => {
-      const x = r();
-      return pick(x < 0.6 ? pools.Food : x < 0.85 ? pools.Groceries : x < 0.97 ? pools.Pharmacy : pools.More)
-        .id;
-    };
-    const srcPick = (cat) => {
-      const x = r();
-      if (cat !== 'Food') return x < 0.6 ? 'Chowdeck' : 'Glovo';
-      return x < 0.55 ? 'Chowdeck' : x < 0.85 ? 'Glovo' : 'Heyfood';
-    };
-    const mkItems = (sid, n) => {
-      const m = this.MENU[sid];
-      return [...m.keys()]
-        .sort(() => r() - 0.5)
-        .slice(0, Math.min(n, m.length))
-        .map((i) => {
-          const q = 1 + Math.floor(r() * 2);
-          return { name: m[i][0], qty: q, price: m[i][1] * q, rx: !!m[i][2], removed: false };
-        });
-    };
-    const build = (p, final, opt) => {
-      const o = this.makeOrder(p);
-      let m = o.min;
-      const extra = final === 10 ? p.declineAt || 4 : final;
-      for (let k = 1; k <= extra; k++) {
-        m +=
-          k === 8 ? 12 + Math.floor(r() * 8) : k === 9 ? 15 + Math.floor(r() * 12) : 1 + Math.floor(r() * 3);
-        if (k === 5 && p.partialIdx != null) {
-          o.partial = {
-            removed: p.partialIdx,
-            amount: p.partialIdx.reduce((a, i) => a + o.items[i].price, 0),
-          };
-          p.partialIdx.forEach((i) => (o.items[i].removed = true));
-        }
-        this.applyStage(o, k, m, { seed: true, partners: healthy, r });
-        if (k === 4 && p.issue && this.startIssue(o, m + 1)) {
-          if (p.issue !== 'wait') this.resolveIssue(o, p.issue, m + 3, { seed: true });
-          m += 4;
-        }
-      }
-      if (final === 10) this.applyStage(o, 10, m + 2, { seed: true, partners: healthy });
-      o.dispatchSecs = 35 + Math.floor(r() * 120);
-      db.orders.push(o);
-      return o;
-    };
-    const reserved = { 'WZ-47102': 1, 'WZ-46881': 1, 'WZ-46620': 1, 'WZ-46093': 1 };
-    const hist = [];
-    for (let d = 29; d >= 1; d--) {
-      const n = d === 1 ? 12 : 5 + Math.floor(r() * 6);
-      for (let i = 0; i < n; i++) hist.push({ day: d, min: 480 + Math.floor(r() * 840) });
-    }
-    hist.sort((a, b) => b.day - a.day || a.min - b.min);
-    let nid = 45200;
-    hist.forEach((h) => {
-      let id;
-      do {
-        id = 'WZ-' + nid++;
-      } while (reserved[id]);
-      const sid = storePick(),
-        st = this.store(sid),
-        fin = r() < 0.07 ? 10 : 9;
-      let iss =
-        st.cat === 'Food' && r() < 0.08 ? pick(['replace', 'topup', 'remove', 'noresp', 'cancel']) : null;
-      if (fin === 10 && iss !== 'cancel') iss = null;
-      build(
-        {
-          id,
-          cust: 1 + Math.floor(r() * 11),
-          store: sid,
-          items: mkItems(sid, 2 + Math.floor(r() * 3)),
-          source: srcPick(st.cat),
-          method: r() < 0.3 ? 'Screenshot' : 'Connected',
-          day: h.day,
-          min: h.min,
-          conf: 'High',
-          issue: iss,
-          declineReason:
-            iss === 'cancel'
-              ? 'Customer cancelled'
-              : pick(['Out of stock', 'Too busy', 'Closing soon', 'Missed']),
-        },
-        iss === 'cancel' ? 10 : fin,
-      );
-    });
-    const I = (name, qty, unit, rx) => ({ name, qty, price: unit * qty, rx: !!rx, removed: false });
-    const items = (l) => l.map((i) => I(i.name, i.qty, i.unit, i.rx));
-    S.pastOrders.forEach(({ finalStage, ...p }) => build({ ...p, items: items(p.items) }, finalStage));
-    const today = [];
-    for (let i = 0; i < 34; i++) today.push(420 + Math.floor(r() * 440));
-    today.sort((a, b) => a - b);
-    today.forEach((min, i) => {
-      const sid = storePick(),
-        st = this.store(sid),
-        items = mkItems(sid, 2 + Math.floor(r() * 3));
-      const live = min > 740;
-      let final = live ? Math.floor(r() * 9) : r() < 0.06 ? 10 : 9;
-      const p = {
-        id: 'WZ-' + (48170 + i),
-        cust: 1 + Math.floor(r() * 11),
-        store: sid,
-        items,
-        source: srcPick(st.cat),
-        method: r() < 0.3 ? 'Screenshot' : 'Connected',
-        day: 0,
-        min,
-        conf: pick(['High', 'High', 'Medium']),
-        declineReason: pick(['Out of stock', 'Too busy']),
-      };
-      if (st.cat === 'Groceries' && items.length > 2 && r() < 0.45 && final >= 5 && final < 10)
-        p.partialIdx = [items.length - 1];
-      if (i === 31 || i === 33) {
-        p.payStatus = 'Expired';
-        p.declineReason = 'Payment expired';
-        p.declineAt = 2;
-        final = 10;
-      }
-      const o = build(p, final);
-      if (live && final < 9) o.since = Date.now() - (20 + Math.floor(r() * 480)) * 1000;
-    });
-    const liveOnes = db.orders.filter((o) => o.day === 0 && o.stage < 9 && o.stage > 1);
-    liveOnes.slice(0, 3).forEach((o, i) => (o.since = Date.now() - (12 + i * 6) * 60000));
-    const app = (id, ref, sid, items, platform, ours, source, scenario) => {
-      const o = this.makeOrder({
-        id,
-        ref,
-        cust: 0,
-        store: sid,
-        items,
-        platform,
-        ours,
-        source,
-        method: 'Connected',
-        day: 0,
-        min: 862,
-        app: true,
-        scenario,
-      });
-      o.since = Date.now() - 90000;
-      db.orders.push(o);
-    };
-    S.appOrders.forEach((p) =>
-      app(p.id, p.ref, p.store, items(p.items), p.platform, p.ours, p.source, p.scenario),
-    );
-    [812, 826, 840].forEach((min, i) =>
-      build(
-        {
-          id: 'WZ-4815' + (5 + i),
-          cust: 6 + i,
-          store: 'bukka',
-          items: mkItems('bukka', 2),
-          source: 'Chowdeck',
-          method: 'Connected',
-          day: 0,
-          min,
-          declineReason: 'Missed',
-        },
-        10,
-      ),
-    );
-    db.orders[db.orders.length - 1].events.push({
-      t: this.hm(843),
-      day: 0,
-      text: 'Store auto-paused after 3 missed orders in a row',
-      tone: 'bad',
-    });
-    [790, 848].forEach((min, i) =>
-      build(
-        {
-          id: 'WZ-4815' + (8 + i),
-          cust: 2 + i,
-          store: 'kili',
-          items: mkItems('kili', 2),
-          source: 'Glovo',
-          method: 'Connected',
-          day: 0,
-          min,
-          declineReason: 'Missed',
-        },
-        10,
-      ),
-    );
-    S.issueOrders.forEach(({ finalStage, ...p }) =>
-      build({ ...p, items: items(p.items), method: 'Connected', day: 0 }, finalStage),
-    );
-    const W = S.waitingIssueOrder;
-    const wi = this.makeOrder({ ...W, cust: 0, items: items(W.items), method: 'Connected', day: 0 });
-    for (let k = 1; k <= 4; k++) this.applyStage(wi, k, W.min + k, { seed: true, partners: healthy });
-    this.startIssue(wi, W.min + 5);
-    wi.issue.at = Date.now() - 70000;
-    db.orders.push(wi);
-    const notes = S.disputeNotes;
-    db.orders
-      .filter(
-        (o) => o.stage === 9 && o.day <= 2 && !o.app && !o.issue && o.cat === 'Food' && o.items.length > 1,
-      )
-      .slice(-3)
-      .forEach((o, i) => this.makeDispute(o, i === 0 ? 'Rejected' : 'Open', notes[i], { seed: true }));
-    Object.entries(S.storeOverrides).forEach(([id, x]) => Object.assign(db.ops[id], clone(x)));
-    Object.entries(S.expiredDocs).forEach(([id, x]) =>
-      Object.assign(db.ops[id].docs[x.index], { expired: true, exp: x.exp }),
-    );
-    const rv = (p) =>
-      db.review.push({
-        id: 'RV-' + db.nextRv++,
-        rxVerified: false,
-        rxRequested: false,
-        images: 1,
-        blur: false,
-        cropped: false,
-        address: '',
-        ...p,
-        uploadedAt: Date.now() - p.ago * 60000,
-      });
-    S.reviewQueue.forEach((p) => rv(clone(p)));
-    this.lastBridge = null;
+    this.hydrate(D.records);
     return db;
   }
-
-  makeOrder(p) {
-    const st = this.store(p.store),
-      items = p.items,
-      sub = items.reduce((a, i) => a + i.price, 0);
-    const platform = p.platform || sub + 1200 + Math.round((sub * 0.12) / 50) * 50;
-    const disc = (this.db.platforms[this.plat(p.source)] || {}).discount || 15;
-    const ours = p.ours || Math.round((platform * (1 - disc / 100)) / 50) * 50;
-    const digits = p.id.slice(3),
-      ref = p.ref || 'NP-' + digits + (this.hash(p.id) % 10);
-    const o = {
-      id: p.id,
-      ref,
-      acct: '9012' + ref.slice(3),
-      cust: p.cust,
-      store: p.store,
+  // Replaces the API-backed lists (orders, review queue, refunds, notifications)
+  // with fresh records. Customers are referenced by id on the API and by index here.
+  hydrate(R = {}) {
+    const db = this.db,
+      custs = this.props.data.catalog.customers;
+    const cust = (c) =>
+      typeof c === 'number'
+        ? c
+        : Math.max(
+            0,
+            custs.findIndex((x) => x.id === c),
+          );
+    const ms = (t) => (t ? new Date(t).getTime() : Date.now());
+    db.orders = (R.orders || []).map((p) => this.apiOrder({ ...p, cust: cust(p.cust) }));
+    db.review = (R.review || []).map((p) => ({
+      rxVerified: false,
+      rxRequested: false,
+      images: 1,
+      blur: false,
+      cropped: false,
+      address: '',
+      items: [],
+      low: {},
+      ...clone(p),
+      cust: cust(p.cust),
+      uploadedAt: ms(p.uploadedAt),
+    }));
+    db.refunds = clone(R.refunds || []).map((rf) => ({
+      ...rf,
+      cust: rf.cust != null ? cust(rf.cust) : (db.orders.find((o) => o.id === rf.orderId) || {}).cust,
+      at: ms(rf.at),
+    }));
+    db.notifs = clone(R.notifications || []);
+    if (R.disputes) db.disputes = clone(R.disputes);
+  }
+  // An order record from the API, with neutral defaults for anything missing.
+  apiOrder(p) {
+    const st = this.store(p.store);
+    return {
+      ref: '',
+      acct: '',
+      cust: 0,
+      store: '',
       cat: st.cat,
       area: st.area,
-      source: p.source,
-      method: p.method,
-      items,
-      platform,
-      ours,
-      margin: Math.round((ours * 0.07) / 10) * 10,
+      source: '',
+      method: 'Connected',
+      items: [],
+      platform: 0,
+      ours: 0,
+      margin: 0,
       stage: 0,
       reached: 0,
       since: Date.now(),
       movedAt: 0,
-      day: p.day,
-      min: p.min,
-      lastMin: p.min,
+      day: 0,
+      min: this.nowMin(),
+      lastMin: this.nowMin(),
       events: [],
       partner: null,
       rider: '',
@@ -721,38 +391,35 @@ export default class AdminLogic extends DCLogic {
       riderCost: 0,
       dist: 0,
       partial: null,
-      rx: items.some((i) => i.rx),
-      payStatus: p.payStatus || null,
-      declineReason: p.declineReason || '',
-      app: !!p.app,
-      scenario: p.scenario || 'normal',
+      payStatus: null,
+      declineReason: '',
+      app: false,
+      scenario: 'normal',
       noRider: false,
-      conf: p.conf || 'High',
-      images: p.images || 1,
-      approvedBy: p.approvedBy || '',
+      conf: 'High',
+      images: 1,
+      approvedBy: '',
       manual: null,
       deliveryMins: 0,
       notes: [],
       fromApp: false,
+      ...clone(p),
+      rx: (p.items || []).some((i) => i.rx),
     };
-    o.events.push({
-      t: this.hm(p.min),
-      day: p.day,
-      text:
-        p.method === 'Screenshot'
-          ? 'Screenshot uploaded (' +
-            p.source +
-            ' · ' +
-            st.cat +
-            ' · ' +
-            o.images +
-            ' image' +
-            (o.images > 1 ? 's' : '') +
-            ')'
-          : 'Cart pulled from ' + p.source + ' (connected account)',
-      tone: '',
-    });
-    return o;
+  }
+  // Re-reads the API-backed lists, e.g. after an action or a live event.
+  reloadSoon() {
+    clearTimeout(this.rt);
+    this.rt = setTimeout(() => {
+      adminApi.records().then(
+        (R) => {
+          if (!this.db) return;
+          this.hydrate(R);
+          this.bump();
+        },
+        () => {},
+      );
+    }, 600);
   }
   activePartners(opt = {}) {
     const ps = opt.partners || this.db.partners;
@@ -761,63 +428,42 @@ export default class AdminLogic extends DCLogic {
   isLarge(o) {
     return o.cat === 'Groceries' && (o.ours >= this.db.settings.largeAbove || o.items.length > 4);
   }
-  quotes(o, partners) {
-    const r = this.rng(this.hash(o.id)),
-      out = [],
-      w = this.db.settings.weight / 100,
-      big = this.isLarge(o);
-    for (const p of this.PARTNERS) {
-      const n = p.id === 'kwik' ? 1 : 2,
-        ok = this.activePartners({ partners }).some((x) => x.id === p.id);
-      for (let i = 0; i < n; i++) {
-        const dist = +(0.4 + r() * 3.2).toFixed(1),
-          base = { indrive: 250, bolt: 230, kwik: 300 }[p.id];
-        const price = Math.round((600 + dist * base + r() * 300) / 50) * 50,
-          eta = Math.round(dist * 3 + 2 + r() * 3),
-          ang = r() * Math.PI * 2;
-        const rr = this.RIDERS[p.id][(this.hash(o.id) + i) % this.RIDERS[p.id].length];
-        const vehicle = p.id === 'kwik' ? 'Van' : i === 1 && p.id === 'indrive' ? 'Car' : 'Bike';
-        if (ok && dist <= this.db.settings.radius)
-          out.push({
-            key: p.id + i,
-            partner: p.id,
-            pname: p.name,
-            color: p.color,
-            pre: p.pre,
-            rider: rr[0],
-            plate: rr[1],
-            dist,
-            price,
-            eta,
-            ang,
-            vehicle,
-            unsuitable: big && vehicle === 'Bike' && this.db.settings.largeCar,
-          });
-      }
+  // Rider quotes come from GET /v1/admin/dispatch/{orderId}, loaded on demand.
+  quotes(o) {
+    if (!o.quotes) {
+      this.loadQuotes(o);
+      return [];
     }
-    if (!out.length) return out;
-    const ds = out.map((q) => q.dist),
-      ps = out.map((q) => q.price),
-      minD = Math.min(...ds),
-      maxD = Math.max(...ds),
-      minP = Math.min(...ps),
-      maxP = Math.max(...ps);
-    out.forEach((q) => {
-      q.score = Math.max(
-        0,
-        Math.round(
-          100 *
-            (w * (1 - (q.dist - minD) / (maxD - minD || 1)) +
-              (1 - w) * (1 - (q.price - minP) / (maxP - minP || 1))),
-        ) - (q.unsuitable ? 30 : 0),
-      );
-      q.minD = q.dist === minD;
-      q.minP = q.price === minP;
-    });
-    return out;
+    return o.quotes;
+  }
+  loadQuotes(o, refresh) {
+    if (o.quotesLoading) return;
+    o.quotesLoading = true;
+    adminApi
+      .dispatchQuotes({ orderId: o.id, refresh })
+      .then(
+        (list) => {
+          const qs = list.map((q) => {
+            const p = this.PARTNERS.find((x) => x.id === q.partner) || {};
+            return { pname: p.name || q.partner, color: p.color, pre: p.pre, ang: 0, score: 0, ...q };
+          });
+          const ds = qs.map((q) => q.dist),
+            ps = qs.map((q) => q.price);
+          qs.forEach((q) => {
+            q.minD = q.minD ?? q.dist === Math.min(...ds);
+            q.minP = q.minP ?? q.price === Math.min(...ps);
+          });
+          o.quotes = qs;
+        },
+        () => (o.quotes = []),
+      )
+      .finally(() => {
+        o.quotesLoading = false;
+        this.bump();
+      });
   }
   best(qs) {
-    return qs.reduce((a, b) => (b.score > a.score ? b : a));
+    return qs.length ? qs.reduce((a, b) => (b.score > a.score ? b : a)) : null;
   }
   reason(q) {
     if (!q) return '';
@@ -837,17 +483,13 @@ export default class AdminLogic extends DCLogic {
     o.quoteKey = q.key;
     o.manual = manual ? q.key : null;
     o.vehicle = q.vehicle;
-    o.bookingId = q.pre + '-' + o.id.slice(3) + ((this.hash(q.key) % 90) + 10);
-    if (o.app) {
-      o.rider = 'Emeka O.';
-      o.plate = 'LAG 482 KJA';
-    }
+    o.bookingId = q.bookingId || '';
   }
   assign(o, opt) {
     const qs = this.quotes(o, opt.partners);
     if (!qs.length) return false;
     let q = o.manual ? qs.find((x) => x.key === o.manual) : null;
-    if (!q) q = o.app ? qs.find((x) => x.partner === 'indrive') || this.best(qs) : this.best(qs);
+    if (!q) q = this.best(qs);
     this.setRider(o, q, !!o.manual);
     return true;
   }
@@ -976,175 +618,9 @@ export default class AdminLogic extends DCLogic {
     if (o) o.events.push({ t: this.hm(this.nowMin()), day: 0, text, tone: tone || '' });
   }
 
-  newOrder(p) {
-    const o = this.makeOrder({ ...p, id: p.id || 'WZ-' + this.db.nextId++, day: 0, min: this.nowMin() });
-    this.db.orders.push(o);
-    return o;
-  }
-  spawn() {
-    const db = this.db,
-      rand = Math.random;
-    const stores = this.STORES.filter((s) => this.canTake(s.id));
-    if (!stores.length) return;
-    const st = stores[Math.floor(rand() * stores.length)];
-    const plats = Object.keys(db.platforms).filter((k) => {
-      const P = db.platforms[k];
-      return P.visible && P.cats[st.cat] && (P.connect || P.shots);
-    });
-    if (!plats.length) return;
-    const pk = plats[Math.floor(rand() * plats.length)],
-      P = db.platforms[pk];
-    const cust = 1 + Math.floor(rand() * 11);
-    if (db.blocked[cust]) return;
-    const m = this.MENU[st.id],
-      items = m.slice(0, 2 + Math.floor(rand() * (m.length - 1))).map((x) => {
-        const q = 1 + Math.floor(rand() * 2);
-        return { name: x[0], qty: q, price: x[1] * q, rx: !!x[2], removed: false };
-      });
-    const shot = P.shots && (!P.connect || rand() < 0.3);
-    if (shot) {
-      const score = Math.round(55 + rand() * 44),
-        conf = score >= 85 ? 'High' : score >= 70 ? 'Medium' : 'Low';
-      const rx = items.some((i) => i.rx);
-      if (score >= db.settings.autoApprove && !(st.cat === 'Pharmacy' && db.settings.alwaysPharmacy)) {
-        const o = this.newOrder({ cust, store: st.id, items, source: P.name, method: 'Screenshot', conf });
-        o.movedAt = Date.now();
-        this.applyStage(o, 1, this.nowMin());
-      } else
-        db.review.push({
-          id: 'RV-' + db.nextRv++,
-          cust,
-          store: st.id,
-          source: P.name,
-          conf,
-          score,
-          uploadedAt: Date.now(),
-          images: st.cat === 'Groceries' ? 2 : 1,
-          rx,
-          rxAttached: rand() < 0.5,
-          rxVerified: false,
-          blur: conf === 'Low',
-          cropped: false,
-          total: items.reduce((a, i) => a + i.price, 0) + 1500,
-          address: 'Lagos',
-          items: items.map((i) => ({
-            name: i.name,
-            variant: '',
-            qty: i.qty,
-            price: i.price,
-            low: conf !== 'High' && rand() < 0.4,
-            rx: i.rx,
-          })),
-          low: { total: conf === 'Low' },
-        });
-    } else {
-      const o = this.newOrder({ cust, store: st.id, items, source: P.name, method: 'Connected' });
-      o.movedAt = Date.now();
-    }
-  }
-  simStep() {
-    const db = this.db,
-      s = this.state;
-    const live = db.orders.filter(
-      (o) =>
-        o.day === 0 &&
-        o.stage < 9 &&
-        !o.app &&
-        !o.noRider &&
-        !o.payStatus &&
-        !(o.issue && o.issue.phase === 'wait'),
-    );
-    if (Math.random() < 0.35 || live.length < 12) this.spawn();
-    const c = live.filter((o) => !(o.id === s.dSel && s.finding));
-    if (!c.length) return;
-    const o = c[Math.floor(Math.random() * c.length)],
-      m = this.nowMin();
-    if (o.stage === 4 && !o.issue && o.cat === 'Food' && Math.random() < 0.05 && this.startIssue(o, m))
-      return;
-    if (o.stage === 4 && Math.random() < 0.06) {
-      const why = ['Out of stock', 'Too busy', 'Missed'][Math.floor(Math.random() * 3)];
-      if (why === 'Missed') this.missOrder(o);
-      else {
-        o.declineReason = why;
-        this.applyStage(o, 10, m);
-      }
-      return;
-    }
-    if (
-      o.stage === 4 &&
-      !o.partial &&
-      !o.issue &&
-      db.settings.partial[o.cat] &&
-      o.items.length > 2 &&
-      Math.random() < 0.15
-    ) {
-      const idx = o.items.length - 1;
-      o.items[idx].removed = true;
-      o.partial = { removed: [idx], amount: o.items[idx].price };
-    }
-    this.applyStage(o, o.stage + 1, m);
-  }
-  readBridge() {
-    let raw;
-    try {
-      raw = localStorage.getItem('wheez:bridge');
-    } catch (e) {
-      return false;
-    }
-    if (!raw || raw === this.lastBridge) return false;
-    this.lastBridge = raw;
-    let b;
-    try {
-      b = JSON.parse(raw);
-    } catch (e) {
-      return false;
-    }
-    let ch = false;
-    for (const bo of b.orders || []) {
-      const o = this.db.orders.find((x) => x.id === bo.key);
-      if (!o) continue;
-      const target = bo.declined ? 10 : Math.min(9, 4 + bo.step);
-      if (target <= o.stage && !(target === 10 && o.stage !== 10)) continue;
-      const path = [];
-      if (target === 10) {
-        for (let k = o.stage + 1; k <= 4; k++) path.push(k);
-        path.push(10);
-      } else for (let k = o.stage + 1; k <= target; k++) path.push(k);
-      for (const k of path) {
-        if (k === 5 && o.scenario === 'partial' && !o.partial) {
-          o.items[2].removed = o.items[3].removed = true;
-          o.partial = { removed: [2, 3], amount: 4700 };
-        }
-        if (k === 10) o.declineReason = 'Too busy';
-        this.applyStage(o, k, this.nowMin());
-      }
-      o.fromApp = true;
-      ch = true;
-    }
-    return ch;
-  }
   tick() {
     if (!this.db) return;
-    this.readBridge();
-    if (!this.state.paused) {
-      this.acc = (this.acc || 0) + 1;
-      if (this.acc >= 3) {
-        this.acc = 0;
-        this.simStep();
-      }
-    }
-    const now = Date.now();
-    for (const o of this.db.orders)
-      if (o.issue && o.issue.phase === 'wait' && !this.issueLeft(o)) {
-        this.finishIssue(o, 'noresp');
-        this.toast(o.id + ': no reply, checkout choice applied');
-      }
-    for (const rf of this.db.refunds)
-      if (rf.status === 'Processing' && now - rf.at > 5000) {
-        rf.status = 'Completed';
-        this.orderEvent(rf.orderId, 'Refund via Nova Pay: Completed (' + this.fmt(rf.amount) + ')', 'good');
-      }
-    this.setState({ clock: now });
+    this.setState({ clock: Date.now() });
   }
   ui() {
     return {
@@ -1392,31 +868,9 @@ export default class AdminLogic extends DCLogic {
       this.toast('Verify the prescription first');
       return;
     }
-    const platform = Number(it.total) || it.items.reduce((a, i) => a + Number(i.price), 0);
-    const o = this.newOrder({
-      id: it.fixedId,
-      ref: it.fixedRef,
-      cust: it.cust,
-      store: it.store,
-      items: it.items.map((i) => ({
-        name: i.name + (i.variant ? ' (' + i.variant + ')' : ''),
-        qty: Number(i.qty) || 1,
-        price: Number(i.price) || 0,
-        rx: !!i.rx,
-        removed: false,
-      })),
-      platform,
-      ours: it.fixedId ? 8400 : this.price(platform, it.source, this.store(it.store).cat),
-      source: it.source,
-      method: 'Screenshot',
-      conf: it.conf,
-      approvedBy: this.who(),
-      images: it.images,
-    });
-    this.applyStage(o, 1, this.nowMin());
     this.rvRemove(id);
-    this.toast('Quote sent · ' + o.id + ' is now Quoted');
-    this.sync('approveReview', { reviewId: id, orderId: o.id, quote: o.ours });
+    this.toast('Quote sent to the customer');
+    this.sync('approveReview', { reviewId: id });
   }
   price(platform, source, cat) {
     const st = this.db.settings,
@@ -1430,30 +884,18 @@ export default class AdminLogic extends DCLogic {
     const o = this.ord(id);
     if (!o) return;
     this.setState({ page: 'dispatch', dSel: id, finding: true, drawer: null });
-    setTimeout(() => {
-      o.manual = null;
-      o.noRider = false;
-      if (o.stage === 6) {
-        const ok = this.applyStage(o, 7, this.nowMin());
-        this.toast(
-          ok ? 'Dispatch retried · ' + o.rider + ' (' + o.partnerName + ') selected' : 'No rider found',
-        );
-      } else {
-        const qs = this.quotes(o);
-        if (qs.length) {
-          const q = this.best(qs);
-          this.setRider(o, q, false);
-          this.orderEvent(
-            o.id,
-            'Dispatch retried; ' + q.rider + ' (' + q.pname + ') selected, booking ' + o.bookingId,
-            '',
-          );
+    adminApi
+      .retryDispatch({ orderId: o.id })
+      .then(
+        () => {
+          o.quotes = null;
+          this.loadQuotes(o, true);
           this.toast('Dispatch retried');
-        } else this.toast('No rider found');
-      }
-      this.setState({ finding: false });
-      this.sync('retryDispatch', { orderId: o.id });
-    }, 2200);
+          this.reloadSoon();
+        },
+        (e) => e?.status !== 401 && this.toast(e?.message || 'Could not retry dispatch.'),
+      )
+      .finally(() => this.setState({ finding: false }));
   }
   chooseRider(o, q) {
     q.manual = true;
@@ -1510,33 +952,30 @@ export default class AdminLogic extends DCLogic {
       n.includes(a.biz.split(' ')[0].toUpperCase()) || n.includes(a.owner.split(' ').slice(-1)[0].toUpperCase())
     );
   }
-  // Seed applications come from the API (mock fixture: src/mocks/admin/applications.json).
+  // Applications from GET /v1/admin/applications, with neutral defaults for
+  // fields an application didn't fill in.
   seedApps(db) {
-    const D = (d) => ({
-      ok: false,
-      ...d,
-      size: d.size || (d.file ? (0.4 + (d.name.length % 9) / 5).toFixed(1) + ' MB' : ''),
-    });
-    const A = ({ ago, log = [], docs, ...p }) => ({
-      hours: 'Mon–Sat 9:00 am–9:00 pm · Sun closed',
-      prep: '15–30 min',
-      channels: 'Vendor app push, WhatsApp',
-      apps: 'Not yet',
-      branches: '1',
-      photos: 2,
-      logo: true,
+    const D = (d) => ({ ok: false, size: '', ...d });
+    const A = ({ ago = 0, log = [], docs = [], ...p }) => ({
+      hours: '—',
+      prep: '—',
+      channels: '—',
+      apps: '—',
+      branches: '—',
+      photos: 0,
+      logo: false,
       c2: '—',
-      wa: 'Same as phone',
-      freq: 'Weekly',
-      acctType: 'Business account',
-      role: 'Owner',
+      wa: '—',
+      freq: '—',
+      acctType: '—',
+      role: '—',
       bankOk: false,
       pinOk: false,
       reviewer: '',
       ago,
       ...p,
       docs: docs.map(D),
-      log: [{ t: this.apAgo(ago), text: 'Submitted on wheez.ng/sell · phone verified by OTP' }, ...log],
+      log: log.length ? log : [{ t: this.apAgo(ago), text: 'Submitted on wheez.ng/sell · phone verified by OTP' }],
     });
     db.apps = clone(this.props.data.applications || []).map(A);
   }
@@ -1891,153 +1330,6 @@ export default class AdminLogic extends DCLogic {
       a.remove();
     } catch (e) {}
     this.toast('Downloading ' + name + '…');
-  }
-  scenario(k) {
-    if (k === 'app') {
-      const n = this.db.apps.filter((a) => a.id.startsWith('WZV-49')).length;
-      this.db.apps.unshift({
-        hours: 'Mon–Sun 10:00 am–10:00 pm',
-        prep: '15–30 min',
-        channels: 'Vendor app push, WhatsApp',
-        apps: 'Not yet',
-        branches: '1',
-        photos: 3,
-        logo: true,
-        c2: '—',
-        wa: 'Same as phone',
-        freq: 'Daily',
-        acctType: 'Business account',
-        role: 'Owner',
-        bankOk: false,
-        pinOk: false,
-        reviewer: '',
-        ago: 0,
-        id: 'WZV-49' + String(1020 + n),
-        status: 'New',
-        biz: ['Chop Life Kitchen', 'Bole & Fish Hub', 'Cake Haven'][n % 3],
-        type: n % 3 === 2 ? 'Bakery' : 'Restaurant / food spot',
-        sells: 'Nigerian',
-        desc: '',
-        area: 'Gbagada',
-        address: '5 Diya Street, Gbagada',
-        landmark: '',
-        owner: ['Amaka Nwosu', 'Yinka Bello', 'Rita Okoro'][n % 3],
-        phone: '0817 220 ' + (4410 + n),
-        email: 'owner@business.ng',
-        bank: 'Zenith Bank',
-        acct: '10' + (29384756 + n),
-        acctName: ['CHOP LIFE KITCHEN LTD', 'BOLE & FISH HUB', 'CAKE HAVEN LTD'][n % 3],
-        docs: [
-          {
-            name: 'CAC certificate',
-            no: 'RC ' + (2001140 + n),
-            file: 'CAC_certificate.pdf',
-            req: 1,
-            ok: false,
-            size: '0.9 MB',
-          },
-          { name: 'Owner ID · NIN', no: '8812 4410 ' + (300 + n), file: 'NIN.jpg', req: 1, ok: false, size: '1.2 MB' },
-        ],
-        log: [{ t: 'Just now', text: 'Submitted on wheez.ng/sell · phone verified by OTP' }],
-      });
-      this.toast('New vendor application received');
-      this.setState({ apTab: 'To review', apSel: this.db.apps[0].id });
-      this.go('applications');
-      return;
-    }
-    const db = this.db,
-      today = db.orders.filter((o) => o.day === 0 && !o.app);
-    if (k === 'fail') {
-      let o =
-        today.find((x) => x.stage === 2) ||
-        this.newOrder({
-          cust: 5,
-          store: 'spar',
-          items: [{ name: 'Basmati rice 5kg', qty: 1, price: 14500, rx: false, removed: false }],
-          source: 'Glovo',
-          method: 'Connected',
-        });
-      while (o.stage < 2) this.applyStage(o, o.stage + 1, this.nowMin());
-      o.payStatus = 'Failed';
-      o.declineReason = 'Payment failed';
-      this.applyStage(o, 10, this.nowMin());
-      this.toast('Nova Pay payment failed for ' + o.id);
-    }
-    if (k === 'decline') {
-      const o = today.find((x) => x.stage === 4) || today.find((x) => x.stage === 3);
-      if (!o) return this.toast('No order waiting for a store');
-      if (o.stage === 3) this.applyStage(o, 4, this.nowMin());
-      o.declineReason = 'Out of stock';
-      this.applyStage(o, 10, this.nowMin());
-      this.toast(this.store(o.store).name + ' declined ' + o.id);
-    }
-    if (k === 'norider') {
-      let o = today.find((x) => x.stage === 6 && !x.noRider) || today.find((x) => x.stage === 5);
-      if (!o) return this.toast('No order ready for dispatch');
-      if (o.stage === 5) this.applyStage(o, 6, this.nowMin());
-      o.noRider = true;
-      this.orderEvent(o.id, 'No rider found within ' + db.settings.radius + ' km', 'bad');
-      this.toast('No rider found for ' + o.id);
-    }
-    if (k === 'issue') {
-      let o = today.find((x) => x.stage === 4 && !x.issue && x.cat === 'Food');
-      if (!o) {
-        o = this.newOrder({
-          cust: 7,
-          store: 'mama',
-          items: [
-            { name: 'Jollof rice', qty: 1, price: 4500, rx: false, removed: false },
-            { name: 'Chicken', qty: 2, price: 4000, rx: false, removed: false },
-          ],
-          source: 'Chowdeck',
-          method: 'Connected',
-        });
-        while (o.stage < 4) this.applyStage(o, o.stage + 1, this.nowMin());
-      }
-      if (!this.startIssue(o, this.nowMin())) return this.toast('No item to flag');
-      this.toast(this.store(o.store).name + ' reported an item issue on ' + o.id);
-    }
-    if (k === 'miss') {
-      const o = today.find((x) => x.stage === 4 && !x.issue && this.canTake(x.store));
-      if (!o) return this.toast('No order waiting for a store');
-      const res = this.missOrder(o),
-        n = this.store(o.store).name;
-      this.toast(
-        res === 'paused'
-          ? n + ' auto-paused after missed orders'
-          : n + ' missed ' + o.id + ' · customer refunded',
-      );
-    }
-    if (k === 'dispute') {
-      const o = db.orders.find(
-        (x) =>
-          x.day === 0 &&
-          x.stage === 9 &&
-          !x.issue &&
-          x.items.length > 1 &&
-          !db.disputes.some((d) => d.orderId === x.id),
-      );
-      if (!o) return this.toast('No delivered order to dispute');
-      this.makeDispute(o, 'Open', 'All items were packed and sealed. Packing photo attached.');
-      this.toast(this.store(o.store).name + ' disputed a refund on ' + o.id);
-    }
-    if (k === 'docs') {
-      Object.assign(db.ops.shop.docs[1], { expired: true, exp: '20 Oct 2026' });
-      this.toast('Shoprite Lekki: NAFDAC registration expired · orders blocked');
-    }
-    if (k === 'outage') {
-      db.partners.bolt.status = 'Error';
-      db.partners.bolt.resp = 0;
-      this.setState({ banner: true });
-      this.toast('Bolt API outage simulated');
-    }
-    if (k === 'restore') {
-      db.partners.bolt.status = 'Connected';
-      db.partners.bolt.resp = 380;
-      this.setState({ banner: false });
-      this.toast('Bolt API restored');
-    }
-    this.bump();
   }
   inRange(o) {
     const r = this.state.range,
@@ -2668,7 +1960,7 @@ export default class AdminLogic extends DCLogic {
       this.bump();
     };
     const platform = Number(it.total) || 0,
-      ours = it.fixedId ? 8400 : this.price(platform, it.source, st.cat);
+      ours = this.price(platform, it.source, st.cat);
     V.rv = {
       id: it.id,
       cust: this.CUSTS[it.cust][0],
@@ -3034,7 +2326,7 @@ export default class AdminLogic extends DCLogic {
         n: os.length,
         rate: acc + dec ? Math.round((acc / (acc + dec)) * 100) : 100,
         unav: acc ? Math.round((part / acc) * 100) : 0,
-        accept: 2 + (this.hash(st.id) % 5),
+        accept: st.acceptMins ?? null,
       };
     };
     V.tA = this.table('stores', {
@@ -3065,10 +2357,10 @@ export default class AdminLogic extends DCLogic {
             { t: this.storeStatus(x.id)[0], chip: true, tone: this.storeStatus(x.id)[1] },
             String(t.n),
             t.rate + '%',
-            t.accept + ' min',
+            t.accept == null ? '—' : t.accept + ' min',
             { t: String(this.missedToday(x.id)), color: this.missedToday(x.id) ? '#B91C1C' : '#18181B' },
             t.unav + '%',
-            { chips: [{ t: 'Email' }, { t: 'Push' }, { t: 'WhatsApp', ok: this.hash(x.id) % 5 !== 0 }] },
+            { chips: ['Email', 'Push', 'WhatsApp'].map((c) => ({ t: c, ok: !(x.failingChannels || []).includes(c) })) },
           ],
         };
       },
@@ -3181,7 +2473,7 @@ export default class AdminLogic extends DCLogic {
             k: 'Connected customers',
             v: String(new Set(os.filter((o) => o.method === 'Connected').map((o) => o.cust)).size),
           },
-          { k: 'Connection health', v: P.connect ? '99.' + (this.hash(k) % 9) + '% uptime' : '—' },
+          { k: 'Connection health', v: P.connect && P.uptime != null ? P.uptime + '% uptime' : '—' },
         ],
         hasCats: true,
         cats: this.CATS.map((c) => ({
@@ -3243,7 +2535,7 @@ export default class AdminLogic extends DCLogic {
             k: 'Avg. cost',
             v: os.length ? this.fmt(os.reduce((a, o) => a + o.riderCost, 0) / os.length) : '—',
           },
-          { k: 'Success rate', v: 96 + (this.hash(p.id) % 4) + '%' },
+          { k: 'Success rate', v: P.successRate != null ? P.successRate + '%' : '—' },
           { k: 'Vehicles', v: p.id === 'kwik' ? 'Van' : p.id === 'bolt' ? 'Bike' : 'Bike, Car' },
         ],
         hasCats: false,
@@ -3519,66 +2811,23 @@ export default class AdminLogic extends DCLogic {
       }),
     });
   }
+  // The notification log from GET /v1/admin/notifications, plus anything sent
+  // from this dashboard since the last reload.
   notifRows() {
-    const out = [],
-      fail = (id, ch) => this.hash(id + ch) % 17 === 0;
-    this.db.orders
-      .filter((o) => this.inRange(o) && this.catOk(o.cat))
-      .forEach((o) => {
-        const st = this.store(o.store).name,
-          c = this.CUSTS[o.cust][0];
-        o.events.forEach((e, i) => {
-          const T = e.text,
-            add = (to, who, ch, type) =>
-              out.push({
-                key: o.id + i + ch + type,
-                to,
-                who,
-                ch,
-                type,
-                ok: !fail(o.id + i, ch),
-                t: e.t,
-                day: o.day,
-                orderId: o.id,
-              });
-          if (T.startsWith('Store notified'))
-            ['Email', 'Push', 'WhatsApp'].forEach((ch) => add('Store', st, ch, 'New order'));
-          else if (T.startsWith('Re-notified'))
-            ['WhatsApp', 'Email'].forEach((ch) => add('Store', st, ch, 'New order (reminder)'));
-          else if (T.startsWith('Quote sent')) add('Customer', c, 'Push', 'Quote ready');
-          else if (T.startsWith('Store accepted'))
-            add('Customer', c, 'Push', o.partial ? 'Items unavailable' : 'Order accepted');
-          else if (T.startsWith('Rider selected')) add('Customer', c, 'Push', 'Rider assigned');
-          else if (T.startsWith('Store reported')) add('Customer', c, 'Push', 'Item unavailable');
-          else if (
-            T.startsWith('Customer chose') ||
-            T.startsWith('Customer paid') ||
-            T.startsWith('Customer removed')
-          )
-            add('Store', st, 'Push', 'Customer replied to item issue');
-          else if (T.startsWith('Store didn')) {
-            add('Customer', c, 'Push', 'Order auto-declined');
-            add('Store', st, 'Push', 'Missed order');
-          } else if (T.startsWith('Store auto-paused')) add('Store', st, 'WhatsApp', 'Store auto-paused');
-          else if (T.startsWith('Store declined')) {
-            add('Customer', c, 'Push', 'Order declined');
-            add('Customer', c, 'WhatsApp', 'Order declined');
-          }
-        });
-      });
-    this.db.notifs.forEach((n, i) =>
-      out.push({
-        key: 'x' + i,
+    return this.db.notifs
+      .map((n, i) => ({
+        key: n.id || 'x' + i,
+        id: n.id,
         to: n.toL || 'Customer',
-        who: n.who || this.CUSTS[n.cust][0],
+        who: n.who || (this.CUSTS[n.cust] || ['—'])[0],
         ch: n.ch,
         type: n.type,
         ok: n.ok,
         t: this.hm(n.min),
         day: n.day,
-      }),
-    );
-    return out.reverse();
+        orderId: n.orderId,
+      }))
+      .reverse();
   }
   vNotifs(V) {
     const s = this.state,
@@ -3637,7 +2886,7 @@ export default class AdminLogic extends DCLogic {
                     min: this.nowMin(),
                   });
                   this.toast(n.type + ' resent via ' + n.ch);
-                  this.sync('resendNotification', { type: n.type, channel: n.ch });
+                  this.sync('resendNotification', { id: n.id, type: n.type, channel: n.ch });
                 },
               },
         ],
@@ -3651,12 +2900,12 @@ export default class AdminLogic extends DCLogic {
       changed: this.tplDraft[k] !== db.templates[k],
       onClick: () => this.setState({ tpl: k }),
     }));
-    V.tplText = this.tplDraft[s.tpl];
+    V.tplText = this.tplDraft[s.tpl] ?? '';
     V.onTpl = (e) => {
       this.tplDraft[s.tpl] = e.target.value;
       this.bump();
     };
-    V.tplVars = (this.tplDraft[s.tpl].match(/\{\w+\}/g) || []).map((v) => ({ v }));
+    V.tplVars = ((this.tplDraft[s.tpl] ?? '').match(/\{\w+\}/g) || []).map((v) => ({ v }));
     V.saveTpl = () => {
       db.templates[s.tpl] = this.tplDraft[s.tpl];
       this.toast('Template “' + s.tpl + '” saved');
@@ -3825,9 +3074,14 @@ export default class AdminLogic extends DCLogic {
         d.provider = e.target.value;
         dirty();
       },
-      lastEvent: Math.max(1, Math.floor((Date.now() - (this.lastPay || this.t0)) / 1000) % 47) + 's ago',
-      lastEventName:
-        'payment.received · ' + ((db.orders.filter((o) => o.paidMin).slice(-1)[0] || {}).ref || 'NP-482130'),
+      lastEvent: (() => {
+        const o = db.orders.filter((x) => x.paidMin).slice(-1)[0];
+        return o ? this.hm(o.paidMin) : '—';
+      })(),
+      lastEventName: (() => {
+        const o = db.orders.filter((x) => x.paidMin).slice(-1)[0];
+        return o ? 'payment.received · ' + o.ref : 'No payment events yet';
+      })(),
       testHook: () => {
         this.toast('Webhook OK · 182 ms');
         this.sync('testWebhook', { provider: d.provider });
@@ -4001,41 +3255,6 @@ export default class AdminLogic extends DCLogic {
     };
     rd.readAsDataURL(f);
   };
-  publish() {
-    const db = this.db,
-      out = {
-        banners: db.banners
-          .filter((b) => b.active)
-          .map((b) => ({
-            id: b.id,
-            name: b.name,
-            img: b.img,
-            linkType: b.linkType,
-            target: b.target,
-            url: b.url,
-          })),
-        platforms: {},
-        orders: {},
-        paused: this.STORES.filter((x) => !this.canTake(x.id)).map((x) => x.name),
-        blocked: !!db.blocked[0],
-      };
-    Object.keys(db.platforms).forEach((k) => {
-      const P = db.platforms[k];
-      out.platforms[k] = { visible: P.visible, connect: P.connect, shots: P.shots, discount: P.discount };
-    });
-    db.orders
-      .filter((o) => o.app)
-      .forEach((o) => {
-        out.orders[o.id] = { stage: o.stage, reason: o.declineReason, refunds: this.refunded(o.id) };
-      });
-    const raw = JSON.stringify(out);
-    if (raw !== this.lastPub) {
-      this.lastPub = raw;
-      try {
-        localStorage.setItem('wheez:admin', raw);
-      } catch (e) {}
-    }
-  }
   bannerDlg(b) {
     this.setState({
       dlg: {
@@ -4152,8 +3371,10 @@ export default class AdminLogic extends DCLogic {
       isRx: o.rx,
       rxText: o.rx
         ? o.reached >= 5
-          ? 'Prescription verified by Pharm. Halima Yusuf and re-checked by the store pharmacist'
-          : 'Prescription verified by Pharm. Halima Yusuf · store pharmacist check pending'
+          ? 'Prescription verified by ' +
+            (o.rxVerifiedBy || 'a pharmacist reviewer') +
+            ' and re-checked by the store pharmacist'
+          : 'Prescription verified by ' + (o.rxVerifiedBy || 'a pharmacist reviewer') + ' · store pharmacist check pending'
         : '',
       platform: this.fmt(o.platform),
       ours: this.fmt(o.ours),
@@ -4545,7 +3766,10 @@ export default class AdminLogic extends DCLogic {
             rows: [
               { k: 'Email', v: 'Connected' },
               { k: 'Push (store app)', v: 'Connected' },
-              { k: 'WhatsApp', v: this.hash(st.id) % 5 ? 'Connected' : 'Failing: number unreachable' },
+              {
+                k: 'WhatsApp',
+                v: (st.failingChannels || []).includes('WhatsApp') ? 'Failing' : 'Connected',
+              },
             ],
           },
           {
@@ -4768,15 +3992,20 @@ export default class AdminLogic extends DCLogic {
     }
   }
   componentWillUnmount() {
-    // Signing out unmounts the dashboard: stop the live simulation and timers.
+    // Signing out unmounts the dashboard: stop the live stream and timers.
     clearInterval(window.__wzAdmTick);
     window.__wzAdmTick = null;
+    if (this.unstream) this.unstream();
+    this.unstream = null;
+    clearTimeout(this.rt);
     if (window.__wzAdm === this) window.__wzAdm = null;
     clearTimeout(this.tt);
     clearTimeout(this.lt);
   }
   renderVals() {
     if (!this.db) this.seed();
+    // Any live event re-reads the lists (event payloads aren't specified).
+    if (!this.unstream) this.unstream = adminApi.stream(() => !this.state.paused && this.reloadSoon());
     if (!window.__wzAdmTick)
       window.__wzAdmTick = setInterval(() => window.__wzAdm && window.__wzAdm.tick(), 1000);
     window.__wzAdm = this;
@@ -4866,7 +4095,6 @@ export default class AdminLogic extends DCLogic {
     if (P === 'banners') this.vBanners(V);
     if (P === 'issues') this.vIssues(V);
     if (P === 'applications') this.vApps(V);
-    this.publish();
     this.vOrderDrawer(V);
     this.vEnt(V);
     const liveN = db.orders.filter((o) => o.day === 0 && o.stage < 9).length,
@@ -5129,36 +4357,20 @@ export default class AdminLogic extends DCLogic {
     V.demoOpen = config.demoTools && s.demo;
     V.demoClosed = config.demoTools && !s.demo;
     V.toggleDemo = () => this.setState({ demo: !s.demo });
-    V.pauseLabel = s.paused ? 'Resume live simulation' : 'Pause live simulation';
+    V.pauseLabel = s.paused ? 'Resume live updates' : 'Pause live updates';
     V.togglePause = () => {
       this.setState({ paused: !s.paused });
-      this.toast(s.paused ? 'Simulation resumed' : 'Simulation paused');
+      this.toast(s.paused ? 'Live updates resumed' : 'Live updates paused');
     };
     V.liveLabel = s.paused ? 'Paused' : 'Live';
     V.liveDot = s.paused ? '#A1A1AA' : '#16A34A';
     V.reset = () => {
-      this.seed();
-      this.draft = null;
-      this.tplDraft = null;
-      this.setState({ ...this.ui(), page: s.page, demo: true, chartIn: true });
-      this.toast('Demo data reset');
+      this.reloadSoon();
+      this.toast('Reloading from the API');
     };
-    V.scen = [
-      ['Failed Nova Pay payment', 'fail'],
-      ['Store declines', 'decline'],
-      ['Store reports missing item', 'issue'],
-      ['Store misses an order', 'miss'],
-      ['Store disputes a refund', 'dispute'],
-      ['Store document expires', 'docs'],
-      ['No rider found', 'norider'],
-      ['Partner API outage', 'outage'],
-      ['Restore partner', 'restore'],
-      ['New vendor application', 'app'],
-    ].map(([l, k]) => ({ label: l, onClick: () => this.scenario(k) }));
-    V.showBannerAgain = () => {
-      if (!this.PARTNERS.some((p) => db.partners[p.id].status === 'Error')) this.scenario('outage');
-      else this.setState({ banner: true });
-    };
+    // The design's scenario buttons injected sample records; there are none now.
+    V.scen = [];
+    V.showBannerAgain = () => this.setState({ banner: true });
     V.simLoading = () => {
       this.setState({ loading: true });
       setTimeout(() => this.setState({ loading: false }), 1600);

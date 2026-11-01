@@ -126,10 +126,6 @@ export default function StatusPage({ $ }) {
                 </span>
               </>
             ) : null}
-            <span style={{ fontSize: '13px', color: '#8C847E' }}>
-              Demo IDs: WZV-482913 (under review) · WZV-310557 (more info) · WZV-771204 (approved) ·
-              WZV-129930 (not approved)
-            </span>
             {$.stOtpSent ? (
               <>
                 <div
@@ -161,7 +157,7 @@ export default function StatusPage({ $ }) {
                       outline: 'none',
                     }}
                   />
-                  <span style={{ fontSize: '14px', color: '#5C5550' }}>Any 6 digits work in this demo.</span>
+                  <span style={{ fontSize: '14px', color: '#5C5550' }}>Enter the code we texted to the phone on your application.</span>
                 </div>
               </>
             ) : null}

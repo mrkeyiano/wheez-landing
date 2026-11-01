@@ -193,10 +193,6 @@ export default function View($) {
                 </div>
               </Fragment>
             ))}
-            <span style={{ fontSize: '11.5px', lineHeight: '1.45', color: '#8A8784' }}>
-              Yakojeun: normal delivery. Yellow Chilli: 2 items unavailable. Chicken Republic (Glovo):
-              declined.
-            </span>
           </div>
         </>
       ) : null}

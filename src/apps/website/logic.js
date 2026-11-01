@@ -1,6 +1,5 @@
 import { DCLogic } from '../../runtime/DCLogic';
 import { websiteApi as api } from '../../lib/api/website';
-import { config } from '../../lib/config';
 import {
   BUSINESS_TYPES,
   BUSINESS_CATEGORIES,
@@ -52,8 +51,7 @@ const TITLES = {
 };
 
 export default class WebsiteLogic extends DCLogic {
-  // Option lists come from the API (src/mocks/website/bootstrap.json in mock mode).
-  BANKS = this.props.data.banks;
+  // Option lists come from the API (site-config and the bank list).
   AREAS = this.props.data.areas;
   TYPES = Object.keys(BUSINESS_TYPES);
   SELLS = BUSINESS_CATEGORIES;
@@ -198,6 +196,9 @@ export default class WebsiteLogic extends DCLogic {
     return {
       name: '',
       phone: '',
+      otpSent: false,
+      otp: '',
+      phoneOk: false,
       email: '',
       area: '',
       dob: '',
@@ -234,6 +235,8 @@ export default class WebsiteLogic extends DCLogic {
     spend: 40000,
     ccat: 'Food',
     faqTab: 'Customers',
+    banks: null, // bank names, loaded on first use of a payout step
+    banksErr: '',
     faqQ: '',
     open: {},
     v: this.freshV(),
@@ -243,7 +246,6 @@ export default class WebsiteLogic extends DCLogic {
     appId: '',
     saveLater: false,
     saveTo: '',
-    netFail: false,
     submitting: false,
     submitErr: '',
     r: this.freshR(),
@@ -449,6 +451,7 @@ export default class WebsiteLogic extends DCLogic {
     if (i === 0) {
       if (r.name.trim().split(' ').length < 2) e.name = 'Enter your full name.';
       if (!this.phoneOk(r.phone)) e.phone = 'Enter a valid Nigerian number.';
+      else if (!r.phoneOk) e.phone = 'Verify this number with the code we send.';
       if (!this.emailOk(r.email)) e.email = 'Enter a valid email.';
       if (!r.area) e.area = 'Pick the area you ride in.';
     }
@@ -475,6 +478,59 @@ export default class WebsiteLogic extends DCLogic {
       if (!r.agree) e.agree = 'You need to agree to continue.';
     }
     return e;
+  }
+  // Phone number with SMS verification, shared by the vendor contact step and
+  // the rider "About you" step. A verified phone gives the applicant token the
+  // application is submitted with. S is the form's state key ('v' or 'r').
+  phoneField(S, purpose, step, err) {
+    const o = this.state[S];
+    const triedKey = S === 'v' ? 'tried' : 'rtried';
+    const patch = (p) => this.setState((st) => ({ [S]: { ...st[S], ...p } }));
+    return this.F({
+      kind: 'phone',
+      label: 'Phone number',
+      req: 1,
+      err,
+      value: o.phone,
+      onChange: (e) => patch({ phone: this.digits(e.target.value, 11), phoneOk: false, otpSent: false, otp: '' }),
+      verified: o.phoneOk,
+      notVerified: !o.phoneOk,
+      otpSent: o.otpSent && !o.phoneOk,
+      canVerify: !o.otpSent && !o.phoneOk,
+      otp: o.otp,
+      verify: () => {
+        if (!this.phoneOk(o.phone)) {
+          this.setState((st) => ({ [triedKey]: { ...st[triedKey], [step]: true } }));
+          return;
+        }
+        const phone = o.phone;
+        api.requestPhoneOtp({ phone, purpose }).then(
+          (res) => {
+            if (this.state[S].phone !== phone) return;
+            patch({ otpSent: true, challengeId: res.challengeId });
+            this.toast('Code sent to +234 ' + phone.replace(/^0/, ''));
+          },
+          (err2) => this.toast(err2.message),
+        );
+      },
+      onOtp: (e) => {
+        const c = this.digits(e.target.value, 6);
+        patch({ otp: c });
+        if (c.length !== 6) return;
+        const phone = o.phone;
+        api.verifyPhoneOtp({ challengeId: this.state[S].challengeId, code: c }).then(
+          (res) => {
+            if (this.state[S].phone !== phone) return;
+            patch({ phoneOk: true, phoneToken: res.verificationToken });
+            this.toast('Phone verified');
+          },
+          (err2) => {
+            patch({ otp: '' });
+            this.toast(err2.message);
+          },
+        );
+      },
+    });
   }
   F(o) {
     const kinds = [
@@ -818,54 +874,7 @@ export default class WebsiteLogic extends DCLogic {
             (x) => S('role', x),
           ),
         }),
-        this.F({
-          kind: 'phone',
-          label: 'Phone number',
-          req: 1,
-          err: E.phone,
-          value: v.phone,
-          onChange: (e) =>
-            this.setState((st) => ({
-              v: { ...st.v, phone: this.digits(e.target.value, 11), phoneOk: false, otpSent: false, otp: '' },
-            })),
-          verified: v.phoneOk,
-          notVerified: !v.phoneOk,
-          otpSent: v.otpSent && !v.phoneOk,
-          canVerify: !v.otpSent && !v.phoneOk,
-          otp: v.otp,
-          verify: () => {
-            if (!this.phoneOk(v.phone)) {
-              this.setState((st) => ({ tried: { ...st.tried, 2: true } }));
-              return;
-            }
-            const phone = v.phone;
-            api.requestPhoneOtp({ phone }).then(
-              (res) => {
-                if (this.state.v.phone !== phone) return;
-                this.setState((st) => ({ v: { ...st.v, otpSent: true, challengeId: res.challengeId } }));
-                this.toast('Code sent to +234 ' + phone.replace(/^0/, ''));
-              },
-              (err) => this.toast(err.message),
-            );
-          },
-          onOtp: (e) => {
-            const c = this.digits(e.target.value, 6);
-            this.setState((st) => ({ v: { ...st.v, otp: c } }));
-            if (c.length !== 6) return;
-            const phone = v.phone;
-            api.verifyPhoneOtp({ challengeId: this.state.v.challengeId, code: c }).then(
-              (res) => {
-                if (this.state.v.phone !== phone) return;
-                this.setState((st) => ({ v: { ...st.v, phoneOk: true, phoneToken: res.verificationToken } }));
-                this.toast('Phone verified');
-              },
-              (err) => {
-                this.setState((st) => ({ v: { ...st.v, otp: '' } }));
-                this.toast(err.message);
-              },
-            );
-          },
-        }),
+        this.phoneField('v', 'vendor_application', 2, E.phone),
         this.F({
           kind: 'check',
           label: 'WhatsApp number is the same as phone number',
@@ -1035,21 +1044,42 @@ export default class WebsiteLogic extends DCLogic {
       ]);
     return [];
   }
+  // The bank list is loaded when a payout step first shows, not with the page,
+  // so a failing bank service can't stop the rest of the site from loading.
+  // After a failure it's retried when the user types in the bank field.
+  loadBanks() {
+    if (this.state.banks || this.banksLoading) return;
+    this.banksLoading = true;
+    api.loadBanks().then(
+      (banks) => {
+        this.banksLoading = false;
+        this.setState({ banks, banksErr: '' });
+      },
+      () => {
+        this.banksLoading = false;
+        this.setState({ banksErr: "Couldn't load the bank list. Type again to retry." });
+      },
+    );
+  }
   bankFields(kind, E) {
     const o = this.state[kind],
       setO = (k, x) => (kind === 'v' ? this.setV(k, x) : this.setR(k, x));
-    const list = this.BANKS.filter((b) => b.toLowerCase().includes(o.bankQ.toLowerCase())).slice(0, 8);
+    if (!this.state.banksErr) this.loadBanks();
+    const list = (this.state.banks || []).filter((b) => b.toLowerCase().includes(o.bankQ.toLowerCase())).slice(0, 8);
     return [
       this.F({
         kind: 'bank',
         label: 'Bank',
         req: 1,
-        err: E.bank,
+        err: E.bank || this.state.banksErr,
         q: o.bankQ,
         picked: o.bank,
         hasPicked: !!o.bank,
         noPicked: !o.bank,
-        onQ: (e) => this.setState((s) => ({ [kind]: { ...s[kind], bankQ: e.target.value, bank: '' } })),
+        onQ: (e) => {
+          this.setState((s) => ({ [kind]: { ...s[kind], bankQ: e.target.value, bank: '' }, banksErr: '' }));
+          this.loadBanks();
+        },
         list: list.map((b) => ({
           l: b,
           onClick: () => {
@@ -1094,16 +1124,7 @@ export default class WebsiteLogic extends DCLogic {
           onChange: set('name'),
           err: E.name,
         }),
-        this.F({
-          kind: 'text',
-          label: 'Phone number',
-          req: 1,
-          inputMode: 'tel',
-          placeholder: '0803 123 4567',
-          value: r.phone,
-          onChange: (e) => this.setR('phone', this.digits(e.target.value, 11)),
-          err: E.phone,
-        }),
+        this.phoneField('r', 'rider_application', 0, E.phone),
         this.F({
           kind: 'text',
           label: 'Email address',
@@ -1456,7 +1477,7 @@ export default class WebsiteLogic extends DCLogic {
         step: 0,
         rows: [
           ['Name', r.name],
-          ['Phone', r.phone],
+          ['Phone', '+234 ' + r.phone.replace(/^0/, '') + (r.phoneOk ? ' ✓ verified' : '')],
           ['Email', r.email],
           ['Area', r.area],
         ],
@@ -1508,9 +1529,8 @@ export default class WebsiteLogic extends DCLogic {
       this.setState((st) => ({ tried: { ...st.tried, 5: true } }));
       if (!vValid) return;
       if (s.submitting) return;
-      const simulateNetworkFailure = this.state.netFail;
-      this.setState({ submitting: true, submitErr: '', netFail: false });
-      api.submitVendorApplication(this.vendorPayload(v), { token: v.phoneToken, simulateNetworkFailure }).then(
+      this.setState({ submitting: true, submitErr: '' });
+      api.submitVendorApplication(this.vendorPayload(v), { token: v.phoneToken }).then(
         (res) => {
           this.setState({ submitting: false, vDone: true, appId: res.applicationId });
           try {
@@ -1681,10 +1701,6 @@ export default class WebsiteLogic extends DCLogic {
       submitL: s.submitting ? 'Submitting…' : 'Submit application',
       dupErr: s.submitErr === 'dup',
       netErr: s.submitErr === 'net',
-      netFail: s.netFail,
-      demoNet: config.demoTools && config.useMocks,
-      toggleNet: () => this.setState({ netFail: !s.netFail }),
-      netL: s.netFail ? 'On: next submit will fail' : 'Off',
       appId: s.appId,
       copyId: () => {
         try {
@@ -1710,13 +1726,17 @@ export default class WebsiteLogic extends DCLogic {
           return;
         }
         const to = s.saveTo;
-        api.sendResumeLink({ to, step: s.step, data: this.vendorPayload(v).data, token: v.phoneToken }).then(
-          () => {
-            this.setState({ saveLater: false });
-            this.toast('Resume link sent to ' + to);
-          },
-          (err) => this.toast(err.message),
-        );
+        const draft = { step: s.step, data: this.vendorPayload(v).data };
+        // The draft can only be saved once the phone is verified (it needs the applicant token).
+        (v.phoneToken ? api.saveVendorDraft({ ...draft, token: v.phoneToken }) : Promise.resolve())
+          .then(() => api.sendResumeLink({ to, ...draft }))
+          .then(
+            () => {
+              this.setState({ saveLater: false });
+              this.toast('Resume link sent to ' + to);
+            },
+            (err) => this.toast(err.message),
+          );
       },
       rProg: prog(this.RSTEPS, s.rstep),
       rStepT: this.RSTEPS[s.rstep],
@@ -1756,7 +1776,7 @@ export default class WebsiteLogic extends DCLogic {
         if (!rValid) return;
         if (s.submitting) return;
         this.setState({ submitting: true });
-        api.submitRiderApplication(this.riderPayload(r)).then(
+        api.submitRiderApplication(this.riderPayload(r), { token: r.phoneToken }).then(
           (res) => {
             this.setState({ submitting: false, rDone: true, rId: res.applicationId });
             try {

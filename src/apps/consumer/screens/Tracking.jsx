@@ -323,15 +323,14 @@ export default function Tracking({ $ }) {
                       fontWeight: '700',
                     }}
                   >
-                    EO
+                    {t($.trk?.riderInitials)}
                   </div>
                   <div style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '16px', fontWeight: '600' }}>Emeka O.</span>
+                      <span style={{ fontSize: '16px', fontWeight: '600' }}>{t($.trk?.riderName)}</span>
                     </div>
                     <div style={{ fontSize: '13px', color: '#8A8784' }}>
-                      {'Bike · '}
-                      <span style={{ fontFamily: "'Poppins',sans-serif" }}>LAG 482 KJA</span>
+                      {t([$.trk?.riderVehicle, $.trk?.riderPlate].filter(Boolean).join(' · '))}
                     </div>
                   </div>
                   <button
@@ -383,7 +382,7 @@ export default function Tracking({ $ }) {
                     Your rider is taking longer than usual. We're on it.
                   </span>
                   <span style={{ fontSize: '13.5px', lineHeight: '1.45', color: '#5C4A15' }}>
-                    No rider has accepted for 16 minutes. You can wait, or cancel and get your money back.
+                    No rider has accepted yet. You can wait, or cancel and get your money back.
                   </span>
                   <button
                     onClick={$.refundNoRider}
@@ -488,7 +487,7 @@ export default function Tracking({ $ }) {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '14px', fontWeight: '600' }}>Pickup code</span>
-                    <span style={{ fontSize: '30px', fontWeight: '700', letterSpacing: '.18em' }}>4821</span>
+                    <span style={{ fontSize: '30px', fontWeight: '700', letterSpacing: '.18em' }}>{t($.trk?.code)}</span>
                   </div>
                   <span style={{ fontSize: '13.5px', lineHeight: '1.45', opacity: '.85' }}>
                     Give this code to the rider only when your order arrives.

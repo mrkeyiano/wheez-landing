@@ -1,152 +1,140 @@
 # Admin dashboard API (`/admin/`)
 
-Client: `src/lib/api/admin.js`. Mocks: `src/mocks/admin/handlers.js` + fixtures in `src/mocks/admin/*.json`.
-All paths are relative to `VITE_API_BASE_URL`. Every call except `login` sends `Authorization: Bearer <token>`.
-A `401` from any call clears the session and the dashboard returns to the login screen.
+Client: `src/lib/api/admin.js`. Paths and request bodies follow the backend OpenAPI spec (`/v1/admin/*`).
+All paths are relative to `VITE_API_BASE_URL`. Every call except the sign-in calls sends `Authorization: Bearer <token>`.
+A `401` clears the session and the dashboard returns to the sign-in screen. Errors are `{ error: { code, message, details } }`
+(see `src/lib/http.js`); the message is shown as a toast.
 
-Errors are JSON: `{ "message": "Human readable", "code": "machine_code" }` with a 4xx/5xx status.
+The spec defines no response bodies. The record shapes below are what the dashboard reads; fields marked *(assumed)*
+need confirming with the backend.
 
-## Auth
+## Sign-in
 
-| Method | Path | Body | Response |
+| Step | Call | Body | Response read |
 | --- | --- | --- | --- |
-| POST | `/v1/admin/auth/login` | `{ email, password }` | `{ token, user: { name, email, role }, expiresAt }` |
-| POST | `/v1/admin/auth/logout` | – | `{ ok: true }` |
-| GET | `/v1/admin/auth/me` | – | `{ user: { name, email, role } }` (401 if the token is no longer valid) |
+| 1. Email a link | POST `/v1/admin/auth/magic-link` | `{ email }` | – |
+| 2. Link opens `/admin/?token=…` | POST `/v1/admin/auth/verify` | `{ token }` | `{ accessToken, expiresIn }`, or `{ totpRequired: true }` *(assumed)* |
+| 3. If asked, authenticator code | POST `/v1/admin/auth/verify` | `{ token, totp }` | `{ accessToken, expiresIn }` |
+| 4. Who signed in | GET `/v1/admin/session` | – | `{ user: { name, email, initials }, role, permissions }` |
 
-- `role` is one of `Admin`, `Reviewer`, `Pharmacist reviewer`, `Support`.
-- `expiresAt` is a ms epoch (optional). The client signs out when it passes.
-- Login errors used by the UI: `404 unknown_email` → "No admin account with that email", `401 invalid_credentials` → "Wrong email or password".
-
-Session storage key: `localStorage["wheez:session:admin"]`.
+- The sign-in screen asks for the work email, then shows "Check your inbox". The token is removed from the address bar
+  as soon as it's read. A bad or used link goes back to the email step; a wrong code stays on the code step.
+- `role` (`admin` | `reviewer` | `pharmacist_reviewer` | `support`) is shown as `Admin`, `Reviewer`, `Pharmacist reviewer`, `Support`.
+- There is no admin refresh or logout endpoint: the session ends at `expiresIn` and "Log out" clears it locally.
+- `GET /v1/admin/session` is also called on load to check a stored session is still valid.
+- Authenticator setup (`/auth/totp/enroll`, `/auth/totp/confirm`) has no screen yet.
 
 Role rules enforced in the UI (the API must enforce them too):
 - Verifying a prescription when `settings.pharmReviewer` is on: `Pharmacist reviewer` or `Admin`.
 - Inviting, removing or changing roles of team members: `Admin` only.
 
-### Mock credentials
+## Loading the dashboard
 
-Any fixture team email with **any password of 8+ characters**:
+`bootstrap()` reads, in parallel:
 
-| Email | Role |
+| Read | Used as |
 | --- | --- |
-| ada@wheez.ng | Admin |
-| kunle@wheez.ng | Reviewer |
-| halima@wheez.ng | Pharmacist reviewer |
-| joy@wheez.ng | Support |
+| GET `/v1/admin/platforms` | `{ items: [{ key, name, connect, shots, visible, discount, cats: { Food: bool, … }, uptime? }] }` |
+| GET `/v1/admin/partners` | `{ items: [{ id, name, color, pre }], status?: { [id]: { enabled, status, uptime, resp, successRate? } } }` *(assumed)* |
+| GET `/v1/admin/stores` | `{ items: [{ id, name, cat, area, x, y, contact, phone, img, acceptMins?, failingChannels?, ops? }], menus? }` |
+| GET `/v1/admin/customers` | `{ items: [{ id, name, phone }] }` |
+| GET `/v1/admin/templates` | `{ items: [{ key, name, body }] }` |
+| GET `/v1/admin/banners` | `{ items: [{ id, name, img, w, h, linkType, target, url, active }] }` |
+| GET `/v1/admin/team` | `{ items: [{ id, name, email, role }] }` |
+| GET `/v1/admin/applications` | `{ items: [application] }` (see below) |
+| GET `/v1/admin/settings/{section}` × 6 | the section's values (top level or under `value`), version in the `ETag` header or `version` |
+| `records()` | orders, review queue, refunds, notifications (below) |
 
-## Bootstrap
+`records()` is also re-read ~0.6 s after every successful action and on every event from `GET /v1/admin/stream`
+(event names and payloads aren't specified, so any event triggers a re-read; the demo panel's pause stops this):
 
-`GET /v1/admin/bootstrap` → everything the dashboard renders on load.
+| Read | Record shape *(assumed: the dashboard's own record shape)* |
+| --- | --- |
+| GET `/v1/admin/orders?range=30d` | `{ id, ref, acct, cust (customer id), store, source, method, items: [{ name, qty, price, rx }], platform, ours, stage 0–10, reached, day, min, events: [{ t, day, text, tone }], partner, partnerName, rider, plate, bookingId, riderCost, dist, partial, payStatus, declineReason, issue?, paidMin?, rxVerifiedBy? }` |
+| GET `/v1/admin/review` | `{ id, cust, store, source, conf, score, uploadedAt, images, items: [{ name, variant, qty, price, low, rx }], total, address, rx, rxAttached }` |
+| GET `/v1/admin/refunds` | `{ id, orderId, amount, type, status, at }` |
+| GET `/v1/admin/notifications` | `{ id, cust, toL?, who?, ch, type, ok, day, min, orderId? }` |
 
-```jsonc
-{
-  "catalog": {
-    "stores": [{ "id": "yak", "name": "Yakojeun", "cat": "Food", "area": "Lekki", "x": 62, "y": 68,
-                 "contact": "Grace Ikenna", "phone": "0803 555 0142", "img": "/assets/yakojeun.png" }],
-    "menus": { "yak": [{ "name": "Bibimbap", "price": 2100 }, { "name": "Amoxicillin 500mg", "price": 3500, "rx": true }] },
-    "customers": [{ "id": "CU-1001", "name": "Tolu Adebayo", "phone": "0803 412 7765" }],
-    "partners": [{ "id": "indrive", "name": "inDrive", "color": "#6E9E2F", "pre": "IND" }],
-    "riders": { "indrive": [{ "name": "Emeka O.", "plate": "LAG 482 KJA" }] },
-    "sides": ["Kimchi", "Zobo"]
-  },
-  "config": {
-    "partnerStatus": { "indrive": { "enabled": true, "status": "Connected", "uptime": 99.8, "resp": 420 } },
-    "platforms": { "chowdeck": { "name": "Chowdeck", "connect": true, "shots": true, "visible": true, "discount": 15,
-                                 "cats": { "Food": true, "Groceries": true, "Pharmacy": true, "More": true } } },
-    "settings": { "discType": "percent", "discount": 15, "...": "see src/mocks/admin/config.json" },
-    "templates": { "Quote ready": "Hi {name}, your {store} cart is ready: ..." },
-    "banners": [{ "id": "BN-1", "name": "Weekend free delivery", "img": "https://cdn/.../banner.jpg",
-                  "w": 1080, "h": 540, "linkType": "page", "target": "home", "url": "", "active": true }],
-    "team": [{ "name": "Ada Eze", "email": "ada@wheez.ng", "role": "Admin" }]
-  },
-  "seed": {
-    "pastOrders": [], "appOrders": [], "issueOrders": [], "waitingIssueOrder": {},
-    "reviewQueue": [], "disputeNotes": [], "storeSetup": {}, "storeOverrides": {}, "expiredDocs": {}
-  },
-  "applications": [{ "id": "WZV-482913", "status": "New", "biz": "Ofada Republic", "type": "Restaurant / food spot",
-                     "area": "Yaba", "owner": "Kemi Adebayo", "phone": "0809 214 7730", "bank": "GTBank",
-                     "acct": "0123948812", "acctName": "OFADA REPUBLIC LTD", "ago": 38,
-                     "docs": [{ "name": "CAC certificate", "no": "RC 1948823", "file": "CAC_certificate.pdf", "req": 1 }],
-                     "log": [], "...": "see src/mocks/admin/applications.json" }]
-}
-```
+Missing fields get neutral defaults (empty, 0, "—"). Stores without per-store operations data show as open with no
+documents, staff or payout info. Empty lists show the design's empty states.
 
-Notes:
-- `customers[].id` is the stable id; orders reference customers by index into this list (`cust`).
-- Banner `img` is an image URL. Mock banners have `img: ""` plus `art: { title, sub, bg }`, which the client renders into an image.
-- `seed` mirrors the prototype's seeded orders and review queue. The dashboard also generates 30 days of order
-  history and a live order stream on the client (the prototype's simulation). When the live API is ready, replace
-  `seed` with real `orders`, `refunds`, `reviews`, `disputes` and `notifications` lists and drop the client simulation in
-  `logic.js` (`seed()`, `spawn()`, `simStep()`).
+Settings are split into the API's sections; empty sections fall back to a blank form:
 
-- `applications` are the vendor applications submitted on the website (`/sell`), shown on the Applications page. The
-  client fills in defaults for missing optional fields (hours, prep, `bankOk`, `pinOk`, `reviewer`, …) and prepends a
-  "Submitted on wheez.ng/sell" log entry. `docs[].file` is `null` when the vendor has not uploaded the file yet and `""`
-  when the check has no file (e.g. a registration number only). `ago` is minutes since submission. If the field is
-  missing the page is just empty. The live API serves the same list at `GET /v1/admin/applications?kind=vendor&status=`
-  and one application at `GET /v1/admin/applications/:id`.
+| Section | Dashboard fields |
+| --- | --- |
+| pricing | discType, discount, fixed, catDisc, serviceFee, deliveryRule |
+| review | autoApprove, reviewAlert, alwaysPharmacy, alwaysAbove |
+| pharmacy | rxList, rxRule, pharmReviewer |
+| dispatch | weight, radius, retry, fallback, largeCar, largeAbove |
+| store-rules | autoDecline, autoPause, busyExtra, issueWindow, disputeWindow, commission, partial |
+| app | provider |
+
+Applications: `{ id, status, biz, type, area, owner, phone, bank, acct, acctName, ago (minutes since submission),
+docs: [{ name, no, file, req }], log: [{ t, text }], hours?, prep?, … }`. Missing optional fields show "—".
+
+Dispatch quotes are read when an order is selected on the Dispatch page: GET `/v1/admin/dispatch/{orderId}` (with
+`?refresh=true` after a retry) → `{ items: [{ key, partner, rider, plate, dist, price, eta, vehicle, score, unsuitable?, bookingId? }] }` *(assumed)*.
 
 ## Actions
 
-The dashboard updates its UI immediately and then calls the endpoint. Every action returns `{ ok: true, ... }`;
-on error the message is shown as a toast.
+The dashboard updates its UI immediately, calls the endpoint, then re-reads `records()`.
 
 | Action (client fn) | Method & path | Body |
 | --- | --- | --- |
-| cancelOrder | POST `/v1/admin/orders/:orderId/cancel` | – |
-| addOrderNote | POST `/v1/admin/orders/:orderId/notes` | `{ text }` |
-| renotifyStore | POST `/v1/admin/orders/:orderId/renotify-store` | – |
-| applyIssueFallback | POST `/v1/admin/orders/:orderId/issues/:issueId/apply-fallback` | – |
-| createRefund | POST `/v1/admin/orders/:orderId/refunds` | `{ amount, type: "Full" \| "Partial" }` |
-| approveRefund | POST `/v1/admin/refunds/:refundId/approve` | – |
-| retryDispatch | POST `/v1/admin/orders/:orderId/dispatch/retry` | – |
-| assignRider | POST `/v1/admin/orders/:orderId/dispatch/assign` | `{ partner, quoteKey, rider, price }` |
-| approveReview | POST `/v1/admin/reviews/:reviewId/approve` | `{ orderId, quote }` |
-| rejectReview | POST `/v1/admin/reviews/:reviewId/reject` | `{ reason }` |
-| requestReupload | POST `/v1/admin/reviews/:reviewId/request-reupload` | `{ message }` |
-| requestPrescription | POST `/v1/admin/reviews/:reviewId/request-prescription` | – |
-| verifyPrescription | POST `/v1/admin/reviews/:reviewId/prescription` | `{ verified }` |
-| settleDispute | POST `/v1/admin/disputes/:disputeId/settle` | `{ outcome: "Upheld" \| "Rejected" }` |
-| setStorePaused | POST `/v1/admin/stores/:storeId/pause` or `/activate` | – |
-| reopenStore | POST `/v1/admin/stores/:storeId/reopen` | – |
-| renewStoreDocument | POST `/v1/admin/stores/:storeId/documents/renew` | `{ document, expires }` |
-| remindStoreDocument | POST `/v1/admin/stores/:storeId/documents/remind` | `{ document }` |
-| retryStorePayout | POST `/v1/admin/stores/:storeId/payouts/retry` | – |
-| approveApplication | POST `/v1/admin/applications/:id/approve` | `{ commissionPct? }` (default 15) |
-| requestApplicationInfo | POST `/v1/admin/applications/:id/request-info` | `{ items: string[], message }` |
-| rejectApplication | POST `/v1/admin/applications/:id/reject` | `{ reason }` |
-| resendApplicationLogin | POST `/v1/admin/applications/:id/resend-login` | – |
-| setCustomerBlocked | POST `/v1/admin/customers/:customerId/block` or `/unblock` | – |
-| updatePlatform | PATCH `/v1/admin/platforms/:key` | any of `{ connect, shots, visible }` |
-| addPlatform | POST `/v1/admin/platforms` | `{ key, name }` |
-| setPartnerEnabled | PATCH `/v1/admin/partners/:partnerId` | `{ enabled }` |
-| reconnectPartner | POST `/v1/admin/partners/:partnerId/reconnect` | – |
-| resendNotification | POST `/v1/admin/notifications/resend` | `{ type, channel }` |
-| saveTemplate | PUT `/v1/admin/templates/:name` | `{ body }` |
-| createBanner | POST `/v1/admin/banners` | `{ id, name, img, w, h, linkType, target, url, active }` |
-| updateBanner | PATCH `/v1/admin/banners/:id` | partial banner |
-| deleteBanner | DELETE `/v1/admin/banners/:id` | – |
-| saveSettings | PUT `/v1/admin/settings` | full settings object (incl. `team`) |
-| inviteTeamMember | POST `/v1/admin/team/invites` | `{ name, email, role }` |
-| testWebhook | POST `/v1/admin/integrations/:provider/test-webhook` | – |
-| rotateKeys | POST `/v1/admin/integrations/:provider/rotate-keys` | – |
+| cancelOrder | POST `/v1/admin/orders/{id}/cancel` | `{}` (reason defaults to `admin`) |
+| addOrderNote | POST `/v1/admin/orders/{id}/notes` | `{ text }` |
+| renotifyStore | POST `/v1/admin/orders/{id}/renotify` | – |
+| createRefund | POST `/v1/admin/orders/{id}/refunds` | `{ mode: "full" \| "partial", amountKobo? (partial), reason }` |
+| approveRefund | POST `/v1/admin/refunds/{id}/approve` | – |
+| rejectRefund | POST `/v1/admin/refunds/{id}/reject` | `{ reason }` (no screen yet) |
+| markRefundPaid | POST `/v1/admin/refunds/{id}/mark-paid` | `{ reference }` (no screen yet) |
+| dispatchQuotes | GET `/v1/admin/dispatch/{orderId}` | – |
+| retryDispatch | POST `/v1/admin/dispatch/{orderId}/retry` | – |
+| assignRider | POST `/v1/admin/dispatch/{orderId}/book` | `{ quoteKey }` |
+| approveReview | POST `/v1/admin/review/{id}/approve` | – |
+| rejectReview | POST `/v1/admin/review/{id}/reject` | `{ reason }`: the dialog's options map to `prices_unreadable`, `not_a_cart`, `duplicate`, `store_not_supported`, `suspected_tampering` |
+| requestReupload | POST `/v1/admin/review/{id}/request-reupload` | `{ message }` (5–500 chars; a default is sent if shorter) |
+| requestPrescription | POST `/v1/admin/review/{id}/rx/request` | – |
+| verifyPrescription | POST `/v1/admin/review/{id}/rx/verify` | `{ verified }` |
+| setStorePaused | POST `/v1/admin/stores/{id}/pause` `{}` or `/resume` | – |
+| approveApplication | POST `/v1/admin/applications/{id}/approve` | `{ commissionPct? }` |
+| requestApplicationInfo | POST `/v1/admin/applications/{id}/request-info` | `{ items, message }` |
+| rejectApplication | POST `/v1/admin/applications/{id}/reject` | `{ reason }` |
+| setCustomerBlocked | POST `/v1/admin/customers/{id}/block` `{}` or `/unblock` | – |
+| updatePlatform | PATCH `/v1/admin/platforms/{key}` | any of `{ connectEnabled, screenshotsEnabled, visible, discountPct, categories }` |
+| addPlatform | POST `/v1/admin/platforms` | `{ name }` |
+| setPartnerEnabled | PATCH `/v1/admin/partners/{id}` | `{ enabled }` |
+| resendNotification | POST `/v1/admin/notifications/{id}/resend` | – (rows without an id can't be resent) |
+| saveTemplate | PUT `/v1/admin/templates/{key}` | `{ body }`; key = template name in snake case, e.g. `quote_ready` *(assumed)* |
+| createBanner | POST `/v1/admin/uploads` then POST `/v1/admin/banners` | upload `{ purpose: "banner", contentType, sizeBytes }` → PUT the 1080×540 JPEG to `putUrl`; then `{ name, imageKey, width: 1080, height: 540, linkType, target \| url, active }` |
+| updateBanner | PATCH `/v1/admin/banners/{id}` | changed fields; a new image is uploaded first and sent as `imageKey` |
+| deleteBanner | DELETE `/v1/admin/banners/{id}` | – |
+| reorderBanners | POST `/v1/admin/banners/reorder` | `{ ids }` (no drag-to-reorder in the design yet) |
+| saveSettings | PUT `/v1/admin/settings/{section}` for each changed section | the section's fields, `If-Match: <version>` |
+| inviteTeamMember | POST `/v1/admin/team/invite` | `{ name, email, role }` |
 
-Applications:
-- `approveApplication` creates the store and sends the vendor app login (WhatsApp + email, template
-  "Vendor login access"). The mock returns `{ ok: true, status: "Approved", storeId }`. The dashboard adds the store
-  locally as `ap` + the last 4 digits of the application id.
-- `requestApplicationInfo` sends `items` (names of the checklist rows not yet verified, e.g. `"CAC certificate"`) and the
-  reviewer's message (template "Application needs info", email + WhatsApp).
-- `rejectApplication` sends one of the reasons in the reject dialog (template "Application not approved", email).
-- `resendApplicationLogin` is **not in the backend spec yet**. The path above is the proposed one.
-- Ticking checklist rows (documents, payout account, map pin) is client-only for now. The spec has no endpoint for it.
+Banner target "Add a cart" is sent as `add_cart`. The refund dialog has no reason field, so a fixed reason is sent.
 
-Banner images are currently sent as data URLs (the design crops uploads to 1080 × 540 on the client). For the live API
-an upload endpoint returning a CDN URL is recommended.
+## Not in the backend yet
 
-## Customer app bridge
+These calls are answered by `src/mocks/admin/handlers.js` (`PENDING` in the client) until the backend adds them; the
+dashboard's change is local only:
 
-The dashboard and the customer app (`/app/`) still exchange demo state through `localStorage` keys
-`wheez:bridge` (customer → admin order progress) and `wheez:admin` (admin → customer banners, platform switches,
-paused stores, order outcomes). This only works on the same origin and is replaced by the real API later.
+| Action | Proposed path |
+| --- | --- |
+| applyIssueFallback | POST `/v1/admin/orders/{id}/issues/{issueId}/apply-fallback` |
+| settleDispute | POST `/v1/admin/disputes/{id}/settle` `{ outcome }` (the API has no disputes list either) |
+| reopenStore | POST `/v1/admin/stores/{id}/reopen` |
+| renewStoreDocument | POST `/v1/admin/stores/{id}/documents/renew` `{ document, expires }` |
+| remindStoreDocument | POST `/v1/admin/stores/{id}/documents/remind` `{ document }` |
+| retryStorePayout | POST `/v1/admin/stores/{id}/payouts/retry` |
+| resendApplicationLogin | POST `/v1/admin/applications/{id}/resend-login` |
+| reconnectPartner | POST `/v1/admin/partners/{id}/reconnect` (`/healthcheck` only probes) |
+| testWebhook | POST `/v1/admin/integrations/{provider}/test-webhook` (`/integrations/{capability}/{provider}/test` probes a provider) |
+| rotateKeys | POST `/v1/admin/integrations/{provider}/rotate-keys` |
+
+Ticking application checklist rows (documents, payout account, map pin) is client-only; the spec has no endpoint.
+
+Spec reads with no screen yet: search, alerts, nav-counts, overview, attention, board, bookings, payments summary,
+transactions (+ CSV), reconciliation, audit, provider calls, integrations, pricing simulate, manual dispatch, booking
+status, store edit and platform links. The dashboard computes its KPIs, board and payments views from `records()`.

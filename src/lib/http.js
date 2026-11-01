@@ -28,26 +28,74 @@ function toApiError(res, data) {
   });
 }
 
-// JSON client for the live API. When a session store is given, its token is
-// sent as a Bearer token and a 401 response clears the session. A per-call
-// `token` option overrides the session token.
-export function createHttp(session) {
-  async function request(method, path, { body, query, signal, token: callToken } = {}) {
-    const url = new URL(config.apiBaseUrl + path, window.location.origin);
-    if (query) {
-      for (const [k, v] of Object.entries(query)) {
-        if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
-      }
+// Session fields from a token response: { accessToken, refreshToken?, expiresIn? (s) }.
+export function tokenFields(res) {
+  return {
+    token: res.accessToken ?? res.token,
+    ...(res.refreshToken ? { refreshToken: res.refreshToken } : {}),
+    ...(res.expiresIn ? { expiresAt: Date.now() + res.expiresIn * 1000 } : {}),
+  };
+}
+
+const apiUrl = (path, query) => {
+  const url = new URL(config.apiBaseUrl + path, window.location.origin);
+  for (const [k, v] of Object.entries(query || {})) {
+    if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+  }
+  return url;
+};
+
+// JSON client for the live API.
+//
+// With a session store, its token is sent as a Bearer token. When the session
+// has a refresh token and `refreshPath` is given, an expired token is refreshed
+// before the call and a 401 triggers one refresh + retry; concurrent calls share
+// that refresh (the API rotates refresh tokens, so two refreshes would race).
+// Otherwise a 401 clears the session.
+//
+// Per-call options: query, signal, token (overrides the session token),
+// idempotencyKey, ifMatch, withEtag (resolve to { data, etag }).
+export function createHttp(session, { refreshPath } = {}) {
+  let refreshing = null;
+
+  function refresh() {
+    const s = session?.get();
+    if (!refreshPath || !s?.refreshToken) return Promise.resolve(false);
+    if (!refreshing) {
+      refreshing = fetch(apiUrl(refreshPath), {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: s.refreshToken }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return false;
+          session.update(tokenFields(await res.json()));
+          return true;
+        })
+        .catch(() => false)
+        .finally(() => {
+          refreshing = null;
+        });
     }
+    return refreshing;
+  }
+
+  async function request(method, path, opts = {}, retried = false) {
+    const { body, query, signal, token: callToken, idempotencyKey, ifMatch, withEtag } = opts;
+    const s = session?.get();
+    if (!callToken && s?.expiresAt && Date.now() >= s.expiresAt - 30000 && s.refreshToken) await refresh();
+
     const headers = { Accept: 'application/json' };
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     const token = callToken ?? session?.get()?.token;
     if (token) headers.Authorization = `Bearer ${token}`;
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+    if (ifMatch) headers['If-Match'] = ifMatch;
 
     let res;
     try {
-      res = await fetch(url, {
+      res = await fetch(apiUrl(path, query), {
         method,
         headers,
         body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
@@ -58,6 +106,11 @@ export function createHttp(session) {
       throw new ApiError('Network error. Check your connection and try again.', { code: 'network' });
     }
 
+    if (res.status === 401 && session && !callToken) {
+      if (!retried && (await refresh())) return request(method, path, opts, true);
+      session.clear();
+    }
+
     const text = await res.text();
     let data = null;
     try {
@@ -65,12 +118,70 @@ export function createHttp(session) {
     } catch {
       data = text;
     }
+    if (!res.ok) throw toApiError(res, data);
+    return withEtag ? { data, etag: res.headers.get('ETag') } : data;
+  }
 
-    if (!res.ok) {
-      if (res.status === 401 && session) session.clear();
-      throw toApiError(res, data);
-    }
-    return data;
+  // Server-sent events from `path`. fetch() is used instead of EventSource so the
+  // Bearer token can be sent. Reconnects with backoff (refreshing the token when
+  // it has expired) until the returned function is called.
+  function stream(path, onEvent, { query } = {}) {
+    const ctl = new AbortController();
+    (async () => {
+      let refreshed = false;
+      for (let wait = 1000; !ctl.signal.aborted; wait = Math.min(wait * 2, 30000)) {
+        try {
+          const token = session?.get()?.token;
+          if (session && !token) return;
+          const res = await fetch(apiUrl(path, query), {
+            headers: { Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            signal: ctl.signal,
+          });
+          if (res.status === 401) {
+            if (!refreshed && (await refresh())) {
+              refreshed = true;
+              continue;
+            }
+            session?.clear();
+            return;
+          }
+          if (!res.ok || !res.body) throw new ApiError('Stream failed', { status: res.status });
+          wait = 1000;
+          refreshed = false;
+          const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buf = '';
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += value.replace(/\r\n?/g, '\n');
+            let i;
+            while ((i = buf.indexOf('\n\n')) !== -1) {
+              const chunk = buf.slice(0, i);
+              buf = buf.slice(i + 2);
+              let event = 'message';
+              const lines = [];
+              for (const line of chunk.split('\n')) {
+                if (line.startsWith('event:')) event = line.slice(6).trim();
+                else if (line.startsWith('data:')) lines.push(line.slice(5).replace(/^ /, ''));
+              }
+              if (!lines.length) continue;
+              const raw = lines.join('\n');
+              let data = raw;
+              try {
+                data = JSON.parse(raw);
+              } catch {
+                // plain-text event
+              }
+              onEvent(event, data);
+            }
+          }
+        } catch (e) {
+          if (ctl.signal.aborted) return;
+        }
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    })();
+    return () => ctl.abort();
   }
 
   return {
@@ -79,5 +190,7 @@ export function createHttp(session) {
     put: (path, body, opts) => request('PUT', path, { ...opts, body }),
     patch: (path, body, opts) => request('PATCH', path, { ...opts, body }),
     del: (path, opts) => request('DELETE', path, opts),
+    stream,
+    refresh,
   };
 }

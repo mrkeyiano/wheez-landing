@@ -1,6 +1,6 @@
 # Website API (public)
 
-Client: `src/lib/api/website.js`. Mocks: `src/mocks/website/handlers.js` + `bootstrap.json`, `applications.json`.
+Client: `src/lib/api/website.js`. Every call goes to the API except the two the backend doesn't have yet (resume link, newsletter), which are answered by `src/mocks/website/handlers.js`.
 Most endpoints need no auth; uploads, drafts, submissions and re-uploads use the applicant token from phone verification.
 
 ## Routes served by the site
@@ -27,15 +27,15 @@ Request bodies follow the backend OpenAPI spec (`/v1/public/*`). Option labels o
 
 The spec defines no response bodies. The client reads the fields below and normalises them, so screens and mocks only see the normalised shape. Fields marked *(assumed)* are guesses that need confirming with the backend.
 
-### Bootstrap: `GET /v1/public/site-config` + `GET /v1/public/banks`
-- site-config is read for `areas` (strings, or objects with `name`), `savingsRates` (`{ Food: 0.15, ... }`, keys feed the savings calculator) and `faq` (`{ Customers: [{ q, a }], Vendors: [], Riders: [] }`) *(assumed shape)*.
-- banks: `{ items: [{ code, name }] }`. Names fill the bank pickers; the client keeps name → code for `banks/resolve` and `payouts.bankCode`.
+### Site data: `GET /v1/public/site-config`, then `GET /v1/public/banks` on demand
+- site-config (checked against the live API): `areas` (strings), `savingsRates` keyed `food`/`groceries`/`pharmacy`/`mix` (mapped to the calculator's Food / Groceries / Pharmacy / A bit of everything), `faq` keyed `customers`/`vendors`/`riders` with `[question, answer]` pairs (mapped to the FAQ tabs). `storeLinks`, `platforms` and `support` are also returned but not used yet.
+- banks: `{ items: [{ code, name }] }`, loaded separately (`loadBanks`) the first time a payout step shows, so a bank-service outage only affects the bank field (it shows a retry message). Names fill the bank pickers; the client keeps name → code for `banks/resolve` and `payouts.bankCode`.
 - Business types and what each sells are fixed on the frontend (`applicationOptions.js`), since the type is an API enum.
 
-Normalised (same as `bootstrap.json`): `{ banks: string[], areas: string[], savingsRates, faq }`.
+Normalised: `{ areas: string[], savingsRates, faq }`. FAQ tabs missing from the response (`Customers`, `Vendors`, `Riders`) show the empty state.
 
 ### Phone verification: `POST /v1/public/otp/request`, `POST /v1/public/otp/verify`
-- Request `{ phone, purpose: "vendor_application" }` → `{ challengeId }`.
+- Request `{ phone, purpose: "vendor_application" | "rider_application" }` → `{ challengeId }`. Both application forms verify the phone (vendor on the Contact step, rider on About you) before they can continue.
 - Verify `{ challengeId, code }` → applicant token, read from `applicantToken`, `token` or `accessToken` *(assumed)*. It is sent as `Authorization: Bearer` on uploads, drafts and submit.
 
 ### `POST /v1/public/banks/resolve`
@@ -56,7 +56,7 @@ Notes on the vendor body: `documents.cacNo` must start with RC or BN (the form r
 Response: `applicationId` (or `id`) → shown as the reference. `409` → the "already applied" panel; any other error → the "couldn't submit" panel.
 
 ### Save for later: `PUT /v1/public/applications/vendor/draft` + `POST /v1/public/applications/vendor/resume-link`
-The draft (`{ step, data }`, files left out) is saved once the phone is verified. **`resume-link` is not in the backend yet**: the design sends a link to an email or phone, `{ to, step, data }`.
+The draft (`{ step, data }`, files left out) is saved once the phone is verified. **`resume-link` is not in the backend yet** (pending, answered by the mock): the design sends a link to an email or phone, `{ to, step, data }`.
 
 ### Status: `POST /v1/public/applications/lookup`, `POST /v1/public/applications/lookup/verify`
 - Lookup `{ idOrPhone }` → `{ challengeId }` (code goes to the phone on the application).
@@ -69,15 +69,10 @@ Re-upload a requested document: upload the file (purpose = kind), then `{ kind: 
 Body `{ iAm: "customer"|"vendor"|"rider", name, contact, message }`. The form applies the API's minimum lengths (name 2, contact 5, message 5) before sending. The form's "Other" chip is sent as `customer`, and both "Other" and the topic are prefixed to the message, since the API has neither field.
 
 ### `POST /v1/public/newsletter`
-**Not in the backend yet.** Body `{ name, email, marketingOptIn }` → `{ subscribed: true }`.
+**Not in the backend yet** (pending, answered by the mock). Body `{ name, email, marketingOptIn }` → `{ subscribed: true }`.
 
-## Known gaps
-- The rider form has no phone verification in the design, so rider submissions carry no applicant token. If the backend requires one (vendor and rider share the token-gated flow), the rider form needs the same phone + code field as the vendor form.
-- Errors follow the backend shape `{ error: { code, message, details } }` (`src/lib/http.js`). For `VALIDATION_FAILED`, the field messages in `details` are shown.
+## Errors
+Errors follow the backend shape `{ error: { code, message, details } }` (`src/lib/http.js`). For `VALIDATION_FAILED`, the field messages in `details` are shown.
 
-## Mock behaviour
-- Any 6-digit OTP works except `000000` (rejected as wrong).
-- Phone `0803 123 4567` counts as already applied (OTP request); a CAC number containing `1234567` is a duplicate on submit.
-- Account numbers starting with `000` are not found; other numbers resolve after ~1.1 s to the business/rider name.
-- Vendor submit takes ~1.4 s, rider ~1.3 s. The Apply page's "Demo · simulate network error" toggle (shown only when `VITE_DEMO_TOOLS` and mocks are on) makes the next vendor submit fail.
-- Status lookups: `WZV-482913` review, `WZV-310557` info, `WZV-771204` approved, `WZV-129930` rejected; IDs submitted in this browser session, any `WZV-` + 6 digits, or a 10–11 digit phone → review; anything else → none.
+## Pending calls (mocked until the backend adds them)
+`sendResumeLink` and `subscribeNewsletter` (the `pending` list in `src/lib/api/website.js`). Each answers success after the mock latency. Remove a name from `pending` once its endpoint exists.

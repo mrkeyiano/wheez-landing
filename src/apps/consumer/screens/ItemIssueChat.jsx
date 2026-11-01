@@ -319,7 +319,7 @@ export default function ItemIssueChat({ $ }) {
             value={$.chatText ?? ''}
             onChange={$.onChat}
             onKeyDown={$.chatKey}
-            placeholder="Message Mama Tee's"
+            placeholder={$.iv?.placeholder ?? ''}
             style={{
               flex: '1',
               height: '44px',

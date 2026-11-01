@@ -4,7 +4,7 @@ import { vendorApi } from '../../lib/api/vendor';
 import { vendorSession } from '../../lib/auth/session';
 
 // Shape of the store workspace (see docs/api/vendor.md). Used while signed
-// out against the live API, and to fill keys a server response leaves out.
+// out, and to fill keys the API doesn't send (empty, never sample data).
 const EMPTY_WS = {
   store: {
     id: '',
@@ -22,10 +22,9 @@ const EMPTY_WS = {
   },
   staff: [],
   orders: [],
-  nextOrderNo: 1,
   money: {
     balance: 0,
-    schedule: 'Weekly',
+    schedule: '',
     nextPayout: { Daily: '', Weekly: '' },
     bank: '',
     payoutFailed: false,
@@ -36,15 +35,6 @@ const EMPTY_WS = {
   inbox: [],
   unread: 0,
   support: [],
-  demo: {
-    loginPhone: '',
-    heroOrderId: 'WZ-0000',
-    rider: { name: '', plate: '', partner: '' },
-    carts: [],
-    rxOrder: { name: '', items: [] },
-    pharmacy: { name: '', area: '', address: '', documents: [], topItems: [] },
-    pendingApplication: null,
-  },
 };
 const withDefaults = (ws) => ({
   ...EMPTY_WS,
@@ -52,7 +42,6 @@ const withDefaults = (ws) => ({
   store: { ...EMPTY_WS.store, ...(ws?.store || {}) },
   money: { ...EMPTY_WS.money, ...(ws?.money || {}) },
   stats: { ...EMPTY_WS.stats, ...(ws?.stats || {}) },
-  demo: { ...EMPTY_WS.demo, ...(ws?.demo || {}) },
 });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 // Design decline reasons -> backend enum (POST /v1/vendor/orders/{id}/decline).
@@ -88,12 +77,6 @@ export default class VendorLogic extends DCLogic {
     store: 'M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6',
   };
   ws = withDefaults(this.props.data?.workspace);
-  // Mock-only simulations (rider delivery, customer timeout) stay off against the live API.
-  simulate = config.useMocks;
-  get CARTS() {
-    const c = this.ws.demo.carts.map((x) => [x.name, x.items]);
-    return c.length ? c : [['Customer', [['Item', 1, 0]]]];
-  }
   // Fire-and-forget server sync for actions the UI applies optimistically.
   sync(name, ...args) {
     return vendorApi[name](...args).catch((e) => {
@@ -130,7 +113,7 @@ export default class VendorLogic extends DCLogic {
     };
   }
   R(x = {}) {
-    return { phase: 'assigned', eta: 360, find: 0, dt: 0, late: false, ...this.ws.demo.rider, ...x };
+    return { phase: 'assigned', eta: 360, find: 0, dt: 0, late: false, name: '', plate: '', partner: '', ...x };
   }
   // An order from the server (fixture shape) -> the design's order model.
   fromServer(src) {
@@ -153,7 +136,6 @@ export default class VendorLogic extends DCLogic {
       reopen: st.reopen || '',
       paused: !!st.paused,
       orders: this.seed(),
-      next: w.nextOrderNo,
       prepPick: st.defaultPrep,
       defPrep: st.defaultPrep,
       balance: m.balance,
@@ -173,12 +155,11 @@ export default class VendorLogic extends DCLogic {
   init() {
     return {
       auth: 'phone',
-      phone: this.ws.demo.loginPhone || '',
+      phone: '',
       otp: '',
       tab: 'orders',
       device: config.demoTools ? 'phone' : autoDevice(),
       otab: 'new',
-      spawnN: 0,
       alert: null,
       missed: null,
       view: null,
@@ -187,8 +168,6 @@ export default class VendorLogic extends DCLogic {
       rxWhy: '',
       missRow: 0,
       offline: false,
-      pharm: false,
-      heroPaid: false,
       newPhone: '',
       newRole: 'Staff',
       supText: '',
@@ -196,7 +175,6 @@ export default class VendorLogic extends DCLogic {
       rxChecks: {},
       toast: null,
       demoOpen: true,
-      flow: null,
       // auth flow (port)
       challengeId: null,
       application: null,
@@ -327,12 +305,11 @@ export default class VendorLogic extends DCLogic {
   markDemo() {
     if (!vendorSession.get()?.token) this.demoSession = true;
   }
-  // Live order events (GET /v1/vendor/stream). Mocks return a no-op stream.
+  // Live order events (GET /v1/vendor/stream).
   openStream() {
     if (this.closeStream || this.streaming || !vendorSession.get()?.token) return;
     this.streaming = true;
-    vendorApi
-      .stream((ev) => this.onStream(ev))
+    Promise.resolve(vendorApi.stream((ev) => this.onStream(ev)))
       .then((close) => {
         this.streaming = false;
         if (this.state.auth === 'in') this.closeStream = close;
@@ -354,6 +331,10 @@ export default class VendorLogic extends DCLogic {
       this.ring(this.fromServer(src));
       return;
     }
+    // A new order the API marks missed shows the missed-order screen.
+    const was = this.O(src.id);
+    if (src.stage === 'missed' && was && was.stage === 'new')
+      this.setState((s) => ({ missed: src.id, alert: s.alert === src.id ? null : s.alert, missRow: s.missRow + 1 }));
     // Keep what only this device knows (packing ticks, checks, photo, typed code).
     this.setState((s) => ({
       orders: exists
@@ -399,7 +380,13 @@ export default class VendorLogic extends DCLogic {
       return;
     }
     if (this.state.auth !== 'otp') return; // went back while verifying
-    const base = { token: r.token, expiresAt: r.expiresAt, phone: e164(s.phone), application: r.application };
+    const base = {
+      token: r.token,
+      refreshToken: r.refreshToken,
+      expiresAt: r.expiresAt,
+      phone: e164(s.phone),
+      application: r.application,
+    };
     if (r.application?.status === 'pending') {
       vendorSession.set(base);
       this.setState({ verifying: false, auth: 'pending', application: r.application });
@@ -441,11 +428,7 @@ export default class VendorLogic extends DCLogic {
       this.setState({ auth: 'pending', application: ses.application });
       return;
     }
-    // The design jumps straight to the status screen; with real accounts the code tells us the status.
-    if (config.demoTools && this.ws.demo.pendingApplication) {
-      this.setState({ auth: 'pending', application: this.ws.demo.pendingApplication });
-      return;
-    }
+    // The login code tells us the application status.
     this.sendCode();
   };
   backPhone = () => {
@@ -454,114 +437,27 @@ export default class VendorLogic extends DCLogic {
   };
 
   // ---- clock ----
+  // Counts the visible timers down. State changes (missed orders, rider phases,
+  // customer answers, deliveries) come from the API stream, never from the clock.
   tick() {
     if (this.state.auth !== 'in') return;
-    const sim = this.simulate;
-    this.setState((s) => {
-      let missed = s.missed,
-        alert = s.alert,
-        missRow = s.missRow,
-        paused = s.paused,
-        status = s.status,
-        balance = s.balance,
-        heroPaid = s.heroPaid;
-      const notes = [];
-      const orders = s.orders.map((o0) => {
+    this.setState((s) => ({
+      orders: s.orders.map((o0) => {
         const o = { ...o0, t: o0.t + 1 };
-        if (o.stage === 'new' && !o.issue) {
-          o.acceptLeft = o.acceptLeft - 1;
-          if (o.acceptLeft <= 0) {
-            o.stage = 'missed';
-            o.why = 'Not accepted in 3 minutes';
-            if (alert === o.id) alert = null;
-            missed = o.id;
-            missRow++;
-            if (missRow >= 3) {
-              paused = true;
-              status = 'closed';
-            }
-          }
-        }
+        if (o.stage === 'new' && !o.issue) o.acceptLeft = Math.max(0, o.acceptLeft - 1);
         if (o.stage === 'prep') o.prepLeft = o.prepLeft - 1;
-        if (o.issue && o.issue.step === 'wait') {
-          const is = { ...o.issue, left: o.issue.left - 1 };
-          o.issue = is;
-          if (is.left <= 0 && sim) {
-            Object.assign(o, this.outcome(o, 'none'));
-            notes.push(['No answer from ' + o.name, o.id + ': item removed as they chose at checkout.']);
-          }
-        }
+        if (o.issue && o.issue.step === 'wait') o.issue = { ...o.issue, left: Math.max(0, o.issue.left - 1) };
         if (o.rider) {
           const r = { ...o.rider };
           if (r.phase === 'finding') r.find++;
-          else if (r.phase === 'assigned' && r.eta > 0) {
-            r.eta--;
-            if (r.eta === 0) r.phase = 'arrived';
-          } else if (r.phase === 'picked' && sim) {
-            r.dt++;
-            if (r.dt >= 45) {
-              r.phase = 'delivered';
-              balance += this.recv(o);
-              if (o.id === this.ws.demo.heroOrderId) heroPaid = true;
-              notes.push([
-                'Delivered · ' + o.id,
-                this.fmt(this.recv(o)) + ' added to your next payout.',
-                'green',
-              ]);
-            }
-          }
+          else if (r.phase === 'assigned' && r.eta > 0) r.eta--;
           o.rider = r;
         }
         return o;
-      });
-      const ns = { orders, missed, alert, missRow, paused, status, balance, heroPaid };
-      if (notes.length) {
-        ns.inbox = [...notes.map(([t, b, k]) => ({ t, b, time: 'Just now', k: k || 'amber' })), ...s.inbox];
-        ns.unread = s.unread + notes.length;
-      }
-      return ns;
-    });
+      }),
+    }));
   }
 
-  outcome(o, kind, pick) {
-    const is = o.issue,
-      changes = [],
-      removed = [];
-    let lost = 0;
-    let items = o.items
-      .map((it, i) => {
-        const m = is.miss[i] || 0;
-        if (m) {
-          lost += m;
-          removed.push({ lineId: it.id, qty: m });
-          changes.push('Removed ' + m + ' × ' + it.n);
-          return { ...it, q: it.q - m, ch: true };
-        }
-        return { ...it, ch: false };
-      })
-      .filter((it) => it.q > 0);
-    if (kind === 'swap') {
-      const sw = is.swaps[pick || 0];
-      items = [
-        ...items,
-        {
-          id: `${o.id}-x${items.length + 1}`,
-          n: sw.n,
-          q: lost,
-          p: +sw.p || 0,
-          add: '',
-          note: '',
-          ch: true,
-          isNew: true,
-        },
-      ];
-      changes.push('Added ' + lost + ' × ' + sw.n + ' at ' + this.fmt(+sw.p || 0));
-    }
-    const r = { issue: { ...is, step: 'outcome', outcome: kind, pick, removed }, changes };
-    if (kind === 'cancel')
-      return { ...r, stage: 'cancelled', why: 'Customer cancelled after the swap message' };
-    return { ...r, items };
-  }
   accepted(o, prep) {
     return {
       ...o,
@@ -593,178 +489,6 @@ export default class VendorLogic extends DCLogic {
     );
     if (this.state.tone !== 'Silent') this.beep();
   }
-  spawn(rx) {
-    const s = this.state,
-      id = 'WZ-' + s.next;
-    let o;
-    if (rx) {
-      const r = this.ws.demo.rxOrder;
-      o = this.mk(id, r.name, r.items, { rx: true, rxName: r.rxName });
-    } else {
-      const c = this.CARTS[s.spawnN % this.CARTS.length];
-      o = this.mk(id, c[0], c[1]);
-    }
-    this.ring(o, {
-      next: s.next + 1,
-      spawnN: s.spawnN + (rx ? 0 : 1),
-      auth: 'in',
-      pharm: rx ? true : s.pharm,
-    });
-  }
-  base(i, k) {
-    const id = this.ws.demo.heroOrderId,
-      o = this.mk(id, this.CARTS[0][0], this.CARTS[0][1]);
-    return {
-      o,
-      id,
-      rest: this.state.orders.filter((x) => x.id !== id),
-      ns: {
-        auth: 'in',
-        role: 'Owner',
-        staff: this.state.staffL.find((x) => x[1] === 'Owner')?.[0] || this.state.staff,
-        alert: null,
-        view: null,
-        sheet: null,
-        missed: null,
-        tab: 'orders',
-        supOpen: false,
-        flow: { k, i },
-        pharm: false,
-      },
-    };
-  }
-  heroGo(i) {
-    let { o, id, rest, ns } = this.base(i, 'hero');
-    if (i === 0) ns.alert = id;
-    if (i === 1) {
-      ns.alert = id;
-      ns.sheet = 'accept';
-      ns.prepPick = 20;
-    }
-    if (i >= 2) {
-      o = { ...this.accepted(o, 20), t: 40 };
-      ns.view = { k: 'order', id };
-    }
-    if (i >= 3) o.rider = this.R({ eta: 900 });
-    if (i >= 4) {
-      o.packed = { 0: true, 1: true };
-      o.prepLeft = 640;
-    }
-    if (i >= 5) {
-      o.stage = 'ready';
-      o.packed = { 0: true, 1: true, 2: true };
-      o.checks = { a: true, b: true, c: true };
-      o.rider = this.R({ eta: 90 });
-    }
-    if (i >= 6) o.rider = this.R({ phase: 'arrived', eta: 0 });
-    if (i >= 7) o.code = id.slice(3);
-    if (i >= 8) {
-      o.stage = 'done';
-      o.rider = this.R({ phase: 'picked', dt: 0 });
-    }
-    if (i >= 9) o.rider = { ...o.rider, phase: 'delivered' };
-    if (i === 10) {
-      ns.view = null;
-      ns.tab = 'money';
-    }
-    const paid = i >= 9,
-      s = this.state,
-      amt = this.recv(o);
-    ns.balance = s.balance + (paid && !s.heroPaid ? amt : !paid && s.heroPaid ? -amt : 0);
-    ns.heroPaid = paid;
-    ns.otab = i < 2 ? 'new' : i < 5 ? 'prep' : i < 8 ? 'ready' : 'done';
-    this.setState({ ...ns, orders: [o, ...rest] });
-    if (i === 2) this.toast('Accepted. Sent to riders nearby.');
-    if (i === 8) this.toast('Handed over to ' + o.rider.name.split(' ')[0] + '.');
-    if (i === 10) this.toast(this.fmt(amt) + ' added to your next payout.');
-  }
-  probGo(i) {
-    let { o, id, rest, ns } = this.base(i, 'prob');
-    const msg = 'Sorry, chicken is finished. We have beef or goat meat.';
-    const iss = {
-      step: 'pick',
-      miss: { 1: 1 },
-      swaps: [
-        { n: 'Beef', p: '1500' },
-        { n: 'Goat meat', p: '2000' },
-      ],
-      msg,
-      left: 300,
-      chat: [],
-      chatText: '',
-    };
-    if (i === 0) ns.alert = id;
-    if (i >= 1) {
-      o.issue = { ...iss, miss: i === 1 ? {} : iss.miss };
-      ns.view = { k: 'miss', id };
-    }
-    if (i === 1) o.issue.miss = { 1: 1 };
-    if (i >= 2)
-      o.issue = {
-        ...iss,
-        step: 'wait',
-        left: 252,
-        chat: [
-          { w: 'me', text: msg },
-          { w: 'sys', text: 'Options sent: Beef ₦1,500 · Goat meat ₦2,000 · or remove it' },
-        ],
-      };
-    if (i >= 3) {
-      o.issue.chat = [...o.issue.chat, { w: 'cust', text: 'Beef is fine, thanks.' }];
-      o = { ...o, ...this.outcome(o, 'swap', 0) };
-    }
-    if (i >= 4) {
-      o = this.accepted(o, 20);
-      ns.view = { k: 'order', id };
-    }
-    ns.otab = i < 4 ? 'new' : 'prep';
-    this.setState({ ...ns, orders: [o, ...rest] });
-  }
-  waitingOrder() {
-    return this.state.orders.find((o) => o.issue && o.issue.step === 'wait');
-  }
-  custReply(kind) {
-    let o = this.waitingOrder();
-    if (!o) {
-      this.probGo(2);
-      this.later(() => this.custReply(kind), 700);
-      return;
-    }
-    const txt = {
-      swap: (o.issue.swaps[0] ? o.issue.swaps[0].n : 'The swap') + ' is fine, thanks.',
-      remove: 'Just remove it, please.',
-      cancel: 'Please cancel the order.',
-    }[kind];
-    if (kind === 'none') {
-      this.upd(o.id, (x) => ({ issue: { ...x.issue, left: 1 } }));
-      this.setState({ view: { k: 'miss', id: o.id }, alert: null });
-      // The timeout itself is a mock-only simulation; apply it here so the demo works with the live API too.
-      if (!this.simulate)
-        this.later(() => {
-          const x = this.O(o.id);
-          if (x?.issue?.step === 'wait') this.upd(o.id, (y) => this.outcome(y, 'none'));
-        }, 1000);
-      return;
-    }
-    this.upd(o.id, (x) => ({ issue: { ...x.issue, chat: [...x.issue.chat, { w: 'cust', text: txt }] } }));
-    this.later(() => {
-      const x = this.O(o.id);
-      if (!x || !x.issue || x.issue.step !== 'wait') return;
-      this.upd(o.id, (y) => this.outcome(y, kind === 'swap' && !x.issue.swaps.length ? 'remove' : kind, 0));
-      this.setState({ view: { k: 'miss', id: o.id }, alert: null });
-      this.notify('Customer replied · ' + o.id, txt);
-    }, 900);
-  }
-  riderAct(f, phases, msg) {
-    const o = this.state.orders.find((x) => x.rider && phases.includes(x.rider.phase));
-    if (!o) {
-      this.toast(msg);
-      return null;
-    }
-    this.upd(o.id, (x) => ({ rider: { ...x.rider, ...f(x) } }));
-    return o;
-  }
-
   setV(k) {
     return (e) => this.setState({ [k]: e.target.value });
   }
@@ -786,10 +510,8 @@ export default class VendorLogic extends DCLogic {
       M = s.device === 'phone',
       own = s.role === 'Owner',
       W = this.ws;
-    const ph0 = W.demo.pharmacy;
-    const store = s.pharm
-      ? { name: ph0.name, area: ph0.area, addr: ph0.address }
-      : { name: W.store.name, area: W.store.area, addr: W.store.address };
+    // area and address aren't in the API yet: shown as "—" rather than made up.
+    const store = { name: W.store.name, area: W.store.area || '—', addr: W.store.address || '—' };
     const go = (st) => () => this.setState(st);
     const rec = (o) => this.recv(o);
     const riderStep = (r) => {
@@ -1251,22 +973,10 @@ export default class VendorLogic extends DCLogic {
             return;
           }
           const first = mO.items.find((it, i) => is.miss[i]);
-          const chick = /chicken/i.test(first.n);
           this.issUpd(mO.id, (x) => ({
             step: 'swap',
-            swaps: x.swaps.length
-              ? x.swaps
-              : chick
-                ? [
-                    { n: 'Beef', p: '1500' },
-                    { n: 'Goat meat', p: '2000' },
-                  ]
-                : [{ n: '', p: '' }],
-            msg:
-              x.msg ||
-              (chick
-                ? 'Sorry, chicken is finished. We have beef or goat meat.'
-                : 'Sorry, ' + first.n.toLowerCase() + ' is finished.'),
+            swaps: x.swaps.length ? x.swaps : [{ n: '', p: '' }],
+            msg: x.msg || 'Sorry, ' + first.n.toLowerCase() + ' is finished.',
           }));
         },
         missLine: 'Finished: ' + missNames.join(', ') + '.',
@@ -1425,156 +1135,12 @@ export default class VendorLogic extends DCLogic {
       ded = W.money.deduction,
       refunds = money > 0 && ded ? ded.amount : 0;
     const wkDone = s.orders.filter((o) => o.rider && o.rider.phase === 'delivered').length;
-    const top = s.pharm ? ph0.topItems : W.stats.topItems;
-    const docs = s.pharm ? ph0.documents : W.store.documents;
-    const app = s.application ||
-      W.demo.pendingApplication || { businessName: '', area: '', agent: '', steps: [] };
-    const HS = [
-      'New order',
-      'Accept · 20 min',
-      'Sent to rider pool',
-      'Rider assigned',
-      'Preparing',
-      'Ready',
-      'Rider arrives',
-      'Code check',
-      'Handed over',
-      'Delivered',
-      'Money updated',
-    ];
-    const PS = ['New order', "Something's missing", 'Swap offered', 'Customer picks beef', 'Preparing'];
-    const stepBtn = (k, f) => (label, i) => {
-      const on = s.flow && s.flow.k === k && s.flow.i === i;
-      return {
-        label,
-        n: i + 1,
-        bg: on ? '#F2622E' : '#fff',
-        fg: on ? '#fff' : '#3A2419',
-        bd: on ? '#F2622E' : '#EDE3DB',
-        on: () => {
-          this.markDemo();
-          f(i);
-        },
-      };
-    };
-    const pickRider = (phases, f, msg) => () => {
-      const o = this.riderAct(f, phases, msg);
-      if (o) this.setState({ view: { k: 'order', id: o.id }, alert: null, auth: 'in' });
-    };
+    const top = W.stats.topItems;
+    const docs = W.store.documents;
+    const app = s.application || { businessName: '', area: '', agent: '', steps: [] };
+    // Demo panel (VITE_DEMO_TOOLS=true): only view switches; nothing here touches API data.
     const demoActs = [
-      ['New order', () => this.spawn(false)],
-      ['New pharmacy (Rx) order', () => this.spawn(true)],
-      ['Customer picks a swap', () => this.custReply('swap')],
-      ['Customer removes item', () => this.custReply('remove')],
-      ['Customer cancels', () => this.custReply('cancel')],
-      ['No customer answer', () => this.custReply('none')],
-      [
-        'Rider claims order from pool',
-        pickRider(
-          ['finding'],
-          () => ({ phase: 'assigned', eta: 360, late: false }),
-          'No order is waiting for a rider.',
-        ),
-      ],
-      [
-        'No rider found yet (10 min)',
-        pickRider(['finding', 'assigned'], () => ({ phase: 'finding', find: 610 }), 'Accept an order first.'),
-      ],
-      [
-        'Rider arrives',
-        pickRider(['assigned'], () => ({ phase: 'arrived', eta: 0 }), 'No rider on the way.'),
-      ],
-      [
-        'Rider late',
-        pickRider(['assigned'], (x) => ({ late: true, eta: x.rider.eta + 480 }), 'No rider on the way.'),
-      ],
-      [
-        'Order delivered',
-        () => {
-          const o = this.state.orders.find((x) => x.rider && x.rider.phase === 'picked');
-          if (!o) {
-            this.toast('No order is with a rider.');
-            return;
-          }
-          if (this.simulate) this.upd(o.id, (x) => ({ rider: { ...x.rider, dt: 44 } }));
-          else {
-            this.upd(o.id, (x) => ({ rider: { ...x.rider, phase: 'delivered' } }));
-            this.setState((st) => ({ balance: st.balance + this.recv(o) }));
-          }
-        },
-      ],
-      [
-        'Payout sent',
-        () => {
-          const amt = this.state.balance;
-          this.setState((st) => ({
-            payouts: [
-              { ref: 'NP-PO-' + (3400 + st.payouts.length), date: 'Today', amt, status: 'Sent' },
-              ...st.payouts,
-            ],
-            balance: 0,
-            payoutFailed: false,
-            tab: 'money',
-            view: null,
-            alert: null,
-            role: 'Owner',
-            auth: 'in',
-          }));
-          this.notify('Payout sent', this.fmt(amt) + ' sent via Nova Pay.', 'green');
-        },
-      ],
-      [
-        'Payout failed',
-        () => {
-          this.setState((st) => ({
-            payouts: [
-              {
-                ref: 'NP-PO-' + (3400 + st.payouts.length),
-                date: 'Today',
-                amt: st.balance,
-                status: 'Failed',
-              },
-              ...st.payouts,
-            ],
-            payoutFailed: true,
-            tab: 'money',
-            view: null,
-            alert: null,
-            role: 'Owner',
-            auth: 'in',
-          }));
-          this.notify('Payout failed', 'Check your bank details with support.', 'red');
-        },
-      ],
-      [
-        'Store auto-paused',
-        () => {
-          this.setState({
-            paused: true,
-            status: 'closed',
-            missRow: 3,
-            tab: 'orders',
-            view: null,
-            alert: null,
-            auth: 'in',
-            missed: null,
-          });
-        },
-      ],
-      [s.offline ? 'Back online' : 'Go offline', () => this.setState({ offline: !s.offline, auth: 'in' })],
-      [
-        'Wheez cancels while preparing',
-        () => {
-          const o = this.state.orders.find((x) => x.stage === 'prep');
-          if (!o) {
-            this.toast('No order is being prepared.');
-            return;
-          }
-          this.upd(o.id, () => ({ stage: 'cancelled', wzCancel: true, why: 'Cancelled by Wheez' }));
-          this.setState({ view: { k: 'order', id: o.id }, alert: null });
-          this.notify('Order cancelled · ' + o.id, 'Stop preparing. Support will contact you.', 'red');
-        },
-      ],
+      [s.offline ? 'Back online' : 'Go offline', () => this.setState({ offline: !s.offline })],
       [
         'Back to log in',
         () => {
@@ -1684,7 +1250,8 @@ export default class VendorLogic extends DCLogic {
       nav,
       payoutFailed: s.payoutFailed,
       balance: this.fmt(money),
-      payDate: W.money.nextPayout?.[s.schedule] || '',
+      // Payout dates and the bank aren't in the API yet: "—" rather than made up.
+      payDate: W.money.nextPayout?.[s.schedule] || '—',
       schedOpts: ['Daily', 'Weekly'].map((l) => ({
         label: l,
         bg: s.schedule === l ? '#fff' : 'transparent',
@@ -1701,7 +1268,7 @@ export default class VendorLogic extends DCLogic {
         ['Payout', this.fmt(money), '#3A2419', 800, '10px', '2px dashed #EDE3DB'],
       ].map(([k, v, fg, fw, pt, bt]) => ({ k, v, fg, fw, pt, bt })),
       deductionLine: ded ? this.fmt(ded.amount) + ' deducted: ' + ded.reason + ' (' + ded.orderId + ').' : '',
-      bank: W.money.bank,
+      bank: W.money.bank || '—',
       notDisputed: !s.disputed,
       disputed: s.disputed,
       dispute: () => {
@@ -1844,7 +1411,7 @@ export default class VendorLogic extends DCLogic {
       closeRx: go({ view: null }),
       hasMissed: !!s.missed,
       missedId: s.missed || '',
-      missLine: s.missRow >= 3 ? 'Your store is now paused.' : 'Missed in a row: ' + s.missRow + ' of 3.',
+      missLine: s.paused ? 'Your store is now paused.' : 'Missed in a row: ' + s.missRow + ' of 3.',
       closeMissed: go({ missed: null }),
       hasSheet: !!s.sheet,
       closeSheet: go({ sheet: null }),
@@ -1918,8 +1485,6 @@ export default class VendorLogic extends DCLogic {
         ['phone', 'Phone · 360'],
         ['tablet', 'Tablet · 1024'],
       ].map(([k, l]) => ({ label: l, bg: s.device === k ? '#fff' : 'transparent', on: go({ device: k }) })),
-      heroSteps: HS.map(stepBtn('hero', (i) => this.heroGo(i))),
-      probSteps: PS.map(stepBtn('prob', (i) => this.probGo(i))),
       demoOpen: s.demoOpen,
       toggleDemo: go({ demoOpen: !s.demoOpen }),
       demoArrow: s.demoOpen ? '−' : '+',

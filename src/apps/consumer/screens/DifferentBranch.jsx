@@ -1,3 +1,5 @@
+import { t } from '../../../runtime/template';
+
 // Screen: Different branch
 export default function DifferentBranch({ $ }) {
   return (
@@ -104,7 +106,7 @@ export default function DifferentBranch({ $ }) {
           Different branch, same menu
         </div>
         <div style={{ fontSize: '15px', lineHeight: '1.5', color: '#8A8784', textWrap: 'pretty' }}>
-          Available from Kilimanjaro, Admiralty Way branch (2.4 km). Your cart was from the Ajah branch.
+          {t($.branchV?.text)}
         </div>
         <div
           style={{
@@ -126,7 +128,7 @@ export default function DifferentBranch({ $ }) {
             }}
           >
             <span style={{ color: '#8A8784' }}>Your cart</span>
-            <span style={{ color: '#8A8784', textDecoration: 'line-through' }}>Ajah branch · 8.9 km</span>
+            <span style={{ color: '#8A8784', textDecoration: 'line-through' }}>{t($.branchV?.from)}</span>
           </div>
           <div
             style={{
@@ -138,7 +140,7 @@ export default function DifferentBranch({ $ }) {
             }}
           >
             <span style={{ fontWeight: '600' }}>On wheez</span>
-            <span style={{ fontWeight: '600' }}>Admiralty Way · 2.4 km</span>
+            <span style={{ fontWeight: '600' }}>{t($.branchV?.to)}</span>
           </div>
         </div>
         <span style={{ fontSize: '13px', lineHeight: '1.45', color: '#8A8784' }}>
