@@ -1,555 +1,580 @@
 import { Fragment } from 'react';
 import { t, each } from '../../../runtime/template';
 
-// Screen: Store settings
+// Screen: 08 Store & settings
 export default function StoreSettings({ $ }) {
   return (
     <div
-      data-screen-label="Store settings"
-      style={{ flex: '1', display: 'flex', flexDirection: 'column', minHeight: '0', animation: 'vFade .25s' }}
+      data-screen-label="08 Store & settings"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '14px',
+        padding: '14px 16px 24px',
+        maxWidth: '640px',
+        margin: '0 auto',
+        boxSizing: 'border-box',
+        width: '100%',
+      }}
     >
+      <span style={{ fontSize: '26px', fontWeight: '800', letterSpacing: '-.02em' }}>Store</span>
       <div
         style={{
-          height: '56px',
-          flex: 'none',
+          border: '2px solid #EDE3DB',
+          borderRadius: '20px',
+          padding: '16px',
           display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '0 10px',
+          flexDirection: 'column',
+          gap: '12px',
         }}
       >
-        <button
-          onClick={$.closeView}
-          aria-label="Back"
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <div
+            style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '16px',
+              background: '#F2622E',
+              color: '#fff',
+              fontWeight: '800',
+              fontSize: '24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flex: 'none',
+            }}
+          >
+            {t($.storeInit)}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '0' }}>
+            <span style={{ fontSize: '18px', fontWeight: '800' }}>{t($.storeName)}</span>
+            <span style={{ fontSize: '14px', color: '#7D6B60', lineHeight: '1.35' }}>{t($.storeAddr)}</span>
+          </div>
+        </div>
+        <div
           style={{
-            width: '44px',
-            height: '44px',
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
+            height: '96px',
+            borderRadius: '14px',
+            background: 'repeating-linear-gradient(135deg,#F4EDE7 0 10px,#EFE6DE 10px 20px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            gap: '8px',
+            fontSize: '14px',
+            fontWeight: '700',
+            color: '#7D6B60',
           }}
         >
           <svg
-            width="22"
-            height="22"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+            stroke="#F2622E"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="m15 6-6 6 6 6"></path>
+            <path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path>
           </svg>
+          Map pin set
+        </div>
+        <button
+          onClick={$.askUpdate}
+          style={{
+            height: '52px',
+            borderRadius: '14px',
+            border: '2px solid #EDE3DB',
+            background: '#fff',
+            fontSize: '15px',
+            fontWeight: '700',
+            cursor: 'pointer',
+          }}
+        >
+          Logo, photos or address wrong? Ask Wheez to update
         </button>
-        <span style={{ fontSize: '18px', fontWeight: '800' }}>Store settings</span>
       </div>
       <div
         style={{
-          flex: '1',
-          overflow: 'auto',
-          padding: '0 18px 24px',
+          border: '2px solid #EDE3DB',
+          borderRadius: '20px',
+          padding: '16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '18px',
+          gap: '10px',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            STORE PROFILE
-          </span>
-          <button
-            onClick={$.editProfile}
+        <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#7D6B60' }}>
+          PICKUP INSTRUCTIONS FOR RIDERS
+        </span>
+        <textarea
+          value={$.pickup ?? ''}
+          onChange={$.onPickup}
+          rows={2}
+          style={{
+            border: '2px solid #EDE3DB',
+            borderRadius: '14px',
+            padding: '12px',
+            fontSize: '16px',
+            resize: 'none',
+            outline: 'none',
+          }}
+        ></textarea>
+        <button
+          onClick={$.savePickup}
+          style={{
+            height: '52px',
+            border: 'none',
+            borderRadius: '14px',
+            background: '#3A2419',
+            color: '#fff',
+            fontSize: '15px',
+            fontWeight: '800',
+            cursor: 'pointer',
+          }}
+        >
+          Save
+        </button>
+      </div>
+      {$.isOwner ? (
+        <>
+          <div
             style={{
-              border: 'none',
-              background: '#F7F6F3',
-              borderRadius: '16px',
-              padding: '14px',
+              border: '2px solid #EDE3DB',
+              borderRadius: '20px',
+              padding: '16px',
               display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              cursor: 'pointer',
-              textAlign: 'left',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#7D6B60' }}>
+              DEFAULT PREP TIME
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: '6px' }}>
+              {each($.defPrepOpts, (o, i12) => (
+                <Fragment key={i12}>
+                  <button
+                    onClick={o?.on}
+                    style={{
+                      height: '52px',
+                      borderRadius: '12px',
+                      border: `2px solid ${o?.bd ?? ''}`,
+                      background: o?.bg ?? '',
+                      color: o?.fg ?? '',
+                      fontSize: '15px',
+                      fontWeight: '800',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t(o?.label)}
+                  </button>
+                </Fragment>
+              ))}
+            </div>
+          </div>
+          <div
+            style={{
+              border: '2px solid #EDE3DB',
+              borderRadius: '20px',
+              padding: '6px 16px 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
             }}
           >
             <span
               style={{
-                width: '52px',
-                height: '52px',
-                borderRadius: '14px',
-                background: '#FFC83D',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                fontSize: '13px',
                 fontWeight: '800',
-                flex: 'none',
+                letterSpacing: '.06em',
+                color: '#7D6B60',
+                paddingTop: '10px',
               }}
             >
-              {t($.homeStore?.initials)}
+              STAFF
             </span>
-            <span style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '16px', fontWeight: '700' }}>{t($.homeStore?.name)}</span>
-              <span style={{ fontSize: '13px', color: '#8A8784' }}>{t($.homeStore?.address)}</span>
-            </span>
-            <span style={{ fontSize: '13.5px', fontWeight: '700', color: '#F2622E' }}>Edit</span>
-          </button>
-          <span style={{ fontSize: '13.5px', fontWeight: '600' }}>Pickup instructions for riders</span>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <input
-              value={$.pickup ?? ''}
-              onChange={$.onPickup}
-              style={{
-                flex: '1',
-                minWidth: '0',
-                height: '48px',
-                borderRadius: '12px',
-                border: '1.5px solid #E6E3DF',
-                padding: '0 14px',
-                fontSize: '14.5px',
-                outline: 'none',
-              }}
-            />
-            <button
-              onClick={$.savePickup}
-              style={{
-                height: '48px',
-                padding: '0 16px',
-                border: 'none',
-                borderRadius: '12px',
-                background: '#1E1E1E',
-                color: '#fff',
-                fontSize: '14px',
-                fontWeight: '700',
-                cursor: 'pointer',
-              }}
-            >
-              Save
-            </button>
-          </div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            OPENING HOURS
-          </span>
-          {each($.hours, (h, i36) => (
-            <Fragment key={i36}>
+            {each($.staffL, (p, i13) => (
+              <Fragment key={i13}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    minHeight: '56px',
+                    borderBottom: '1px solid #F2EBE5',
+                  }}
+                >
+                  <div style={{ flex: '1', display: 'flex', flexDirection: 'column', minWidth: '0' }}>
+                    <span style={{ fontSize: '16px', fontWeight: '800' }}>
+                      {t(p?.name)} <span style={{ fontWeight: '600', color: '#7D6B60' }}>· {t(p?.role)}</span>
+                    </span>
+                    <span style={{ fontSize: '13px', color: '#7D6B60' }}>{t(p?.phone)}</span>
+                  </div>
+                  {p?.canRemove ? (
+                    <>
+                      <button
+                        onClick={p?.remove}
+                        style={{
+                          height: '44px',
+                          padding: '0 14px',
+                          borderRadius: '12px',
+                          border: '2px solid #F3C7C2',
+                          background: '#fff',
+                          color: '#C62E22',
+                          fontSize: '14px',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </Fragment>
+            ))}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', paddingTop: '6px' }}>
+              <input
+                value={$.newPhone ?? ''}
+                onChange={$.onNewPhone}
+                inputMode="numeric"
+                placeholder="Staff phone number"
+                style={{
+                  flex: '1 1 160px',
+                  minWidth: '0',
+                  height: '52px',
+                  border: '2px solid #EDE3DB',
+                  borderRadius: '14px',
+                  padding: '0 12px',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
               <div
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '8px 0',
-                  borderBottom: '1px solid #F1EFEC',
+                  gap: '4px',
+                  background: '#F4EDE7',
+                  borderRadius: '14px',
+                  padding: '4px',
                 }}
               >
-                <span style={{ width: '44px', fontSize: '15px', fontWeight: '700' }}>{t(h?.d)}</span>
-                <span style={{ flex: '1', fontSize: '14.5px', color: '#5C5955' }}>{t(h?.time)}</span>
-                <button
-                  onClick={h?.toggle}
-                  style={{
-                    width: '48px',
-                    height: '28px',
-                    borderRadius: '14px',
-                    border: 'none',
-                    background: h?.trackBg ?? '',
-                    position: 'relative',
-                    cursor: 'pointer',
-                    flex: 'none',
-                  }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '3px',
-                      left: h?.knob ?? '',
-                      width: '22px',
-                      height: '22px',
-                      borderRadius: '50%',
-                      background: '#fff',
-                      transition: 'left .2s',
-                    }}
-                  ></span>
-                </button>
-              </div>
-            </Fragment>
-          ))}
-          <button
-            onClick={$.addHoliday}
-            style={{
-              alignSelf: 'flex-start',
-              border: 'none',
-              background: 'none',
-              padding: '6px 0',
-              fontSize: '14px',
-              fontWeight: '700',
-              color: '#F2622E',
-              cursor: 'pointer',
-            }}
-          >
-            + Add holiday closure
-          </button>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            ORDERS
-          </span>
-          <span style={{ fontSize: '14.5px', fontWeight: '600' }}>Default prep time</span>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {each($.defPrepChips, (p, i37) => (
-              <Fragment key={i37}>
-                <button
-                  onClick={p?.pick}
-                  style={{
-                    flex: '1',
-                    height: '44px',
-                    borderRadius: '12px',
-                    border: `1.5px solid ${p?.bd ?? ''}`,
-                    background: p?.bg ?? '',
-                    color: p?.fg ?? '',
-                    fontSize: '14px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t(p?.label)}
-                </button>
-              </Fragment>
-            ))}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              background: '#F7F6F3',
-              borderRadius: '14px',
-              padding: '12px 14px',
-            }}
-          >
-            <span style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '15px', fontWeight: '700' }}>Auto-accept</span>
-              <span style={{ fontSize: '12.5px', color: '#8A8784', lineHeight: '1.4' }}>
-                Only when every item is in your saved items and available
-              </span>
-            </span>
-            <button
-              onClick={$.toggleAuto}
-              style={{
-                width: '52px',
-                height: '32px',
-                borderRadius: '16px',
-                border: 'none',
-                background: $.autoT?.trackBg ?? '',
-                position: 'relative',
-                cursor: 'pointer',
-                flex: 'none',
-              }}
-            >
-              <span
-                style={{
-                  position: 'absolute',
-                  top: '3px',
-                  left: $.autoT?.knob ?? '',
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '50%',
-                  background: '#fff',
-                  transition: 'left .2s',
-                }}
-              ></span>
-            </button>
-          </div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            NOTIFICATIONS
-          </span>
-          {each($.notifRows, (n, i38) => (
-            <Fragment key={i38}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
-                <span style={{ flex: '1', fontSize: '15px', fontWeight: '600' }}>{t(n?.label)}</span>
-                <button
-                  onClick={n?.toggle}
-                  style={{
-                    width: '48px',
-                    height: '28px',
-                    borderRadius: '14px',
-                    border: 'none',
-                    background: n?.trackBg ?? '',
-                    position: 'relative',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '3px',
-                      left: n?.knob ?? '',
-                      width: '22px',
-                      height: '22px',
-                      borderRadius: '50%',
-                      background: '#fff',
-                      transition: 'left .2s',
-                    }}
-                  ></span>
-                </button>
-              </div>
-            </Fragment>
-          ))}
-          <span style={{ fontSize: '14px', fontWeight: '600' }}>Alert tone</span>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {each($.tones, (item39, i39) => (
-              <Fragment key={i39}>
-                <button
-                  onClick={item39?.pick}
-                  style={{
-                    height: '40px',
-                    padding: '0 14px',
-                    borderRadius: '999px',
-                    border: 'none',
-                    background: item39?.bg ?? '',
-                    color: item39?.fg ?? '',
-                    fontSize: '13.5px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t(item39?.label)}
-                </button>
-              </Fragment>
-            ))}
-          </div>
-          <span style={{ fontSize: '14px', fontWeight: '600', marginTop: '6px' }}>
-            Phone call fallback number
-          </span>
-          <input
-            value={$.fallback ?? ''}
-            onChange={$.onFallback}
-            style={{
-              height: '48px',
-              borderRadius: '12px',
-              border: '1.5px solid #E6E3DF',
-              padding: '0 14px',
-              fontSize: '15px',
-              outline: 'none',
-            }}
-          />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            {'STAFF & ROLES'}
-          </span>
-          {each($.staffRows, (p, i40) => (
-            <Fragment key={i40}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '10px 12px',
-                  background: '#F7F6F3',
-                  borderRadius: '12px',
-                }}
-              >
-                <span style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                  <span style={{ fontSize: '15px', fontWeight: '700' }}>{t(p?.name)}</span>
-                  <span style={{ fontSize: '12.5px', color: '#8A8784' }}>
-                    {t(p?.role)}
-                    {' · '}
-                    {t(p?.phone)}
-                  </span>
-                </span>
-                {p?.canRemove ? (
-                  <>
+                {each($.roleOpts, (r, i14) => (
+                  <Fragment key={i14}>
                     <button
-                      onClick={p?.remove}
+                      onClick={r?.on}
                       style={{
-                        height: '34px',
+                        height: '44px',
                         padding: '0 12px',
-                        borderRadius: '999px',
-                        border: '1.5px solid #F4C7BC',
-                        background: '#fff',
-                        color: '#D9452B',
-                        fontSize: '12.5px',
+                        border: 'none',
+                        borderRadius: '10px',
+                        background: r?.bg ?? '',
+                        fontSize: '14px',
                         fontWeight: '700',
                         cursor: 'pointer',
                       }}
                     >
-                      Remove
+                      {t(r?.label)}
                     </button>
-                  </>
-                ) : null}
+                  </Fragment>
+                ))}
               </div>
+              <button
+                onClick={$.addStaff}
+                style={{
+                  height: '52px',
+                  padding: '0 18px',
+                  border: 'none',
+                  borderRadius: '14px',
+                  background: '#F2622E',
+                  color: '#fff',
+                  fontSize: '15px',
+                  fontWeight: '800',
+                  cursor: 'pointer',
+                }}
+              >
+                Add
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+      <div
+        style={{
+          border: '2px solid #EDE3DB',
+          borderRadius: '20px',
+          padding: '16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px',
+        }}
+      >
+        <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#7D6B60' }}>
+          ALERTS
+        </span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '6px' }}>
+          {each($.toneOpts, (o, i15) => (
+            <Fragment key={i15}>
+              <button
+                onClick={o?.on}
+                style={{
+                  minHeight: '52px',
+                  borderRadius: '12px',
+                  border: `2px solid ${o?.bd ?? ''}`,
+                  background: o?.bg ?? '',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  lineHeight: '1.2',
+                  padding: '4px',
+                }}
+              >
+                {t(o?.label)}
+              </button>
             </Fragment>
           ))}
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {each($.roles, (r, i41) => (
-              <Fragment key={i41}>
-                <button
-                  onClick={r?.pick}
+        </div>
+        <button
+          onClick={$.testSound}
+          style={{
+            height: '52px',
+            borderRadius: '14px',
+            border: '2px solid #3A2419',
+            background: '#fff',
+            fontSize: '15px',
+            fontWeight: '800',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+          }}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>
+          </svg>
+          Test sound
+        </button>
+        <button
+          onClick={$.toggleWa}
+          style={{
+            minHeight: '56px',
+            border: 'none',
+            background: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            cursor: 'pointer',
+            padding: '0',
+            textAlign: 'left',
+          }}
+        >
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '16px', fontWeight: '700' }}>WhatsApp alerts</span>
+            <span style={{ fontSize: '13px', color: '#7D6B60' }}>Every new order also goes to WhatsApp</span>
+          </span>
+          <span
+            style={{
+              width: '56px',
+              height: '32px',
+              borderRadius: '16px',
+              background: $.waBg ?? '',
+              position: 'relative',
+              flex: 'none',
+              transition: 'background .2s',
+            }}
+          >
+            <span
+              style={{
+                position: 'absolute',
+                top: '3px',
+                left: $.waX ?? '',
+                width: '26px',
+                height: '26px',
+                borderRadius: '50%',
+                background: '#fff',
+                transition: 'left .2s',
+              }}
+            ></span>
+          </span>
+        </button>
+      </div>
+      {$.isOwner ? (
+        <>
+          <div
+            style={{
+              border: '2px solid #EDE3DB',
+              borderRadius: '20px',
+              padding: '6px 16px 10px',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <span
+              style={{
+                fontSize: '13px',
+                fontWeight: '800',
+                letterSpacing: '.06em',
+                color: '#7D6B60',
+                padding: '10px 0 4px',
+              }}
+            >
+              DOCUMENTS · VIEW ONLY
+            </span>
+            {each($.docs, (d, i16) => (
+              <Fragment key={i16}>
+                <div
                   style={{
-                    height: '36px',
-                    padding: '0 14px',
-                    borderRadius: '999px',
-                    border: 'none',
-                    background: r?.bg ?? '',
-                    color: r?.fg ?? '',
-                    fontSize: '13px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    minHeight: '56px',
+                    borderBottom: '1px solid #F2EBE5',
                   }}
                 >
-                  {t(r?.label)}
-                </button>
+                  <div style={{ flex: '1', display: 'flex', flexDirection: 'column', minWidth: '0' }}>
+                    <span style={{ fontSize: '15px', fontWeight: '700' }}>{t(d?.n)}</span>
+                    <span style={{ fontSize: '13px', color: '#7D6B60' }}>{t(d?.sub)}</span>
+                  </div>
+                  <span
+                    style={{
+                      background: d?.bg ?? '',
+                      color: d?.fg ?? '',
+                      fontSize: '13px',
+                      fontWeight: '800',
+                      borderRadius: '999px',
+                      padding: '4px 10px',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {t(d?.s)}
+                  </span>
+                </div>
               </Fragment>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <input
-              value={$.newStaff ?? ''}
-              onChange={$.onNewStaff}
-              inputMode="numeric"
-              placeholder="Staff phone number"
-              style={{
-                flex: '1',
-                minWidth: '0',
-                height: '48px',
-                borderRadius: '12px',
-                border: '1.5px solid #E6E3DF',
-                padding: '0 14px',
-                fontSize: '15px',
-                outline: 'none',
-              }}
-            />
-            <button
-              onClick={$.addStaff}
-              style={{
-                height: '48px',
-                padding: '0 16px',
-                border: 'none',
-                borderRadius: '12px',
-                background: '#1E1E1E',
-                color: '#fff',
-                fontSize: '14px',
-                fontWeight: '700',
-                cursor: 'pointer',
-              }}
-            >
-              Invite
-            </button>
-          </div>
-          <span style={{ fontSize: '12px', color: '#8A8784', lineHeight: '1.4' }}>
-            Owner: everything · Manager: orders, items, reports · Staff: orders only
-          </span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            DOCUMENTS
-          </span>
-          {each($.docs, (dc, i42) => (
-            <Fragment key={i42}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '10px 12px',
-                  border: '1.5px solid #EEEBE7',
-                  borderRadius: '12px',
-                }}
-              >
-                <span style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '15px', fontWeight: '700' }}>{t(dc?.name)}</span>
-                  <span
-                    style={{
-                      alignSelf: 'flex-start',
-                      height: '22px',
-                      padding: '0 8px',
-                      borderRadius: '999px',
-                      background: dc?.bg ?? '',
-                      color: dc?.fg ?? '',
-                      fontSize: '11.5px',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                  >
-                    {t(dc?.status)}
-                  </span>
-                </span>
-                <button
-                  onClick={dc?.upload}
-                  style={{
-                    height: '36px',
-                    padding: '0 12px',
-                    borderRadius: '999px',
-                    border: '1.5px solid #E6E3DF',
-                    background: '#fff',
-                    fontSize: '13px',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Upload
-                </button>
-              </div>
-            </Fragment>
-          ))}
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.05em', color: '#8A8784' }}>
-            MORE
-          </span>
-          <button
-            onClick={$.openBranch}
-            style={{
-              border: 'none',
-              background: '#F7F6F3',
-              borderRadius: '12px',
-              padding: '14px',
-              textAlign: 'left',
-              fontSize: '15px',
-              fontWeight: '600',
-              cursor: 'pointer',
-            }}
-          >
-            Switch branch
-          </button>
-          <button
-            onClick={$.legal}
-            style={{
-              border: 'none',
-              background: '#F7F6F3',
-              borderRadius: '12px',
-              padding: '14px',
-              textAlign: 'left',
-              fontSize: '15px',
-              fontWeight: '600',
-              cursor: 'pointer',
-            }}
-          >
-            Vendor terms
-          </button>
-          <button
-            onClick={$.legal}
-            style={{
-              border: 'none',
-              background: '#F7F6F3',
-              borderRadius: '12px',
-              padding: '14px',
-              textAlign: 'left',
-              fontSize: '15px',
-              fontWeight: '600',
-              cursor: 'pointer',
-            }}
-          >
-            Privacy policy
-          </button>
+        </>
+      ) : null}
+      <div
+        style={{
+          border: '2px solid #EDE3DB',
+          borderRadius: '20px',
+          padding: '16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+        }}
+      >
+        <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#7D6B60' }}>
+          HELP
+        </span>
+        <button
+          onClick={$.openSupport}
+          style={{
+            height: '56px',
+            border: 'none',
+            borderRadius: '14px',
+            background: '#F2622E',
+            color: '#fff',
+            fontSize: '16px',
+            fontWeight: '800',
+            cursor: 'pointer',
+          }}
+        >
+          Chat with Wheez support
+        </button>
+        <button
+          onClick={$.waSupport}
+          style={{
+            height: '56px',
+            borderRadius: '14px',
+            border: '2px solid #EDE3DB',
+            background: '#fff',
+            fontSize: '16px',
+            fontWeight: '700',
+            cursor: 'pointer',
+          }}
+        >
+          WhatsApp support
+        </button>
+        <div
+          style={{
+            minHeight: '56px',
+            borderRadius: '14px',
+            background: '#F6F1EC',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 14px',
+            fontSize: '15px',
+          }}
+        >
+          <span style={{ fontWeight: '600' }}>Call support</span>
+          <span style={{ fontWeight: '800' }}>0201 330 9433</span>
         </div>
       </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '4px 2px' }}>
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+          <button
+            onClick={$.openLegal}
+            style={{
+              minHeight: '44px',
+              border: 'none',
+              background: 'none',
+              padding: '0',
+              color: '#F2622E',
+              fontSize: '15px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Vendor Terms
+          </button>
+          <button
+            onClick={$.openLegal}
+            style={{
+              minHeight: '44px',
+              border: 'none',
+              background: 'none',
+              padding: '0',
+              color: '#F2622E',
+              fontSize: '15px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Privacy Policy
+          </button>
+        </div>
+        <span style={{ fontSize: '13px', color: '#7D6B60', lineHeight: '1.45' }}>
+          Wheez is a product of Sendrail Technologies Ltd.
+        </span>
+      </div>
+      <button
+        onClick={$.logout}
+        style={{
+          height: '56px',
+          borderRadius: '14px',
+          border: '2px solid #EDE3DB',
+          background: '#fff',
+          fontSize: '16px',
+          fontWeight: '700',
+          cursor: 'pointer',
+        }}
+      >
+        Log out
+      </button>
     </div>
   );
 }

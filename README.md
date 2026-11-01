@@ -2,14 +2,14 @@
 
 The web frontend for Wheez. It is a React 18 + Vite 5 multi-page app that holds four surfaces, all built from the Wheez design files:
 
-| Path       | Surface              | What it is                                                                                     | Source design (`../template/`) |
+| Path       | Surface              | What it is                                                                                     | Source design (`../templatev3/`) |
 | ---------- | -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
 | `/`        | Marketing website    | Landing pages, vendor and rider applications, application status, FAQ, contact, legal          | `Wheez Website.dc.html`        |
 | `/app/`    | Customer app         | Phone sign-up, cart import (connected app or screenshot), quote, Nova Pay checkout, tracking, orders, issues, profile | `Wheez Prototype.dc.html`      |
-| `/vendor/` | Vendor (store) app   | Store login, incoming orders, item issues, menu availability, earnings, payouts, settings       | `Wheez Vendor.dc.html`         |
-| `/admin/`  | Operations dashboard | Live orders, cart review, dispatch, stores, banners, notifications, settings and team           | `Wheez Admin.dc.html`          |
+| `/vendor/` | Vendor (store) app   | Store login, incoming orders, prep, rider handover, item issues, payouts, store settings        | `Wheez Vendor.dc.html`         |
+| `/admin/`  | Operations dashboard | Live orders, cart review, dispatch, stores, vendor applications, banners, notifications, settings and team | `Wheez Admin.dc.html`          |
 
-Two design files are not built: `Wheez App Flow.dc.html` is a static storyboard, and `Wheez Prototype (before item-issue update).dc.html` is an older version of the prototype.
+Three design files are not built: `Wheez App Flow.dc.html` is a static storyboard, and `Wheez Prototype (before item-issue update).dc.html` and `Wheez Vendor (before lean redesign).dc.html` are older versions. Brand and legal copy rules are in `../templatev3/CLAUDE.md`.
 
 Everything currently runs on **static JSON data** (`src/mocks/`). Switching to the live API is a build setting, described in [Data and the API](#data-and-the-api).
 
@@ -226,21 +226,21 @@ Screens: `src/apps/consumer/screens/` (31 files, named after the design's screen
 
 ### Vendor app (`/vendor/`)
 
-The app is a phone-sized UI, with the same full-screen behaviour on small screens.
+The app follows the lean design: phone or tablet layout (picked from the window width; 768px and up is tablet), and full screen on small screens.
 
 Screens:
 
-- **Sign-in:** login, OTP, staff picker, application status (pending).
-- **Main tabs:** Orders, Items, Earnings, More.
-- **Other views:** new-order alert, missed order, item issue, order detail, prescription check, order history, performance, promotions, reviews, store settings, support and support chat, notifications.
+- **Sign-in:** login, OTP, who's working, not live yet (pending application).
+- **Main tabs:** Orders, Money (owner only), Store.
+- **Other views:** new-order alert with accept / decline / Rx-reject sheets, missed order, order detail (preparing, rider, handover), something's missing, Rx check, notifications, support chat.
 
-Backend data: everything in `src/mocks/vendor/workspace.json`, which covers the store, staff, menu, orders, history, earnings, payouts, inbox, reviews, promotions and support thread. Demo-only templates are under `workspace.demo`.
+Backend data: everything in `src/mocks/vendor/workspace.json`, which covers the store, staff, orders, money, inbox and support thread. Demo-only templates are under `workspace.demo`.
 
-The live clock (accept countdowns, prep timers, rider ETA) runs in every mode. Two simulations only run with mocks: a demo order arriving 5s after sign-in, and a fake customer reply to an item issue. They are off against the live API so they never inject fake events into a real store.
+The live clock (accept countdowns, prep timers, rider ETA) runs in every mode. Two simulations only run with mocks: the rider delivering after handover, and an item being removed when the customer doesn't answer. Against the live API these should arrive through `GET /v1/vendor/stream`.
 
 ### Admin (`/admin/`)
 
-Admin is a desktop dashboard with these pages: Overview, Live, Orders, Review (cart review queue), Dispatch, Stores, Banners, Notifications, Settings (Pricing, Cart review, Pharmacy, Dispatch, Store rules, Team, Integrations…). It also has an order drawer.
+Admin is a desktop dashboard with these pages: Overview, Live, Orders, Review (cart review queue), Dispatch, Stores, Applications (vendor applications from the website), Banners, Notifications, Settings (Pricing, Cart review, Pharmacy, Dispatch, Store rules, Team, Integrations…). It also has an order drawer.
 
 Backend data: `src/mocks/admin/` (`catalog.json` holds stores, menus, customers, partners, riders and sides; `config.json` holds platforms, settings, templates, banners and team; `orders.json` holds seeded orders, the review queue, disputes and store overrides).
 
@@ -281,11 +281,11 @@ A procedural 30-day order history and the live order simulation stay in code and
 
 **Vendor app** (`/vendor/`)
 
-1. The phone number goes to `requestOtp`, and the code goes to `verifyOtp`. The response contains the store, its staff and the application status.
-2. If the application is **pending**, the app shows the application-status screen.
-3. Otherwise the staff picker opens. Picking staff calls `selectStaff`, saves the session and opens the app.
-4. On reload, a pending session opens the status screen, a store token without staff opens the picker, and a full session goes straight into the app.
-5. Both **Log out** buttons (More tab and pending screen) call the API and clear the session.
+1. The phone number goes to `requestOtp`, which returns a `challengeId`. The code goes to `verifyOtp` with that `challengeId`. The response contains the store, its staff and the application status.
+2. If the application is **pending**, the app shows the "not live yet" screen.
+3. Otherwise "Who's working?" opens. Picking staff calls `selectStaff`, saves the session and opens the app. Only an Owner sees the Money tab.
+4. On reload, a pending session opens the "not live yet" screen, a store token without staff opens "Who's working?", and a full session goes straight into the app.
+5. **Log out** calls the API and clears the session.
 
 **Admin** (`/admin/`)
 
@@ -307,7 +307,7 @@ These exist only while `VITE_USE_MOCKS=true`.
 | Surface  | Credentials                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------- |
 | Customer | Any valid Nigerian number. Any 6-digit code works except `000000`, which gives the wrong-code error.                  |
-| Vendor   | `08030000000` = pending application. Any other number with 10+ digits = **Mama Tee's Kitchen**. Code: any 6 digits except `000000`. |
+| Vendor   | `0803 000 0000` = pending application. Any other number with 10+ digits = **Mama Tee's Kitchen**. Code: any 6 digits except `000000`. |
 | Admin    | `ada@wheez.ng` (Admin), `kunle@wheez.ng` (Reviewer), `halima@wheez.ng` (Pharmacist reviewer), `joy@wheez.ng` (Support). Any password of 8+ characters. Unknown email → "No admin account with that email"; short password → "Wrong email or password". |
 | Website  | OTP: any 6 digits except `000000`. `0803 123 4567` counts as already applied. A CAC number containing `1234567` is a duplicate. Account numbers starting with `000` are not found. |
 
@@ -343,8 +343,8 @@ The JSON under `src/mocks/<surface>/` holds all the data the backend will own. I
 | -------- | ------------------------------------------------- | --------------------------- |
 | Website  | `bootstrap.json`, `applications.json`             | `GET /v1/public/site`       |
 | Customer | `bootstrap.json`, `customer.json`                 | `GET /v1/app/bootstrap`     |
-| Vendor   | `workspace.json`, `accounts.json`                 | `GET /v1/vendor/workspace`  |
-| Admin    | `catalog.json`, `config.json`, `orders.json`      | `GET /v1/admin/bootstrap`   |
+| Vendor   | `workspace.json`, `accounts.json`                 | Composed from `GET /v1/vendor/store`, `/staff`, `/orders`, `/settlements` (see `docs/api/vendor.md`) |
+| Admin    | `catalog.json`, `config.json`, `orders.json`, `applications.json` | `GET /v1/admin/bootstrap`   |
 
 To change demo content (stores, menu items, prices, orders, team…), edit the JSON. No code change is needed.
 
@@ -384,7 +384,7 @@ Most actions in the vendor and admin apps update the screen immediately and sync
 
 ## Working on the UI
 
-- **Find a screen** in `src/apps/<surface>/screens/`. Files are named after the design's screen labels (e.g. `PayWithNovaPay.jsx`, `StaffPicker.jsx`) or pages (`SellPage.jsx`).
+- **Find a screen** in `src/apps/<surface>/screens/`. Files are named after the design's screen labels (e.g. `PayWithNovaPay.jsx`, `WhosWorking.jsx`) or pages (`SellPage.jsx`).
 - **Change what a screen shows** in the screen's JSX.
 - **Change a value or handler** in `renderVals()` (or the helper methods it calls) in `logic.js`. The key in the returned object is what the screen reads as `$.key`.
 - **Global CSS and keyframes** from the design are in `design.css`. Responsive overrides added for this app are in `app.css`. Keep them separate so the design styles stay easy to compare.

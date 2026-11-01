@@ -215,7 +215,7 @@ export default function HowPage({ $ }) {
                 Fill your cart.
               </span>
               <span style={{ fontSize: 'clamp(17px,1.5vw,20px)', lineHeight: '1.5', maxWidth: '420px' }}>
-                Shop on Chowdeck, Glovo or Heyfood like you always do. Just don't check out.
+                Shop on Chowdeck, Glovo or any delivery app like you always do. Just don't check out.
               </span>
             </div>
             <div
@@ -302,28 +302,26 @@ export default function HowPage({ $ }) {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <img
-                        src="/assets/chowdeck.png"
-                        alt=""
+                      <span
                         style={{
                           width: '26px',
                           height: '26px',
                           borderRadius: '8px',
-                          objectFit: 'contain',
-                          background: '#fff',
+                          background: '#D9D6D2',
+                          flex: 'none',
                         }}
-                      />
+                      ></span>
                       <span style={{ fontSize: '15px', fontWeight: '700' }}>Your cart</span>
                     </div>
                     <div
                       style={{
                         height: '96px',
                         borderRadius: '16px',
-                        background: '#fff url(/assets/yakojeun.png) center/cover',
+                        background: '#fff url(/assets/illus/jollof-chicken.svg) center/contain no-repeat',
                         flex: 'none',
                       }}
                     ></div>
-                    <span style={{ fontSize: '14px', fontWeight: '700' }}>Yakojeun</span>
+                    <span style={{ fontSize: '14px', fontWeight: '700' }}>Your restaurant</span>
                     <div
                       style={{
                         background: '#fff',
@@ -343,8 +341,8 @@ export default function HowPage({ $ }) {
                           fontSize: '11.5px',
                         }}
                       >
-                        <span>2× Bibimbap</span>
-                        <span style={{ fontWeight: '600' }}>₦4,200</span>
+                        <span>1× Jollof rice &amp; chicken</span>
+                        <span style={{ fontWeight: '600' }}>₦7,500</span>
                       </div>
                       <div
                         style={{
@@ -355,8 +353,8 @@ export default function HowPage({ $ }) {
                           fontSize: '11.5px',
                         }}
                       >
-                        <span>2× Korean fried chicken</span>
-                        <span style={{ fontWeight: '600' }}>₦3,400</span>
+                        <span>Service fee</span>
+                        <span style={{ fontWeight: '600' }}>₦400</span>
                       </div>
                       <div
                         style={{
@@ -367,20 +365,8 @@ export default function HowPage({ $ }) {
                           fontSize: '11.5px',
                         }}
                       >
-                        <span>1× Kimchi</span>
-                        <span style={{ fontWeight: '600' }}>₦800</span>
-                      </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                          fontSize: '11.5px',
-                        }}
-                      >
-                        <span>1× Iced barley tea</span>
-                        <span style={{ fontWeight: '600' }}>₦1,000</span>
+                        <span>Delivery</span>
+                        <span style={{ fontWeight: '600' }}>₦1,200</span>
                       </div>
                     </div>
                     <div
@@ -395,7 +381,7 @@ export default function HowPage({ $ }) {
                       }}
                     >
                       <span>Total incl. fees</span>
-                      <span style={{ fontWeight: '600' }}>₦12,450</span>
+                      <span style={{ fontWeight: '600' }}>₦9,100</span>
                     </div>
                     <div
                       style={{
@@ -412,7 +398,7 @@ export default function HowPage({ $ }) {
                         flex: 'none',
                       }}
                     >
-                      Checkout · ₦12,450
+                      Checkout · ₦9,100
                     </div>
                   </div>
                 </div>
@@ -470,7 +456,7 @@ export default function HowPage({ $ }) {
                 Open wheez.
               </span>
               <span style={{ fontSize: 'clamp(17px,1.5vw,20px)', lineHeight: '1.5', maxWidth: '420px' }}>
-                Connect your app and we pull your cart, or upload a screenshot and we read it.
+                Upload a screenshot of your cart from any delivery app. We read it for you.
               </span>
             </div>
             <div
@@ -557,9 +543,7 @@ export default function HowPage({ $ }) {
                     }}
                   >
                     <span style={{ fontSize: '17px', fontWeight: '700', lineHeight: '1.25' }}>
-                      How do you want
-                      <br />
-                      to add your cart?
+                      Add your cart
                     </span>
                     <div
                       style={{
@@ -571,56 +555,6 @@ export default function HowPage({ $ }) {
                         flexDirection: 'column',
                         gap: '8px',
                         animation: 'wzTap2 2s infinite',
-                      }}
-                    >
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <img
-                          src="/assets/chowdeck.png"
-                          alt=""
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '10px',
-                            objectFit: 'contain',
-                            background: '#F7F6F3',
-                          }}
-                        />
-                        <img
-                          src="/assets/glovo.png"
-                          alt=""
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '10px',
-                            objectFit: 'contain',
-                            background: '#F7F6F3',
-                          }}
-                        />
-                        <img
-                          src="/assets/heyfood.png"
-                          alt=""
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '10px',
-                            objectFit: 'contain',
-                            background: '#F7F6F3',
-                          }}
-                        />
-                      </div>
-                      <span style={{ fontSize: '13.5px', fontWeight: '700' }}>Connect an app</span>
-                      <span style={{ fontSize: '11px', color: '#8A8784' }}>
-                        We pull your carts automatically
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        background: '#fff',
-                        borderRadius: '18px',
-                        padding: '14px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '8px',
                       }}
                     >
                       <span
@@ -650,7 +584,9 @@ export default function HowPage({ $ }) {
                         </svg>
                       </span>
                       <span style={{ fontSize: '13.5px', fontWeight: '700' }}>Upload a screenshot</span>
-                      <span style={{ fontSize: '11px', color: '#8A8784' }}>We read it for you</span>
+                      <span style={{ fontSize: '11px', color: '#8A8784' }}>
+                        From any delivery app. We read it for you.
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -810,13 +746,13 @@ export default function HowPage({ $ }) {
                           width: '44px',
                           height: '44px',
                           borderRadius: '12px',
-                          background: '#fff url(/assets/yakojeun.png) center/cover',
+                          background: '#fff url(/assets/illus/jollof-chicken.svg) center/contain no-repeat',
                           flex: 'none',
                         }}
                       ></span>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontSize: '13px', fontWeight: '700' }}>Yakojeun</span>
-                        <span style={{ fontSize: '10.5px', color: '#8A8784' }}>6 items · from Chowdeck</span>
+                        <span style={{ fontSize: '13px', fontWeight: '700' }}>Your restaurant</span>
+                        <span style={{ fontSize: '10.5px', color: '#8A8784' }}>1 item · from a delivery app</span>
                       </div>
                     </div>
                     <div
@@ -846,7 +782,7 @@ export default function HowPage({ $ }) {
                           animation: 'wzTagSwing 1.6s ease-in-out infinite',
                         }}
                       >
-                        Save ₦1,850
+                        Save ₦933
                       </div>
                       <div
                         style={{
@@ -858,17 +794,17 @@ export default function HowPage({ $ }) {
                         }}
                       >
                         <span>
-                          <span style={{ color: '#8A8784' }}>Chowdeck price</span>
+                          <span style={{ color: '#8A8784' }}>Other apps price</span>
                         </span>
                         <span style={{ fontWeight: '600' }}>
-                          <s style={{ color: '#A8A4A0' }}>₦12,450</s>
+                          <s style={{ color: '#A8A4A0' }}>₦9,100</s>
                         </span>
                       </div>
                       <span style={{ fontSize: '11px', color: '#8A8784', marginTop: '6px' }}>You pay</span>
                       <span
                         style={{ fontSize: '32px', fontWeight: '800', color: '#F2622E', lineHeight: '1' }}
                       >
-                        ₦10,600
+                        ₦8,167
                       </span>
                     </div>
                     <div
@@ -880,7 +816,7 @@ export default function HowPage({ $ }) {
                         fontWeight: '600',
                       }}
                     >
-                      Same store · same items · same address
+                      Same store · same items · fees included
                     </div>
                     <div
                       style={{
@@ -1053,7 +989,7 @@ export default function HowPage({ $ }) {
                       }}
                     >
                       <span style={{ fontSize: '11px', color: '#8A8784' }}>Amount to send</span>
-                      <span style={{ fontSize: '30px', fontWeight: '800', lineHeight: '1' }}>₦10,600</span>
+                      <span style={{ fontSize: '30px', fontWeight: '800', lineHeight: '1' }}>₦8,167</span>
                       <span
                         style={{
                           display: 'flex',
@@ -1351,7 +1287,7 @@ export default function HowPage({ $ }) {
                         </svg>
                       </span>
                       <span style={{ fontSize: '16px', fontWeight: '700', lineHeight: '1.3' }}>
-                        Yakojeun accepted
+                        The restaurant accepted
                         <br />
                         your order
                       </span>
@@ -1973,7 +1909,7 @@ export default function HowPage({ $ }) {
                         ></div>
                       </div>
                       <span style={{ fontSize: '11.5px', fontWeight: '600' }}>
-                        Tunde is on the way · Yakojeun
+                        Tunde is on the way · Jollof rice &amp; chicken
                       </span>
                     </div>
                   </div>
@@ -2234,7 +2170,7 @@ export default function HowPage({ $ }) {
                         </svg>
                       </span>
                       <span style={{ fontSize: '20px', fontWeight: '800' }}>Delivered!</span>
-                      <span style={{ fontSize: '12px', color: '#5C5955' }}>Enjoy your Yakojeun.</span>
+                      <span style={{ fontSize: '12px', color: '#5C5955' }}>Enjoy your meal.</span>
                     </div>
                     <div
                       style={{
@@ -2249,7 +2185,7 @@ export default function HowPage({ $ }) {
                       }}
                     >
                       <span style={{ fontSize: '11px' }}>You saved on this order</span>
-                      <span style={{ fontSize: '26px', fontWeight: '800' }}>₦1,850</span>
+                      <span style={{ fontSize: '26px', fontWeight: '800' }}>₦933</span>
                     </div>
                     <div
                       style={{
@@ -2308,283 +2244,24 @@ export default function HowPage({ $ }) {
                 textWrap: 'balance',
               }}
             >
-              {'Two ways '}
-              <span style={{ color: '#FF0000' }}>to wheez</span>
+              {'Bring your cart, '}
+              <span style={{ color: '#FF0000' }}>from any app</span>
             </h2>
             <p style={{ margin: '0', fontSize: '19px', maxWidth: '520px' }}>
-              Pick whichever is easier. Same discount either way, and your password is never shared.
+              Upload a screenshot, pay less. We never ask for your delivery app password.
             </p>
           </div>
           <div
             style={{
               position: 'relative',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,400px),1fr))',
+              gridTemplateColumns: 'minmax(0,1fr)',
               gap: 'clamp(20px,3vw,36px)',
+              width: '100%',
+              maxWidth: '620px',
+              margin: '0 auto',
             }}
           >
-            <div
-              style={{
-                background: '#231F20',
-                color: '#fff',
-                borderRadius: '36px',
-                padding: 'clamp(24px,3.5vw,40px)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '24px',
-                transform: 'rotate(-1deg)',
-                transition: 'transform .3s',
-              }}
-              className="scpd"
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: '800',
-                    textTransform: 'uppercase',
-                    letterSpacing: '.08em',
-                    background: '#FF0000',
-                    padding: '7px 14px',
-                    borderRadius: '999px',
-                  }}
-                >
-                  Option 1
-                </span>
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#FFC72C' }}>Fastest</span>
-              </div>
-              <span
-                style={{
-                  fontSize: 'clamp(38px,4.6vw,62px)',
-                  fontWeight: '800',
-                  textTransform: 'uppercase',
-                  lineHeight: '.9',
-                  letterSpacing: '-.02em',
-                }}
-              >
-                Connect
-                <br />
-                your app
-              </span>
-              <div
-                style={{ height: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <div
-                  style={{
-                    width: '200px',
-                    height: '200px',
-                    position: 'relative',
-                    borderRadius: '50%',
-                    border: '2px dashed rgba(255,255,255,.25)',
-                  }}
-                >
-                  <div
-                    style={{ position: 'absolute', inset: '0', animation: 'wzOrbit2 14s linear infinite' }}
-                  >
-                    <div style={{ position: 'absolute', inset: '0', transform: 'rotate(0deg)' }}>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          left: '50%',
-                          top: '-29px',
-                          marginLeft: '-29px',
-                          width: '58px',
-                          height: '58px',
-                          transform: 'rotate(-0deg)',
-                        }}
-                      >
-                        <img
-                          src="/assets/chowdeck.png"
-                          alt="chowdeck"
-                          style={{
-                            width: '58px',
-                            height: '58px',
-                            borderRadius: '18px',
-                            objectFit: 'contain',
-                            background: '#fff',
-                            boxShadow: '0 8px 20px rgba(0,0,0,.25)',
-                            animation: 'wzUnorbit2 14s linear infinite',
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div style={{ position: 'absolute', inset: '0', transform: 'rotate(120deg)' }}>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          left: '50%',
-                          top: '-29px',
-                          marginLeft: '-29px',
-                          width: '58px',
-                          height: '58px',
-                          transform: 'rotate(-120deg)',
-                        }}
-                      >
-                        <img
-                          src="/assets/glovo.png"
-                          alt="glovo"
-                          style={{
-                            width: '58px',
-                            height: '58px',
-                            borderRadius: '18px',
-                            objectFit: 'contain',
-                            background: '#fff',
-                            boxShadow: '0 8px 20px rgba(0,0,0,.25)',
-                            animation: 'wzUnorbit2 14s linear infinite',
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div style={{ position: 'absolute', inset: '0', transform: 'rotate(240deg)' }}>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          left: '50%',
-                          top: '-29px',
-                          marginLeft: '-29px',
-                          width: '58px',
-                          height: '58px',
-                          transform: 'rotate(-240deg)',
-                        }}
-                      >
-                        <img
-                          src="/assets/heyfood.png"
-                          alt="heyfood"
-                          style={{
-                            width: '58px',
-                            height: '58px',
-                            borderRadius: '18px',
-                            objectFit: 'contain',
-                            background: '#fff',
-                            boxShadow: '0 8px 20px rgba(0,0,0,.25)',
-                            animation: 'wzUnorbit2 14s linear infinite',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      top: '50%',
-                      width: '88px',
-                      height: '88px',
-                      margin: '-44px 0 0 -44px',
-                      borderRadius: '26px',
-                      background: '#FF0000',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      animation: 'wzPulse 2.4s infinite',
-                    }}
-                  >
-                    <img src="/assets/wheez-w-white.png" alt="wheez" style={{ width: '54px' }} />
-                  </div>
-                </div>
-              </div>
-              <p style={{ margin: '0', fontSize: '17px', lineHeight: '1.5', color: '#E2DDD8' }}>
-                Approve once and your carts show up in wheez on their own, ready to discount.
-              </p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div
-                  style={{
-                    background: 'rgba(255,255,255,.08)',
-                    borderRadius: '18px',
-                    padding: '14px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '12.5px',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      letterSpacing: '.06em',
-                      opacity: '.75',
-                    }}
-                  >
-                    Setup
-                  </span>
-                  <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>
-                    One-time approval
-                  </span>
-                </div>
-                <div
-                  style={{
-                    background: 'rgba(255,255,255,.08)',
-                    borderRadius: '18px',
-                    padding: '14px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '12.5px',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      letterSpacing: '.06em',
-                      opacity: '.75',
-                    }}
-                  >
-                    Speed
-                  </span>
-                  <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>Instant</span>
-                </div>
-                <div
-                  style={{
-                    background: 'rgba(255,255,255,.08)',
-                    borderRadius: '18px',
-                    padding: '14px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '12.5px',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      letterSpacing: '.06em',
-                      opacity: '.75',
-                    }}
-                  >
-                    Best for
-                  </span>
-                  <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>
-                    Regular orders
-                  </span>
-                </div>
-                <div
-                  style={{
-                    background: 'rgba(255,255,255,.08)',
-                    borderRadius: '18px',
-                    padding: '14px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '12.5px',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      letterSpacing: '.06em',
-                      opacity: '.75',
-                    }}
-                  >
-                    Password
-                  </span>
-                  <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>Never shared</span>
-                </div>
-              </div>
-            </div>
             <div
               style={{
                 background: '#C7B8E5',
@@ -2612,7 +2289,7 @@ export default function HowPage({ $ }) {
                     borderRadius: '999px',
                   }}
                 >
-                  Option 2
+                  How it works
                 </span>
                 <span style={{ fontSize: '13px', fontWeight: '700', color: '#8E1F55' }}>No setup</span>
               </div>
@@ -2657,28 +2334,28 @@ export default function HowPage({ $ }) {
                   }}
                 >
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    <img
-                      src="/assets/heyfood.png"
-                      alt=""
-                      style={{ width: '20px', height: '20px', borderRadius: '6px', objectFit: 'contain' }}
-                    />
-                    <span style={{ fontSize: '10px', fontWeight: '700' }}>Suya Spot</span>
+                    <span
+                      style={{
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '6px',
+                        background: '#D9D6D2',
+                        flex: 'none',
+                      }}
+                    ></span>
+                    <span style={{ fontSize: '10px', fontWeight: '700' }}>Your cart</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px' }}>
-                    <span>Beef suya</span>
-                    <b>₦3,800</b>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px' }}>
-                    <span>Chicken suya</span>
-                    <b>₦1,800</b>
+                    <span>Jollof &amp; chicken</span>
+                    <b>₦7,500</b>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px' }}>
                     <span>Delivery</span>
-                    <b>₦900</b>
+                    <b>₦1,200</b>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px' }}>
                     <span>Service</span>
-                    <b>₦300</b>
+                    <b>₦400</b>
                   </div>
                   <div
                     style={{
@@ -2691,7 +2368,7 @@ export default function HowPage({ $ }) {
                     }}
                   >
                     <span>Total</span>
-                    <span>₦8,000</span>
+                    <span>₦9,100</span>
                   </div>
                   <div
                     style={{
@@ -2749,7 +2426,7 @@ export default function HowPage({ $ }) {
                       border: '2px solid #111',
                     }}
                   >
-                    You pay ₦6,800
+                    You pay ₦8,167
                   </span>
                 </div>
               </div>
@@ -2826,7 +2503,7 @@ export default function HowPage({ $ }) {
                   >
                     Best for
                   </span>
-                  <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>Trying wheez</span>
+                  <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>Any delivery app</span>
                 </div>
                 <div
                   style={{
@@ -2851,37 +2528,6 @@ export default function HowPage({ $ }) {
                   </span>
                   <span style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1.1' }}>Never shared</span>
                 </div>
-              </div>
-            </div>
-            <div
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                width: '96px',
-                height: '96px',
-                margin: '-48px 0 0 -48px',
-                zIndex: '3',
-                pointerEvents: 'none',
-              }}
-            >
-              <div
-                style={{
-                  width: '96px',
-                  height: '96px',
-                  borderRadius: '50%',
-                  background: '#FF0000',
-                  border: '4px solid #FFC72C',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#fff',
-                  fontSize: '34px',
-                  fontWeight: '800',
-                  animation: 'wzWiggle 2.4s ease-in-out infinite',
-                }}
-              >
-                VS
               </div>
             </div>
           </div>

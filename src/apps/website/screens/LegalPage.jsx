@@ -99,7 +99,7 @@ export default function LegalPage({ $ }) {
               {'[Legal copy for '}
               {t($.legalTitle)}
               {
-                ' goes here. Cover: how Wheez works, pricing, payments, cancellations and refunds, data we collect (connected-app data, screenshots, vendor and rider documents, bank details), storage, NDPA compliance and your rights.]'
+                ' goes here. Cover: how Wheez works, pricing, payments, cancellations and refunds, data we collect (cart screenshots, vendor and rider documents, bank details), storage, NDPA compliance and your rights.]'
               }
             </p>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>

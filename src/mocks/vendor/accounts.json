@@ -1,18 +1,22 @@
 {
-  "pendingPhones": ["08030000000"],
+  "pendingPhones": ["8030000000"],
   "pendingApplication": {
-    "id": "APP-20417",
+    "id": "WZV-204170",
     "status": "pending",
-    "businessName": "Mama Tee's Kitchen",
-    "currentStep": 1,
+    "businessName": "Ade's Grills",
+    "area": "Akoka",
+    "agent": "Kunle",
     "steps": [
-      { "label": "Submitted", "sub": "12 Oct · documents received" },
-      { "label": "Under review", "sub": "We are checking your CAC and permits" },
-      { "label": "Onboarding call", "sub": "We will call to agree your wheez pricing rule" },
-      { "label": "Live", "sub": "Start receiving orders" }
+      { "label": "Signed", "state": "done" },
+      { "label": "Documents checked", "state": "done" },
+      { "label": "Bank verified", "state": "cur" },
+      { "label": "Test order", "state": "next" },
+      { "label": "Live", "state": "next" }
     ]
   },
   "invalidCode": "000000",
-  "bankAccountName": "ADEBAYO TEE ENTERPRISES",
-  "bankName": "Access Bank"
+  "supportReplies": {
+    "storeUpdate": "Sure. Send the new photos here and we'll update within a day.",
+    "default": "Thanks. An agent is looking at this now."
+  }
 }

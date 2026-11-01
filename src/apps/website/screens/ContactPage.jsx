@@ -137,7 +137,48 @@ export default function ContactPage({ $ }) {
                   >
                     Email
                   </span>
-                  <span style={{ fontSize: '17px', fontWeight: '700' }}>support@wheez.co</span>
+                  <span style={{ fontSize: '17px', fontWeight: '700' }}>support@sendrail.co</span>
+                </div>
+              </div>
+              <div
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  borderRadius: '20px',
+                  padding: '16px 18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '14px',
+                }}
+              >
+                <svg
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FF0000"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ flex: 'none' }}
+                >
+                  <path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"></path>
+                  <circle cx="12" cy="9" r="2.5"></circle>
+                </svg>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      textTransform: 'uppercase',
+                      color: '#6B635D',
+                    }}
+                  >
+                    Address
+                  </span>
+                  <span style={{ fontSize: '17px', fontWeight: '700', lineHeight: '1.4' }}>
+                    No 7 Road D, Banana Estate, Igbe Laara, Ikorodu, Lagos
+                  </span>
                 </div>
               </div>
               <div

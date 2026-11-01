@@ -1075,7 +1075,10 @@ export default function View($) {
               >
                 Contact
               </span>
-              <span style={{ fontSize: '16px', color: '#E2DDD8' }}>support@wheez.co</span>
+              <span style={{ fontSize: '16px', color: '#E2DDD8' }}>support@sendrail.co</span>
+              <span style={{ fontSize: '16px', lineHeight: '1.5', color: '#E2DDD8', maxWidth: '240px' }}>
+                No 7 Road D, Banana Estate, Igbe Laara, Ikorodu, Lagos
+              </span>
               <button
                 onClick={$.G_contact}
                 style={{
@@ -1284,8 +1287,24 @@ export default function View($) {
               </span>
             </div>
           </div>
-          <div style={{ maxWidth: '1300px', margin: '24px auto 0', fontSize: '13.5px', color: '#9C958F' }}>
-            © 2026 [Registered company name]. All rights reserved.
+          <div
+            style={{
+              maxWidth: '1300px',
+              margin: '24px auto 0',
+              fontSize: '13.5px',
+              lineHeight: '1.5',
+              color: '#9C958F',
+              textWrap: 'pretty',
+            }}
+          >
+            Wheez is an independent service. It is not affiliated with, endorsed by or sponsored by Chowdeck, Glovo or
+            any other delivery platform. All trademarks belong to their owners.
+            <br />
+            *Savings of up to 35% are the highest saving on a real cart checked in the last 30 days. Most carts save
+            less.
+          </div>
+          <div style={{ maxWidth: '1300px', margin: '12px auto 0', fontSize: '13.5px', color: '#9C958F' }}>
+            © 2026 Sendrail Technologies Ltd. All rights reserved.
           </div>
         </footer>
       </div>

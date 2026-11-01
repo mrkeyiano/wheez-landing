@@ -49,6 +49,14 @@ export const adminApi = defineApi(() => import('../../mocks/admin/handlers.js'),
     http.post(`${B}/stores/${storeId}/documents/remind`, { document }),
   retryStorePayout: ({ storeId }) => http.post(`${B}/stores/${storeId}/payouts/retry`),
 
+  // Vendor applications (submitted on the website)
+  approveApplication: ({ id, commissionPct }) =>
+    http.post(`${B}/applications/${id}/approve`, commissionPct == null ? {} : { commissionPct }),
+  requestApplicationInfo: ({ id, items, message }) =>
+    http.post(`${B}/applications/${id}/request-info`, { items, message }),
+  rejectApplication: ({ id, reason }) => http.post(`${B}/applications/${id}/reject`, { reason }),
+  resendApplicationLogin: ({ id }) => http.post(`${B}/applications/${id}/resend-login`),
+
   // Customers
   setCustomerBlocked: ({ customerId, blocked }) =>
     http.post(`${B}/customers/${customerId}/${blocked ? 'block' : 'unblock'}`),

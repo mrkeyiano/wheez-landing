@@ -1,16 +1,13 @@
 /* Global styles from the design file. */
-body{margin:0;font-family:'Poppins',sans-serif;color:#1E1E1E;-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:'Poppins',sans-serif;color:#3A2419;-webkit-font-smoothing:antialiased}
 button,input,textarea{font-family:inherit;color:inherit}
-a{color:#F2622E;text-decoration:none}a:hover{color:#E0551F}
-@keyframes vFlash{0%{background:#F2622E}50%{background:#C9461A}}
+input,textarea{font-size:16px}
+a{color:#F2622E;text-decoration:none}a:hover{color:#C9461A}
+@keyframes vFlash{0%,100%{background:#F2622E}50%{background:#C9461A}}
 @keyframes vFade{from{opacity:0}to{opacity:1}}
 @keyframes vUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-@keyframes vSpin{to{transform:rotate(360deg)}}
 @keyframes vRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}
-@keyframes vPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes vPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.85)}}
 
 /* Hover / active states from the design (style-hover / style-active). */
-.scp0:hover{background:#FFF1EB !important}
-.scp1:active{transform:scale(.99) !important}
-.scp2:hover{background:#F1EFEC !important}
-.scp3:active{transform:scale(.985) !important}
+.scp0:hover{background:#FFE3D6 !important}

@@ -3,6 +3,7 @@ import { t, each } from '../../runtime/template';
 import OverviewPage from './screens/OverviewPage';
 import LivePage from './screens/LivePage';
 import ReviewPage from './screens/ReviewPage';
+import ApplicationsPage from './screens/ApplicationsPage';
 import DispatchPage from './screens/DispatchPage';
 import SettingsPage from './screens/SettingsPage';
 import BannersPage from './screens/BannersPage';
@@ -658,6 +659,7 @@ export default function View($) {
             {$.on?.overview ? <OverviewPage $={$} /> : null}
             {$.on?.live ? <LivePage $={$} /> : null}
             {$.on?.review ? <ReviewPage $={$} /> : null}
+            {$.on?.applications ? <ApplicationsPage $={$} /> : null}
             {$.on?.dispatch ? <DispatchPage $={$} /> : null}
             {$.on?.orders ? (
               <>
@@ -2315,6 +2317,109 @@ export default function View($) {
                     </>
                   ) : null}
                 </div>
+              </>
+            ) : null}
+            {$.dlg?.isDoc ? (
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div
+                    style={{
+                      background: '#F4F4F5',
+                      borderRadius: '10px',
+                      padding: '18px',
+                      display: 'flex',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '230px',
+                        aspectRatio: '1 / 1.3',
+                        background: '#fff',
+                        border: '1px solid #E4E4E7',
+                        borderRadius: '6px',
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                        boxShadow: '0 4px 14px rgba(0,0,0,.06)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          letterSpacing: '.06em',
+                          color: '#71717A',
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        {t($.dlg?.doc?.issuer)}
+                      </span>
+                      <span style={{ fontSize: '13px', fontWeight: '600' }}>{t($.dlg?.doc?.name)}</span>
+                      <span style={{ fontSize: '11.5px', color: '#3F3F46' }}>{t($.dlg?.doc?.holder)}</span>
+                      <span style={{ fontSize: '11.5px', fontFamily: 'ui-monospace,monospace' }}>
+                        {t($.dlg?.doc?.no)}
+                      </span>
+                      <span
+                        style={{ height: '4px', background: '#E4E4E7', borderRadius: '2px', marginTop: '8px' }}
+                      ></span>
+                      <span style={{ height: '4px', width: '80%', background: '#E4E4E7', borderRadius: '2px' }}></span>
+                      <span style={{ height: '4px', width: '65%', background: '#E4E4E7', borderRadius: '2px' }}></span>
+                      <span
+                        style={{
+                          marginTop: 'auto',
+                          alignSelf: 'flex-end',
+                          width: '44px',
+                          height: '44px',
+                          borderRadius: '50%',
+                          border: '2px solid #CFE0FD',
+                        }}
+                      ></span>
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      fontSize: '12px',
+                      color: '#71717A',
+                    }}
+                  >
+                    <span>{t($.dlg?.doc?.file)}</span>
+                    <span>{t($.dlg?.doc?.size)}</span>
+                  </div>
+                  <span style={{ fontSize: '12.5px', color: '#52525B', lineHeight: '1.5' }}>
+                    Check the name and number on the file match the application before you mark it verified.
+                  </span>
+                </div>
+              </>
+            ) : null}
+            {$.dlg?.isApReject ? (
+              <>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#52525B' }}>
+                  Reason (sent to the vendor by email)
+                  <select
+                    value={$.dlgReason ?? ''}
+                    onChange={$.onReason}
+                    style={{
+                      height: '38px',
+                      border: '1px solid #E4E4E7',
+                      borderRadius: '8px',
+                      padding: '0 10px',
+                      background: '#fff',
+                    }}
+                  >
+                    <option>CAC number not found on the register</option>
+                    <option>Documents don't match the business</option>
+                    <option>ID doesn't match the owner</option>
+                    <option>Area not covered yet</option>
+                    <option>Business type not supported</option>
+                    <option>Duplicate application</option>
+                  </select>
+                </label>
               </>
             ) : null}
             {$.dlg?.multi ? (

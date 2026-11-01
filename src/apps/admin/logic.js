@@ -397,6 +397,7 @@ export default class AdminLogic extends DCLogic {
     const D = this.props.data,
       S = D.seed;
     this.t0 = Date.now();
+    this.STORES = this.STORES.filter((s) => !s.fromApp);
     const r = this.rng(20261017),
       pick = (a) => a[Math.floor(r() * a.length)];
     const db = (this.db = {
@@ -452,6 +453,7 @@ export default class AdminLogic extends DCLogic {
       };
     });
     Object.entries(S.storeSetup).forEach(([id, x]) => Object.assign(db.ops[id], clone(x)));
+    this.seedApps(db);
     const healthy = {
       indrive: { enabled: true, status: 'Connected' },
       bolt: { enabled: true, status: 'Connected' },
@@ -1314,6 +1316,52 @@ export default class AdminLogic extends DCLogic {
       this.setState({ dirty: true });
       this.toast('Invite sent to ' + n);
       this.sync('inviteTeamMember', this.draft.team[this.draft.team.length - 1]);
+    } else if (d.kind === 'doc') {
+      this.pending && this.pending();
+      this.pending = null;
+    } else if (d.kind === 'apInfo') {
+      const a = this.db.apps.find((x) => x.id === d.id);
+      if (!a || !s.dlgText.trim()) return;
+      a.status = 'Needs info';
+      a.info = s.dlgText.trim();
+      a.reviewer = a.reviewer || this.me().name;
+      this.apLog(a, 'More info requested by ' + this.who() + ' (Email ✓, WhatsApp ✓)');
+      ['Email', 'WhatsApp'].forEach((ch) =>
+        this.db.notifs.push({
+          toL: 'Store',
+          who: a.biz,
+          ch,
+          type: 'Application needs info',
+          ok: true,
+          day: 0,
+          min: this.nowMin(),
+        }),
+      );
+      this.toast('Request sent to ' + a.owner);
+      const open = this.apChecks(a).filter((c) => !c.ok);
+      this.sync('requestApplicationInfo', {
+        id: a.id,
+        items: (open.length ? open : this.apChecks(a)).map((c) => c.name),
+        message: a.info,
+      });
+    } else if (d.kind === 'apReject') {
+      const a = this.db.apps.find((x) => x.id === d.id);
+      if (!a) return;
+      a.status = 'Rejected';
+      a.reason = s.dlgReason;
+      a.reviewer = a.reviewer || this.me().name;
+      this.apLog(a, 'Rejected by ' + this.who() + ': ' + s.dlgReason + ' (Email ✓)');
+      this.db.notifs.push({
+        toL: 'Store',
+        who: a.biz,
+        ch: 'Email',
+        type: 'Application not approved',
+        ok: true,
+        day: 0,
+        min: this.nowMin(),
+      });
+      this.toast(a.biz + ' rejected · vendor emailed');
+      this.sync('rejectApplication', { id: a.id, reason: s.dlgReason });
     }
     this.setState({ dlg: null, dlgText: '', dlgAmt: '' });
   };
@@ -1423,6 +1471,412 @@ export default class AdminLogic extends DCLogic {
     this.toast('Rider reassigned to ' + q.rider);
     this.sync('assignRider', { orderId: o.id, partner: q.partner, quoteKey: q.key, rider: q.rider, price: q.price });
   }
+  apAgo(m) {
+    return m < 60
+      ? m + ' min ago'
+      : m < 1440
+        ? Math.floor(m / 60) + ' h ago'
+        : Math.floor(m / 1440) + (m < 2880 ? ' day ago' : ' days ago');
+  }
+  apCat(t) {
+    return (
+      { 'Restaurant / food spot': 'Food', Bakery: 'Food', 'Supermarket / grocery': 'Groceries', Pharmacy: 'Pharmacy' }[
+        t
+      ] || 'More'
+    );
+  }
+  apChecks(a) {
+    return [
+      ...a.docs.map((d, i) => ({ ...d, kind: 'doc', i })),
+      {
+        name: 'Payout account',
+        no: a.bank + ' · ' + a.acct + ' · ' + a.acctType,
+        req: 1,
+        ok: a.bankOk,
+        kind: 'bank',
+      },
+      { name: 'Store address & map pin', no: a.address + ' · ' + a.area, req: 1, ok: a.pinOk, kind: 'pin' },
+    ];
+  }
+  apReady(a) {
+    return this.apChecks(a).every((c) => !c.req || c.ok);
+  }
+  apLog(a, text) {
+    a.log.push({ t: 'Today, ' + this.hm(this.nowMin()), text });
+  }
+  apMatch(a) {
+    const n = a.acctName.toUpperCase();
+    return (
+      n.includes(a.biz.split(' ')[0].toUpperCase()) || n.includes(a.owner.split(' ').slice(-1)[0].toUpperCase())
+    );
+  }
+  // Seed applications come from the API (mock fixture: src/mocks/admin/applications.json).
+  seedApps(db) {
+    const D = (d) => ({
+      ok: false,
+      ...d,
+      size: d.size || (d.file ? (0.4 + (d.name.length % 9) / 5).toFixed(1) + ' MB' : ''),
+    });
+    const A = ({ ago, log = [], docs, ...p }) => ({
+      hours: 'Mon–Sat 9:00 am–9:00 pm · Sun closed',
+      prep: '15–30 min',
+      channels: 'Vendor app push, WhatsApp',
+      apps: 'Not yet',
+      branches: '1',
+      photos: 2,
+      logo: true,
+      c2: '—',
+      wa: 'Same as phone',
+      freq: 'Weekly',
+      acctType: 'Business account',
+      role: 'Owner',
+      bankOk: false,
+      pinOk: false,
+      reviewer: '',
+      ago,
+      ...p,
+      docs: docs.map(D),
+      log: [{ t: this.apAgo(ago), text: 'Submitted on wheez.ng/sell · phone verified by OTP' }, ...log],
+    });
+    db.apps = clone(this.props.data.applications || []).map(A);
+  }
+  apApprove(a) {
+    const db = this.db,
+      m = this.nowMin(),
+      id = 'ap' + a.id.slice(-4),
+      cat = this.apCat(a.type);
+    if (!this.STORES.find((s) => s.id === id))
+      this.STORES.push({
+        id,
+        name: a.biz,
+        cat,
+        area: a.area,
+        x: 30 + (this.hash(id) % 40),
+        y: 30 + (this.hash(id + 'y') % 40),
+        contact: a.owner,
+        phone: a.phone,
+        fromApp: true,
+      });
+    this.MENU[id] = this.MENU[id] || [];
+    db.ops[id] = {
+      mode: 'closed',
+      missRow: 0,
+      autoPaused: false,
+      prep: 20,
+      docs: a.docs.filter((d) => d.file).map((d) => ({ name: d.name, exp: 'Verified ' + this.hm(m), expired: false })),
+      staff: [[a.owner, a.role]],
+      bank: a.bank + ' •••• ' + a.acct.slice(-4),
+      payout: 'No payouts yet',
+    };
+    a.status = 'Approved';
+    a.storeId = id;
+    a.reviewer = a.reviewer || this.me().name;
+    a.login = { ch: 'WhatsApp, Email', sent: 'Today, ' + this.hm(m), first: '' };
+    this.apLog(a, 'Approved by ' + this.who() + ' · ' + a.biz + ' added to Stores');
+    this.apLog(a, 'Login access sent to ' + a.phone + ' (WhatsApp ✓, Email ✓)');
+    ['WhatsApp', 'Email'].forEach((ch) =>
+      db.notifs.push({ toL: 'Store', who: a.biz, ch, type: 'Vendor login access', ok: true, day: 0, min: m }),
+    );
+    this.toast(a.biz + ' approved · login sent to ' + a.phone);
+    this.sync('approveApplication', { id: a.id });
+  }
+  docIssuer(n) {
+    return /CAC/.test(n)
+      ? 'Corporate Affairs Commission'
+      : /NIN/.test(n)
+        ? 'NIMC · National ID'
+        : /passport/i.test(n)
+          ? 'Nigeria Immigration Service'
+          : /PCN/.test(n)
+            ? 'Pharmacists Council of Nigeria'
+            : /health|Food/i.test(n)
+              ? 'Lagos State Ministry of Health'
+              : /Driver/.test(n)
+                ? 'FRSC'
+                : /Voter/.test(n)
+                  ? 'INEC'
+                  : 'Document';
+  }
+  vApps(V) {
+    const s = this.state,
+      db = this.db,
+      L = db.apps,
+      tab = s.apTab || 'To review';
+    const TABS = [
+      ['To review', (a) => a.status === 'New' || a.status === 'In review'],
+      ['Needs info', (a) => a.status === 'Needs info'],
+      ['Approved', (a) => a.status === 'Approved'],
+      ['Rejected', (a) => a.status === 'Rejected'],
+      ['All', () => true],
+    ];
+    V.apTabs = TABS.map(([l, f]) => ({
+      label: l,
+      n: String(L.filter(f).length),
+      bg: tab === l ? '#18181B' : '#fff',
+      fg: tab === l ? '#fff' : '#3F3F46',
+      onClick: () => this.setState({ apTab: l, apSel: null }),
+    }));
+    const tone = (st) =>
+      ({ New: 'orange', 'In review': 'blue', 'Needs info': 'amber', Approved: 'green', Rejected: 'red' })[st];
+    const list = L.filter(TABS.find((t) => t[0] === tab)[1]).filter((a) => this.qOk(a.id, a.biz, a.owner, a.phone)),
+      sel = list.find((a) => a.id === s.apSel) || list[0];
+    V.apList = list.map((a) => {
+      const c = this.apChecks(a),
+        on = sel && a.id === sel.id,
+        cat = this.apCat(a.type),
+        t = this.chip(tone(a.status));
+      return {
+        biz: a.biz,
+        ago: this.apAgo(a.ago),
+        sub: a.type + ' · ' + a.area,
+        st: a.status,
+        sBg: t.bg,
+        sFg: t.fg,
+        checks: c.filter((x) => x.ok).length + ' of ' + c.length + ' checks',
+        bd: on ? '#F2622E' : 'transparent',
+        bgc: on ? '#FFF4EE' : '#fff',
+        catC: this.CATC[cat],
+        catD: this.CAT_D[cat],
+        onClick: () => this.setState({ apSel: a.id }),
+      };
+    });
+    V.apNone = !list.length;
+    V.apHas = !!sel;
+    V.apCount = String(list.length);
+    if (!sel) return;
+    const a = sel,
+      C = this.apChecks(a),
+      live = a.status !== 'Approved' && a.status !== 'Rejected',
+      done = C.filter((c) => c.ok).length,
+      ready = this.apReady(a),
+      t = this.chip(tone(a.status)),
+      match = this.apMatch(a);
+    const touch = () => {
+      if (a.status === 'New') {
+        a.status = 'In review';
+        a.reviewer = this.me().name;
+        this.apLog(a, 'Review started by ' + this.who());
+      }
+    };
+    const setOk = (c, v) => {
+      if (c.kind === 'doc') a.docs[c.i].ok = v;
+      else if (c.kind === 'bank') a.bankOk = v;
+      else a.pinOk = v;
+      touch();
+      this.apLog(a, (v ? this.who() + ' verified ' : this.who() + ' unticked ') + c.name);
+      this.bump();
+    };
+    V.ap = {
+      biz: a.biz,
+      st: a.status,
+      sBg: t.bg,
+      sFg: t.fg,
+      sub: a.id + ' · ' + a.type + ' · submitted ' + this.apAgo(a.ago),
+      done: String(done),
+      total: String(C.length),
+      pct: Math.round((done / C.length) * 100) + '%',
+      barC: ready ? '#16A34A' : '#F2622E',
+      reviewer: a.reviewer ? a.reviewer : 'Not picked up',
+      checks: C.map((c) => {
+        const missing = c.kind === 'doc' && c.file === null,
+          sub =
+            c.kind === 'bank'
+              ? 'Resolved name: ' +
+                a.acctName +
+                (match ? ' · matches application' : ' · does not match business or owner')
+              : '';
+        return {
+          name: c.name,
+          req: c.req ? 'Required' : 'Optional',
+          reqC: c.req ? '#B91C1C' : '#71717A',
+          no: c.no,
+          sub,
+          hasSub: !!sub,
+          subC: match ? '#15803D' : '#B91C1C',
+          hasFile: !!c.file,
+          file: c.file || '',
+          missing,
+          okT: c.ok ? 'Verified' : 'Verify',
+          ...this.tog(!!c.ok, () => {
+            if (!live) {
+              this.toast('This application is ' + a.status.toLowerCase());
+              return;
+            }
+            if (missing && !c.ok) {
+              this.toast('No file uploaded. Request it from the vendor');
+              return;
+            }
+            setOk(c, !c.ok);
+          }),
+          view: () => {
+            this.pending = live && !c.ok ? () => setOk(c, true) : null;
+            this.setState({
+              dlg: {
+                kind: 'doc',
+                title: c.name,
+                label: live && !c.ok ? 'Mark verified' : 'Done',
+                doc: {
+                  name: c.name,
+                  no: c.no,
+                  file: c.file,
+                  size: c.size,
+                  holder: /ID/.test(c.name) ? a.owner : a.biz,
+                  issuer: this.docIssuer(c.name),
+                },
+              },
+            });
+          },
+        };
+      }),
+      secs: [
+        {
+          t: 'Business',
+          rows: [
+            ['Business name', a.biz],
+            ['Type', a.type],
+            ['Sells', a.sells],
+            ['Description', a.desc],
+            ['Branches', a.branches],
+            ['Already on', a.apps],
+            ['Logo & photos', (a.logo ? 'Logo + ' : '') + a.photos + ' photos'],
+          ],
+        },
+        {
+          t: 'Location & hours',
+          rows: [
+            ['Address', a.address],
+            ['Area', a.area],
+            ['Landmark', a.landmark],
+            ['Hours', a.hours],
+            ['Prep time', a.prep],
+          ],
+        },
+        {
+          t: 'Contact',
+          rows: [
+            ['Owner / manager', a.owner + ' (' + a.role + ')'],
+            ['Phone', a.phone + ' · OTP verified'],
+            ['WhatsApp', a.wa],
+            ['Email', a.email],
+            ['New orders via', a.channels],
+            ['Second contact', a.c2],
+          ],
+        },
+        {
+          t: 'Payouts',
+          rows: [
+            ['Bank', a.bank],
+            ['Account number', a.acct],
+            ['Account name', a.acctName],
+            ['Account type', a.acctType],
+            ['Payout frequency', a.freq],
+          ],
+        },
+      ].map((x) => ({ t: x.t, rows: x.rows.map(([k, v]) => ({ k, v: v || '—' })) })),
+      log: a.log.slice().reverse(),
+      hasNote: a.status === 'Needs info' || a.status === 'Rejected',
+      noteT: a.status === 'Rejected' ? 'Rejected · ' + a.reason : 'Waiting on the vendor',
+      note:
+        a.status === 'Rejected'
+          ? 'The vendor was emailed the reason and can apply again on the website.'
+          : 'You asked: "' + a.info + '"',
+      noteBg: a.status === 'Rejected' ? '#FDF2F2' : '#FFFBEB',
+      noteBd: a.status === 'Rejected' ? '#F8CACA' : '#FDE68A',
+      noteFg: a.status === 'Rejected' ? '#B91C1C' : '#92400E',
+      canSimReply: a.status === 'Needs info',
+      simReply: () => {
+        a.docs.forEach((d) => {
+          if (d.file === null) {
+            d.file = d.name.split(' ')[0] + '_certificate.pdf';
+            d.size = '0.8 MB';
+          }
+        });
+        a.status = 'In review';
+        this.apLog(a, 'Vendor uploaded the missing file on wheez.ng');
+        this.setState({ apTab: 'To review', apSel: a.id });
+        this.toast(a.biz + ' sent the file · back in To review');
+      },
+      isApproved: a.status === 'Approved',
+      login: a.login
+        ? [
+            ['Login phone', a.phone],
+            ['Sent via', a.login.ch],
+            ['Sent', a.login.sent],
+            ['First log-in', a.login.first || 'Not yet'],
+          ].map(([k, v]) => ({ k, v }))
+        : [],
+      canSimLogin: !!(a.login && !a.login.first),
+      simLogin: () => {
+        a.login.first = 'Today, ' + this.hm(this.nowMin());
+        this.apLog(a, 'Vendor logged in to the vendor app');
+        this.toast(a.owner + ' logged in to the vendor app');
+      },
+      resend: () => {
+        ['WhatsApp', 'Email'].forEach((ch) =>
+          db.notifs.push({
+            toL: 'Store',
+            who: a.biz,
+            ch,
+            type: 'Vendor login access (resent)',
+            ok: true,
+            day: 0,
+            min: this.nowMin(),
+          }),
+        );
+        this.apLog(a, 'Login access resent to ' + a.phone);
+        this.toast('Login resent to ' + a.phone);
+        this.sync('resendApplicationLogin', { id: a.id });
+      },
+      openStore: () => {
+        this.go('stores');
+        this.openEnt('store', a.storeId);
+      },
+      canAct: live,
+      apBg: ready ? '#F2622E' : '#F5B8A0',
+      apHint: ready
+        ? 'All required checks done. Approving adds the store and sends login access.'
+        : C.filter((c) => c.req && !c.ok).length + ' required check(s) left',
+      approve: () => {
+        if (!ready) {
+          this.toast('Finish the required checks first');
+          return;
+        }
+        this.confirm(
+          'Approve ' + a.biz + '?',
+          "We'll add " +
+            a.biz +
+            ' to Stores and send login access to ' +
+            a.phone +
+            ' by WhatsApp and email. They log in to the wheez vendor app with that number and a one-time code. The store stays closed until they open it.',
+          'Approve & send login',
+          () => this.apApprove(a),
+          false,
+        );
+      },
+      info: () =>
+        this.setState({
+          dlg: { kind: 'apInfo', id: a.id, title: 'Request more info from ' + a.owner, label: 'Send request' },
+          dlgText: C.some((c) => c.file === null)
+            ? 'Please upload your ' +
+              C.filter((c) => c.file === null)
+                .map((c) => c.name)
+                .join(', ') +
+              '.'
+            : 'Please send a clearer copy of your ',
+        }),
+      reject: () =>
+        this.setState({
+          dlg: {
+            kind: 'apReject',
+            id: a.id,
+            title: 'Reject ' + a.biz + '?',
+            label: 'Reject application',
+            danger: true,
+          },
+          dlgReason: 'CAC number not found on the register',
+        }),
+    };
+  }
   csv(name, rows) {
     try {
       const blob = new Blob(
@@ -1439,6 +1893,58 @@ export default class AdminLogic extends DCLogic {
     this.toast('Downloading ' + name + '…');
   }
   scenario(k) {
+    if (k === 'app') {
+      const n = this.db.apps.filter((a) => a.id.startsWith('WZV-49')).length;
+      this.db.apps.unshift({
+        hours: 'Mon–Sun 10:00 am–10:00 pm',
+        prep: '15–30 min',
+        channels: 'Vendor app push, WhatsApp',
+        apps: 'Not yet',
+        branches: '1',
+        photos: 3,
+        logo: true,
+        c2: '—',
+        wa: 'Same as phone',
+        freq: 'Daily',
+        acctType: 'Business account',
+        role: 'Owner',
+        bankOk: false,
+        pinOk: false,
+        reviewer: '',
+        ago: 0,
+        id: 'WZV-49' + String(1020 + n),
+        status: 'New',
+        biz: ['Chop Life Kitchen', 'Bole & Fish Hub', 'Cake Haven'][n % 3],
+        type: n % 3 === 2 ? 'Bakery' : 'Restaurant / food spot',
+        sells: 'Nigerian',
+        desc: '',
+        area: 'Gbagada',
+        address: '5 Diya Street, Gbagada',
+        landmark: '',
+        owner: ['Amaka Nwosu', 'Yinka Bello', 'Rita Okoro'][n % 3],
+        phone: '0817 220 ' + (4410 + n),
+        email: 'owner@business.ng',
+        bank: 'Zenith Bank',
+        acct: '10' + (29384756 + n),
+        acctName: ['CHOP LIFE KITCHEN LTD', 'BOLE & FISH HUB', 'CAKE HAVEN LTD'][n % 3],
+        docs: [
+          {
+            name: 'CAC certificate',
+            no: 'RC ' + (2001140 + n),
+            file: 'CAC_certificate.pdf',
+            req: 1,
+            ok: false,
+            size: '0.9 MB',
+          },
+          { name: 'Owner ID · NIN', no: '8812 4410 ' + (300 + n), file: 'NIN.jpg', req: 1, ok: false, size: '1.2 MB' },
+        ],
+        log: [{ t: 'Just now', text: 'Submitted on wheez.ng/sell · phone verified by OTP' }],
+      });
+      this.toast('New vendor application received');
+      this.setState({ apTab: 'To review', apSel: this.db.apps[0].id });
+      this.go('applications');
+      return;
+    }
     const db = this.db,
       today = db.orders.filter((o) => o.day === 0 && !o.app);
     if (k === 'fail') {
@@ -4311,6 +4817,10 @@ export default class AdminLogic extends DCLogic {
       issues: ['Issues & disputes', 'Item issues stores raise during orders, and refunds stores dispute'],
       orders: ['Orders', 'Full order history'],
       stores: ['Stores', 'Restaurants, supermarkets and pharmacies receiving orders'],
+      applications: [
+        'Store applications',
+        'Vendors who applied on the wheez website. Check their details and documents, then approve to send login access to the vendor app.',
+      ],
       customers: ['Customers', 'People using wheez'],
       platforms: ['Platforms', 'Delivery apps customers bring carts from'],
       partners: ['Riders & partners', 'Courier partner connections and bookings'],
@@ -4355,6 +4865,7 @@ export default class AdminLogic extends DCLogic {
     if (P === 'settings') this.vSettings(V);
     if (P === 'banners') this.vBanners(V);
     if (P === 'issues') this.vIssues(V);
+    if (P === 'applications') this.vApps(V);
     this.publish();
     this.vOrderDrawer(V);
     this.vEnt(V);
@@ -4385,6 +4896,13 @@ export default class AdminLogic extends DCLogic {
       ['issues', 'Issues & Disputes', 'M12 3 2.5 20h19zM12 10v4.5M12 17.5v.01', isN, 'amber'],
       ['orders', 'Orders', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
       ['stores', 'Stores', 'M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6'],
+      [
+        'applications',
+        'Applications',
+        'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
+        db.apps.filter((a) => a.status === 'New' || a.status === 'In review').length,
+        'orange',
+      ],
       [
         'customers',
         'Customers',
@@ -4537,8 +5055,8 @@ export default class AdminLogic extends DCLogic {
       isConfirm: dl.kind === 'confirm',
       isRefund: dl.kind === 'refund',
       isReject: dl.kind === 'reject',
-      isText: ['request', 'note', 'addPlatform', 'invite'].includes(dl.kind),
-      multi: ['request', 'note'].includes(dl.kind),
+      isText: ['request', 'note', 'addPlatform', 'invite', 'apInfo'].includes(dl.kind),
+      multi: ['request', 'note', 'apInfo'].includes(dl.kind),
       single: ['addPlatform', 'invite'].includes(dl.kind),
       ph:
         {
@@ -4556,6 +5074,9 @@ export default class AdminLogic extends DCLogic {
       V.dlg.partBd = s.dlgMode === 'partial' ? '#F2622E' : '#E4E4E7';
       V.dlg.isPartial = s.dlgMode === 'partial';
     }
+    V.dlg.isApReject = dl.kind === 'apReject';
+    V.dlg.isDoc = dl.kind === 'doc';
+    V.dlg.doc = dl.doc || {};
     V.dlg.isBanner = dl.kind === 'banner';
     const okDim = s.bW && Math.abs(s.bW / s.bH - 2) < 0.02 && s.bW >= 1080;
     V.bPrev = s.bImg ? 'url(' + s.bImg + ')' : 'none';
@@ -4632,6 +5153,7 @@ export default class AdminLogic extends DCLogic {
       ['No rider found', 'norider'],
       ['Partner API outage', 'outage'],
       ['Restore partner', 'restore'],
+      ['New vendor application', 'app'],
     ].map(([l, k]) => ({ label: l, onClick: () => this.scenario(k) }));
     V.showBannerAgain = () => {
       if (!this.PARTNERS.some((p) => db.partners[p.id].status === 'Error')) this.scenario('outage');

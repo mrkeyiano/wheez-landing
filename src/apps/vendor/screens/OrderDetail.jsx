@@ -1,35 +1,101 @@
 import { Fragment } from 'react';
 import { t, each } from '../../../runtime/template';
+import Preparing from './Preparing';
+import Handover from './Handover';
+import Rider from './Rider';
 
-// Screen: Order detail
+// Screen: 05 Preparing / 06 Order tracking
 export default function OrderDetail({ $ }) {
   return (
     <div
-      data-screen-label="Order detail"
-      style={{ flex: '1', display: 'flex', flexDirection: 'column', minHeight: '0', animation: 'vFade .25s' }}
+      data-screen-label={$.d?.label ?? ''}
+      style={{
+        position: 'absolute',
+        top: '30px',
+        left: '0',
+        right: '0',
+        bottom: '0',
+        zIndex: '25',
+        background: '#fff',
+        display: 'flex',
+        flexDirection: 'column',
+        animation: 'vFade .2s',
+      }}
     >
       <div
         style={{
-          height: '60px',
           flex: 'none',
           display: 'flex',
           alignItems: 'center',
-          gap: '6px',
-          padding: '0 14px 0 10px',
+          gap: '10px',
+          padding: '8px 12px',
+          borderBottom: '1px solid #F2EBE5',
         }}
       >
         <button
           onClick={$.closeView}
           aria-label="Back"
           style={{
-            width: '44px',
-            height: '44px',
+            width: '56px',
+            height: '56px',
             border: 'none',
-            background: 'none',
+            borderRadius: '16px',
+            background: '#F6F1EC',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flex: 'none',
+          }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </button>
+        <div style={{ flex: '1', display: 'flex', flexDirection: 'column', minWidth: '0', gap: '2px' }}>
+          <span style={{ fontSize: '22px', fontWeight: '800', lineHeight: '1.1', whiteSpace: 'nowrap' }}>
+            {t($.d?.id)}
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                background: $.d?.chipBg ?? '',
+                color: $.d?.chipFg ?? '',
+                fontSize: '12px',
+                fontWeight: '800',
+                borderRadius: '999px',
+                padding: '3px 9px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {t($.d?.chip)}
+            </span>
+            <span style={{ fontSize: '13px', color: '#7D6B60' }}>{t($.d?.sub)}</span>
+          </span>
+        </div>
+        <button
+          onClick={$.openSupport}
+          aria-label="Chat with Wheez support"
+          style={{
+            width: '56px',
+            height: '56px',
+            border: 'none',
+            borderRadius: '16px',
+            background: '#F6F1EC',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flex: 'none',
           }}
         >
           <svg
@@ -38,663 +104,429 @@ export default function OrderDetail({ $ }) {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="m15 6-6 6 6 6"></path>
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
         </button>
-        <span style={{ flex: '1', display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '24px', fontWeight: '800', letterSpacing: '-.01em' }}>#{t($.d?.id)}</span>
-          <span style={{ fontSize: '12.5px', color: '#8A8784' }}>{t($.d?.name)}</span>
-        </span>
-        <span
+      </div>
+      <div style={{ flex: '1', overflowY: 'auto', minHeight: '0' }}>
+        <div
           style={{
-            height: '30px',
-            padding: '0 12px',
-            borderRadius: '999px',
-            background: $.d?.chipBg ?? '',
-            color: $.d?.chipFg ?? '',
-            fontSize: '13px',
-            fontWeight: '700',
+            maxWidth: '600px',
+            margin: '0 auto',
+            padding: '14px 16px 20px',
             display: 'flex',
-            alignItems: 'center',
+            flexDirection: 'column',
+            gap: '14px',
           }}
         >
-          {t($.d?.chip)}
-        </span>
-      </div>
-      <div
-        style={{
-          flex: '1',
-          overflow: 'auto',
-          padding: '4px 18px 16px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-        }}
-      >
-        {$.d?.isNew ? (
-          <>
-            <button
-              onClick={$.d?.openAlert}
-              style={{
-                height: '56px',
-                border: 'none',
-                borderRadius: '14px',
-                background: '#F0A43A',
-                color: '#fff',
-                fontSize: '17px',
-                fontWeight: '700',
-                cursor: 'pointer',
-              }}
-            >
-              Open order to accept
-            </button>
-          </>
-        ) : null}
-        {$.d?.isIssue ? (
-          <>
-            <button
-              onClick={$.d?.openIssue}
-              style={{
-                height: '56px',
-                border: 'none',
-                borderRadius: '14px',
-                background: '#F0A43A',
-                color: '#fff',
-                fontSize: '17px',
-                fontWeight: '700',
-                cursor: 'pointer',
-              }}
-            >
-              Open item issue
-            </button>
-          </>
-        ) : null}
-        {$.d?.isPrep ? (
-          <>
-            <div
-              style={{
-                background: $.d?.timerBg ?? '',
-                color: $.d?.timerFg ?? '',
-                borderRadius: '18px',
-                padding: '14px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                transition: 'background .3s',
-              }}
-            >
-              <div style={{ flex: '1', display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '13.5px', fontWeight: '600' }}>{t($.d?.timerLabel)}</span>
-                <span style={{ fontSize: '40px', lineHeight: '1.05', fontWeight: '800' }}>
-                  {t($.d?.timer)}
-                </span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '11.5px', fontWeight: '600', textAlign: 'center' }}>
-                  Need more time?
-                </span>
-                <span style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    onClick={$.d?.add5}
-                    style={{
-                      height: '44px',
-                      padding: '0 12px',
-                      borderRadius: '12px',
-                      border: 'none',
-                      background: '#1E1E1E',
-                      color: '#fff',
-                      fontSize: '14px',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    +5 min
-                  </button>
-                  <button
-                    onClick={$.d?.add10}
-                    style={{
-                      height: '44px',
-                      padding: '0 12px',
-                      borderRadius: '12px',
-                      border: 'none',
-                      background: '#1E1E1E',
-                      color: '#fff',
-                      fontSize: '14px',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    +10 min
-                  </button>
-                </span>
-              </div>
-            </div>
-          </>
-        ) : null}
-        {$.d?.hasAllergy ? (
-          <>
-            <div
-              style={{
-                background: '#FDE3D8',
-                color: '#8E2A17',
-                borderRadius: '14px',
-                padding: '12px 14px',
-                display: 'flex',
-                gap: '10px',
-                alignItems: 'center',
-                fontSize: '15px',
-                fontWeight: '700',
-              }}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path>
-              </svg>
-              {t($.d?.allergy)}
-            </div>
-          </>
-        ) : null}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          {each($.d?.rows, (r, i21) => (
-            <Fragment key={i21}>
-              <button
-                onClick={r?.toggle}
+          {$.d?.wzCancel ? (
+            <>
+              <div
                 style={{
-                  border: '1.5px solid #EEEBE7',
-                  background: r?.bg ?? '',
-                  borderRadius: '14px',
-                  padding: '12px 14px',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '12px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  opacity: r?.op ?? '',
+                  background: '#C62E22',
+                  color: '#fff',
+                  borderRadius: '18px',
+                  padding: '16px',
+                  fontSize: '16px',
+                  fontWeight: '800',
+                  lineHeight: '1.4',
                 }}
               >
+                Stop preparing. Wheez support will contact you about food already made.
+              </div>
+            </>
+          ) : null}
+          {$.d?.closedOut ? (
+            <>
+              <div
+                style={{
+                  background: '#FDE5E2',
+                  color: '#8E1F16',
+                  borderRadius: '18px',
+                  padding: '16px',
+                  fontSize: '15px',
+                  fontWeight: '700',
+                  lineHeight: '1.45',
+                }}
+              >
+                {t($.d?.closedTxt)}
+              </div>
+            </>
+          ) : null}
+          {$.d?.isPrep ? (
+            <>
+              <Preparing $={$} />
+            </>
+          ) : null}
+          {$.d?.showItems ? (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <span
+                  style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#7D6B60' }}
+                >
+                  {t($.d?.itemsHead)}
+                </span>
+                {each($.d?.items, (it, i18) => (
+                  <Fragment key={i18}>
+                    <button
+                      onClick={it?.toggle}
+                      style={{
+                        minHeight: '64px',
+                        border: `2px solid ${it?.bd ?? ''}`,
+                        borderRadius: '16px',
+                        background: it?.bg ?? '',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '10px 14px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        width: '100%',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      {it?.tick ? (
+                        <>
+                          <span
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '10px',
+                              border: `2.5px solid ${it?.boxBd ?? ''}`,
+                              background: it?.boxBg ?? '',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flex: 'none',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            {it?.packed ? (
+                              <>
+                                <svg
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="#fff"
+                                  strokeWidth="3.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M5 12l5 5 9-10"></path>
+                                </svg>
+                              </>
+                            ) : null}
+                          </span>
+                        </>
+                      ) : null}
+                      <span
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '3px',
+                          flex: '1',
+                          minWidth: '0',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '19px',
+                            fontWeight: '800',
+                            lineHeight: '1.25',
+                            textDecoration: it?.strike ?? '',
+                          }}
+                        >
+                          {t(it?.label)}
+                        </span>
+                        {it?.hasAdd ? (
+                          <>
+                            <span style={{ fontSize: '14px', color: '#7D6B60' }}>{t(it?.add)}</span>
+                          </>
+                        ) : null}
+                        {it?.hasNote ? (
+                          <>
+                            <span
+                              style={{
+                                alignSelf: 'flex-start',
+                                background: '#FFE58A',
+                                borderRadius: '8px',
+                                padding: '3px 8px',
+                                fontSize: '15px',
+                                fontWeight: '800',
+                              }}
+                            >
+                              Note: {t(it?.note)}
+                            </span>
+                          </>
+                        ) : null}
+                      </span>
+                      {it?.hasPrice ? (
+                        <>
+                          <span style={{ fontSize: '15px', fontWeight: '700', color: '#7D6B60' }}>
+                            {t(it?.price)}
+                          </span>
+                        </>
+                      ) : null}
+                    </button>
+                  </Fragment>
+                ))}
+                {$.d?.hasChanges ? (
+                  <>
+                    <div
+                      style={{
+                        background: '#FFF0D1',
+                        borderRadius: '14px',
+                        padding: '10px 14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                      }}
+                    >
+                      <span style={{ fontSize: '13px', fontWeight: '800', color: '#7A4800' }}>
+                        CHANGED AFTER CUSTOMER REPLY
+                      </span>
+                      {each($.d?.changes, (c, i19) => (
+                        <Fragment key={i19}>
+                          <span style={{ fontSize: '14px', fontWeight: '600', color: '#7A4800' }}>
+                            {t(c)}
+                          </span>
+                        </Fragment>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                <div
                   style={{
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '8px',
-                    border: `2px solid ${r?.boxBd ?? ''}`,
-                    background: r?.boxBg ?? '',
-                    boxSizing: 'border-box',
-                    flex: 'none',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    background: '#FFF4CC',
+                    borderRadius: '14px',
+                    padding: '12px 14px',
+                  }}
+                >
+                  <span style={{ fontSize: '15px', fontWeight: '700' }}>You'll receive</span>
+                  <span style={{ fontSize: '20px', fontWeight: '800' }}>{t($.d?.recv)}</span>
+                </div>
+              </div>
+            </>
+          ) : null}
+          {$.d?.isPrep ? (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <span
+                  style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.06em', color: '#7D6B60' }}
+                >
+                  PACKING CHECK
+                </span>
+                {each($.d?.checks, (c, i20) => (
+                  <Fragment key={i20}>
+                    <button
+                      onClick={c?.toggle}
+                      style={{
+                        minHeight: '56px',
+                        border: '2px solid #EDE3DB',
+                        borderRadius: '14px',
+                        background: '#fff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '0 14px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          border: `2.5px solid ${c?.bd ?? ''}`,
+                          background: c?.bg ?? '',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flex: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        {c?.on ? (
+                          <>
+                            <svg
+                              width="18"
+                              height="18"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#fff"
+                              strokeWidth="3.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M5 12l5 5 9-10"></path>
+                            </svg>
+                          </>
+                        ) : null}
+                      </span>
+                      <span style={{ fontSize: '16px', fontWeight: '700' }}>{t(c?.label)}</span>
+                    </button>
+                  </Fragment>
+                ))}
+                <button
+                  onClick={$.d?.togglePhoto}
+                  style={{
+                    minHeight: '56px',
+                    border: `2px dashed ${$.d?.photoBd ?? ''}`,
+                    borderRadius: '14px',
+                    background: $.d?.photoBg ?? '',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#fff',
+                    gap: '10px',
+                    padding: '0 14px',
+                    cursor: 'pointer',
+                    fontSize: '15px',
+                    fontWeight: '700',
                   }}
                 >
                   <svg
-                    width="16"
-                    height="16"
+                    width="22"
+                    height="22"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="3"
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
-                    <path d="m5 12.5 4.5 4.5L19 7.5"></path>
+                    <path d="M4 8h3l2-3h6l2 3h3v11H4zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"></path>
                   </svg>
-                </span>
-                <span style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <span style={{ fontSize: '18px', fontWeight: '700', textDecoration: r?.strike ?? '' }}>
-                    {t(r?.q)}
-                    {'× '}
-                    {t(r?.n)}
-                  </span>
-                  {r?.hasAdd ? (
-                    <>
-                      <span style={{ fontSize: '14px', color: '#5C5955' }}>{t(r?.add)}</span>
-                    </>
-                  ) : null}
-                  {r?.hasNote ? (
-                    <>
-                      <span
-                        style={{
-                          alignSelf: 'flex-start',
-                          background: '#FFE7B3',
-                          color: '#5C3A00',
-                          borderRadius: '8px',
-                          padding: '2px 9px',
-                          fontSize: '13.5px',
-                          fontWeight: '700',
-                        }}
-                      >
-                        {t(r?.note)}
-                      </span>
-                    </>
-                  ) : null}
-                </span>
-              </button>
-            </Fragment>
-          ))}
-        </div>
-        {$.d?.isPrep ? (
-          <>
-            <div
-              style={{
-                background: '#F7F6F3',
-                borderRadius: '18px',
-                padding: '14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-              }}
-            >
-              <span style={{ fontSize: '15px', fontWeight: '800' }}>Packing checklist</span>
-              {each($.d?.checks, (c, i22) => (
-                <Fragment key={i22}>
-                  <button
-                    onClick={c?.toggle}
-                    style={{
-                      border: 'none',
-                      background: '#fff',
-                      borderRadius: '12px',
-                      padding: '12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      fontSize: '15.5px',
-                      fontWeight: '600',
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: '26px',
-                        height: '26px',
-                        borderRadius: '7px',
-                        border: `2px solid ${c?.boxBd ?? ''}`,
-                        background: c?.boxBg ?? '',
-                        boxSizing: 'border-box',
-                        flex: 'none',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#fff',
-                      }}
-                    >
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m5 12.5 4.5 4.5L19 7.5"></path>
-                      </svg>
-                    </span>
-                    {t(c?.label)}
-                  </button>
-                </Fragment>
-              ))}
-              {$.d?.noPhoto ? (
-                <>
-                  <button
-                    onClick={$.d?.addPhoto}
-                    style={{
-                      height: '52px',
-                      borderRadius: '12px',
-                      border: '1.5px dashed #D6D2CD',
-                      background: '#fff',
-                      cursor: 'pointer',
-                      fontSize: '14.5px',
-                      fontWeight: '600',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M4 8h3l2-3h6l2 3h3v11H4z"></path>
-                      <circle cx="12" cy="13" r="3.5"></circle>
-                    </svg>
-                    Photo of packed order (recommended)
-                  </button>
-                </>
-              ) : null}
-              {$.d?.photo ? (
-                <>
-                  <div
-                    style={{
-                      height: '52px',
-                      borderRadius: '12px',
-                      background: '#E6F3EB',
-                      color: '#1F7A45',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      fontSize: '14.5px',
-                      fontWeight: '700',
-                    }}
-                  >
-                    Photo saved for disputes
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </>
-        ) : null}
-        {$.d?.isReady ? (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {t($.d?.photoLabel)}
+                </button>
+              </div>
+            </>
+          ) : null}
+          {$.d?.waitRider ? (
+            <>
               <div
                 style={{
-                  height: '120px',
+                  background: '#E2F5E8',
+                  color: '#0F5A2A',
                   borderRadius: '18px',
-                  background: '#EFEDEA',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  backgroundImage:
-                    'linear-gradient(#fff 3px,transparent 3px),linear-gradient(90deg,#fff 3px,transparent 3px)',
-                  backgroundSize: '52px 40px',
+                  padding: '16px',
+                  fontSize: '16px',
+                  fontWeight: '800',
+                  lineHeight: '1.4',
                 }}
               >
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: '8%',
-                    right: '16%',
-                    top: '60px',
-                    borderTop: '4px dashed #2F6DB5',
-                  }}
-                ></div>
-                <div
-                  style={{
-                    position: 'absolute',
-                    right: '8%',
-                    top: '44px',
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '50%',
-                    background: '#fff',
-                    border: '2px solid #F2622E',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '11px',
-                    fontWeight: '800',
-                    color: '#F2622E',
-                  }}
-                >
-                  You
-                </div>
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: $.d?.dotLeft ?? '',
-                    top: '48px',
-                    width: '26px',
-                    height: '26px',
-                    borderRadius: '50%',
-                    background: '#2F6DB5',
-                    border: '4px solid #fff',
-                    boxShadow: '0 3px 10px rgba(0,0,0,.25)',
-                    transition: 'left 1s linear',
-                  }}
-                ></div>
+                Order ready. Keep it sealed for the rider.
               </div>
+            </>
+          ) : null}
+          {$.d?.canHand ? (
+            <>
+              <Handover $={$} />
+            </>
+          ) : null}
+          {$.d?.hasRider ? (
+            <>
+              <Rider $={$} />
+            </>
+          ) : null}
+          {$.d?.isPrep ? (
+            <>
+              <button
+                onClick={$.d?.markReady}
+                style={{
+                  height: '68px',
+                  border: 'none',
+                  borderRadius: '18px',
+                  background: $.d?.readyBg ?? '',
+                  color: '#fff',
+                  fontSize: '20px',
+                  fontWeight: '800',
+                  letterSpacing: '.04em',
+                  cursor: 'pointer',
+                }}
+              >
+                ORDER READY
+              </button>
+              <span style={{ fontSize: '13px', color: '#7D6B60', textAlign: 'center', marginTop: '-6px' }}>
+                {t($.d?.readyHint)}
+              </span>
+            </>
+          ) : null}
+          {$.d?.hasTimeline ? (
+            <>
               <div
                 style={{
-                  background: '#F7F6F3',
-                  borderRadius: '18px',
-                  padding: '14px',
+                  background: '#F6F1EC',
+                  borderRadius: '22px',
+                  padding: '14px 16px',
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
+                  flexDirection: 'column',
                 }}
               >
                 <span
                   style={{
-                    width: '50px',
-                    height: '50px',
-                    borderRadius: '50%',
-                    background: '#FFC83D',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '16px',
+                    fontSize: '13px',
                     fontWeight: '800',
-                    flex: 'none',
+                    letterSpacing: '.06em',
+                    color: '#7D6B60',
+                    paddingBottom: '6px',
                   }}
                 >
-                  {t($.d?.rInit)}
+                  ORDER STATUS
                 </span>
-                <span style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <span style={{ fontSize: '17px', fontWeight: '700' }}>{t($.d?.rName)}</span>
-                  <span style={{ fontSize: '13.5px', color: '#5C5955' }}>
-                    {t($.d?.rVehicle)}
-                    {' · '}
-                    {t($.d?.rPlate)}
-                  </span>
-                </span>
-                {$.d?.coming ? (
-                  <>
-                    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                      <span style={{ fontSize: '12px', color: '#8A8784' }}>Arriving in</span>
-                      <span style={{ fontSize: '20px', fontWeight: '800', color: '#24589A' }}>
-                        {t($.d?.eta)}
+                {each($.d?.timeline, (s, i22) => (
+                  <Fragment key={i22}>
+                    <div style={{ display: 'flex', gap: '12px', alignItems: 'stretch' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          width: '22px',
+                          flex: 'none',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '18px',
+                            height: '18px',
+                            borderRadius: '50%',
+                            background: s?.bg ?? '',
+                            border: `3px solid ${s?.bd ?? ''}`,
+                            boxSizing: 'border-box',
+                            marginTop: '4px',
+                            flex: 'none',
+                          }}
+                        ></span>
+                        <span
+                          style={{ width: '2px', flex: '1', background: s?.line ?? '', minHeight: '14px' }}
+                        ></span>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '15px',
+                          fontWeight: s?.fw ?? '',
+                          color: s?.fg ?? '',
+                          paddingBottom: '12px',
+                        }}
+                      >
+                        {t(s?.label)}
                       </span>
-                    </span>
-                  </>
-                ) : null}
+                    </div>
+                  </Fragment>
+                ))}
               </div>
-              {$.d?.arrived ? (
-                <>
-                  <div
-                    style={{
-                      background: '#E6F3EB',
-                      color: '#1F5E38',
-                      borderRadius: '14px',
-                      padding: '12px 14px',
-                      fontSize: '16px',
-                      fontWeight: '700',
-                      animation: 'vFade .3s',
-                    }}
-                  >
-                    Rider has arrived
-                  </div>
-                  <button
-                    onClick={$.d?.verify}
-                    style={{
-                      height: '60px',
-                      border: 'none',
-                      borderRadius: '14px',
-                      background: '#1E1E1E',
-                      color: '#fff',
-                      fontSize: '18px',
-                      fontWeight: '800',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Verify order #{t($.d?.id)}
-                  </button>
-                  <span style={{ fontSize: '13px', color: '#5C5955', textAlign: 'center' }}>
-                    Ask the rider to show this order number in their app.
-                  </span>
-                </>
-              ) : null}
-              {$.d?.verified ? (
-                <>
-                  <button
-                    onClick={$.d?.handover}
-                    style={{
-                      height: '62px',
-                      border: 'none',
-                      borderRadius: '14px',
-                      background: '#2F9E5B',
-                      color: '#fff',
-                      fontSize: '19px',
-                      fontWeight: '800',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Hand over
-                  </button>
-                </>
-              ) : null}
-              <span style={{ fontSize: '13px', fontWeight: '600', color: '#8E2A17', textAlign: 'center' }}>
-                Only hand over to the rider shown here.
-              </span>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={$.d?.late}
-                  style={{
-                    flex: '1',
-                    height: '48px',
-                    border: '1.5px solid #E6E3DF',
-                    borderRadius: '12px',
-                    background: '#fff',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Rider is late (10+ min)
-                </button>
-                <button
-                  onClick={$.d?.wrong}
-                  style={{
-                    flex: '1',
-                    height: '48px',
-                    border: '1.5px solid #F4C7BC',
-                    borderRadius: '12px',
-                    background: '#fff',
-                    color: '#D9452B',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Wrong rider
-                </button>
-              </div>
-            </div>
-          </>
-        ) : null}
-        {$.d?.isOut ? (
-          <>
-            <div
-              style={{
-                background: '#E3EEFA',
-                color: '#1F4A7A',
-                borderRadius: '16px',
-                padding: '14px 16px',
-                fontSize: '15px',
-                fontWeight: '600',
-              }}
-            >
-              {'With '}
-              {t($.d?.rName)}
-              {' · on the way to '}
-              {t($.d?.name)}
-            </div>
-          </>
-        ) : null}
-        {$.d?.isClosed ? (
-          <>
-            <div
-              style={{
-                background: '#F7F6F3',
-                borderRadius: '16px',
-                padding: '14px 16px',
-                fontSize: '15px',
-                fontWeight: '600',
-              }}
-            >
-              {t($.d?.chip)}
-              {' · '}
-              {t($.d?.why)}
-            </div>
-          </>
-        ) : null}
-        <button
-          onClick={$.d?.breakdown}
-          style={{
-            border: 'none',
-            background: '#F7F6F3',
-            borderRadius: '16px',
-            padding: '14px 16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          <span style={{ fontSize: '15px', fontWeight: '600' }}>You'll receive</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '19px', fontWeight: '800' }}>{t($.d?.recv)}</span>
-            <span style={{ fontSize: '13px', fontWeight: '600', color: '#8A8784' }}>Breakdown</span>
-          </span>
-        </button>
+            </>
+          ) : null}
+        </div>
       </div>
-      {$.d?.isPrep ? (
-        <>
-          <div
-            style={{
-              padding: '10px 18px 26px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              borderTop: '1px solid #EEEBE7',
-            }}
-          >
-            {$.d?.hasReadyHint ? (
-              <>
-                <span style={{ fontSize: '12.5px', color: '#8A8784', textAlign: 'center' }}>
-                  {t($.d?.readyHint)}
-                </span>
-              </>
-            ) : null}
-            <button
-              onClick={$.d?.ready}
-              style={{
-                height: '64px',
-                border: 'none',
-                borderRadius: '16px',
-                background: $.d?.readyBg ?? '',
-                color: '#fff',
-                fontSize: '21px',
-                fontWeight: '800',
-                cursor: 'pointer',
-              }}
-            >
-              Order is READY
-            </button>
-          </div>
-        </>
-      ) : null}
     </div>
   );
 }

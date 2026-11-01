@@ -72,7 +72,10 @@
     "Item unavailable": "Hi {name}, {store} is out of {item}. Pick a replacement or remove it within {minutes} minutes, or we'll use your checkout choice.",
     "Order auto-declined": "Sorry, {store} didn't accept your order in time. Your refund is being sent back via Nova Pay.",
     "Store auto-paused": "{store} has been paused after {count} missed orders. Reopen from the store app when you're ready.",
-    "Document expiring": "Hi {store}, your {document} expires on {date}. Upload the renewed copy to keep receiving orders."
+    "Document expiring": "Hi {store}, your {document} expires on {date}. Upload the renewed copy to keep receiving orders.",
+    "Vendor login access": "Welcome to wheez, {store}! Your store is approved. Download the wheez vendor app and log in with {phone}. We'll text you a one-time code.",
+    "Application needs info": "Hi {name}, we need a bit more to approve {store}: {message} Reply here or update your application on wheez.ng.",
+    "Application not approved": "Hi {name}, we couldn't approve {store} this time: {reason}. You can apply again on wheez.ng/sell."
   },
   "banners": [
     {

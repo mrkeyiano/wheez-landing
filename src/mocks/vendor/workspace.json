@@ -2,707 +2,235 @@
   "store": {
     "id": "st_mama_tees",
     "name": "Mama Tee's Kitchen",
-    "initials": "MT",
-    "address": "12 Admiralty Way, Lekki Phase 1",
-    "branch": "Lekki Phase 1",
-    "branches": [
-      "Lekki Phase 1",
-      "Ikeja GRA"
-    ],
-    "pricingRule": 17,
-    "commissionRate": 0.1735,
+    "area": "Yaba",
+    "address": "14 Herbert Macaulay Way, Yaba, Lagos",
     "status": "open",
+    "reopen": "",
+    "paused": false,
     "defaultPrep": 20,
-    "autoAccept": false,
-    "notifications": {
-      "sound": true,
-      "whatsapp": true,
-      "email": false
-    },
-    "tone": "Loud bell",
-    "fallbackPhone": "0802 555 0101",
     "pickup": "Side gate, ask for Musa",
-    "hoursOpen": {
-      "Mon": true,
-      "Tue": true,
-      "Wed": true,
-      "Thu": true,
-      "Fri": true,
-      "Sat": true,
-      "Sun": false
-    },
-    "rating": "4.6",
-    "ratingCount": 212,
-    "ownerPhone": "0802 555 0101"
-  },
-  "pharmacy": {
-    "name": "CarePoint Pharmacy",
-    "branch": "Ikeja"
+    "tone": "Loud bell",
+    "whatsapp": true,
+    "documents": [
+      { "name": "CAC certificate", "sub": "RC 1849302", "status": "Verified", "tone": "green" },
+      { "name": "Owner ID", "sub": "NIN · Tolu A.", "status": "Verified", "tone": "green" },
+      {
+        "name": "Food handler permit",
+        "sub": "Expires 12 Nov 2026",
+        "status": "Expires soon",
+        "tone": "amber"
+      }
+    ]
   },
   "staff": [
-    {
-      "id": "sf_tolu",
-      "name": "Tolu",
-      "role": "Staff",
-      "scope": "orders",
-      "phone": "0803 412 7765"
-    },
-    {
-      "id": "sf_ada",
-      "name": "Ada",
-      "role": "Staff",
-      "scope": "orders",
-      "phone": "0816 220 1934"
-    },
-    {
-      "id": "sf_mrs_tee",
-      "name": "Mrs Tee",
-      "role": "Owner",
-      "scope": "everything",
-      "phone": "0802 555 0101"
-    }
-  ],
-  "menu": [
-    [
-      "Rice dishes",
-      [
-        [
-          "Jollof rice",
-          4500
-        ],
-        [
-          "Fried rice",
-          4500
-        ],
-        [
-          "Ofada rice",
-          5000
-        ]
-      ]
-    ],
-    [
-      "Proteins",
-      [
-        [
-          "Chicken",
-          2000
-        ],
-        [
-          "Beef",
-          1500
-        ],
-        [
-          "Goat meat",
-          2500
-        ],
-        [
-          "Turkey",
-          3000
-        ],
-        [
-          "Fish",
-          3500
-        ]
-      ]
-    ],
-    [
-      "Swallow",
-      [
-        [
-          "Pounded yam",
-          1200
-        ],
-        [
-          "Amala",
-          1000
-        ],
-        [
-          "Eba",
-          800
-        ]
-      ]
-    ],
-    [
-      "Sides",
-      [
-        [
-          "Moi moi",
-          1200
-        ],
-        [
-          "Plantain",
-          1200
-        ],
-        [
-          "Coleslaw",
-          600
-        ]
-      ]
-    ],
-    [
-      "Drinks",
-      [
-        [
-          "Zobo",
-          750
-        ],
-        [
-          "Chapman",
-          1500
-        ],
-        [
-          "Water",
-          300
-        ]
-      ]
-    ]
+    { "id": "sf_tolu", "name": "Tolu", "role": "Owner", "phone": "0803 412 7765" },
+    { "id": "sf_ada", "name": "Ada", "role": "Staff", "phone": "0816 220 1934" },
+    { "id": "sf_musa", "name": "Musa", "role": "Staff", "phone": "0802 555 0101" }
   ],
   "orders": [
     {
       "id": "WZ-4817",
       "name": "Chioma",
       "items": [
-        {
-          "n": "Fried rice",
-          "q": 2,
-          "p": 4500,
-          "add": "Extra plantain",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Turkey",
-          "q": 1,
-          "p": 3000,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Chapman",
-          "q": 2,
-          "p": 1500,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
+        { "id": "WZ-4817-1", "n": "Fried rice", "q": 2, "p": 3000, "add": "Extra plantain", "note": "" },
+        { "id": "WZ-4817-2", "n": "Turkey", "q": 1, "p": 2500, "add": "", "note": "" },
+        { "id": "WZ-4817-3", "n": "Chapman", "q": 2, "p": 1200, "add": "", "note": "" }
       ],
+      "stage": "prep",
       "t": 420,
-      "status": "prep",
-      "acceptLeft": 165,
-      "prep": 20,
+      "prep": 15,
       "prepLeft": 540,
-      "packed": {},
-      "checks": {},
-      "photo": false,
-      "rider": null,
-      "issue": null,
-      "allergy": "Nut allergy · no groundnut oil"
+      "packed": { "0": true },
+      "rider": {
+        "phase": "assigned",
+        "eta": 300,
+        "find": 0,
+        "dt": 0,
+        "late": false,
+        "name": "Emeka Obi",
+        "plate": "LAG 482 KJA",
+        "partner": "Swift Riders"
+      }
     },
     {
       "id": "WZ-4815",
       "name": "Femi",
       "items": [
-        {
-          "n": "Ofada rice",
-          "q": 1,
-          "p": 5000,
-          "add": "Ayamase sauce",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Goat meat",
-          "q": 2,
-          "p": 2500,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
+        { "id": "WZ-4815-1", "n": "Ofada rice", "q": 1, "p": 3500, "add": "Ayamase sauce", "note": "" },
+        { "id": "WZ-4815-2", "n": "Goat meat", "q": 2, "p": 1500, "add": "", "note": "" }
       ],
+      "stage": "ready",
       "t": 1260,
-      "status": "ready",
-      "acceptLeft": 165,
-      "prep": 20,
-      "prepLeft": 1200,
-      "packed": {},
-      "checks": {},
-      "photo": false,
       "rider": {
-        "phase": "coming",
-        "eta": 140,
-        "name": "Emeka O.",
+        "phase": "finding",
+        "eta": 360,
+        "find": 200,
+        "dt": 0,
+        "late": false,
+        "name": "Emeka Obi",
         "plate": "LAG 482 KJA",
-        "vehicle": "Bike"
-      },
-      "issue": null
+        "partner": "Swift Riders"
+      }
     },
     {
       "id": "WZ-4812",
       "name": "Bisi",
       "items": [
-        {
-          "n": "Amala",
-          "q": 2,
-          "p": 1000,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Beef",
-          "q": 2,
-          "p": 1500,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Zobo",
-          "q": 1,
-          "p": 750,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
+        { "id": "WZ-4812-1", "n": "Amala", "q": 2, "p": 800, "add": "", "note": "" },
+        { "id": "WZ-4812-2", "n": "Beef", "q": 2, "p": 1000, "add": "", "note": "" },
+        { "id": "WZ-4812-3", "n": "Zobo", "q": 1, "p": 600, "add": "", "note": "" }
       ],
+      "stage": "done",
       "t": 2100,
-      "status": "out",
-      "acceptLeft": 165,
-      "prep": 20,
-      "prepLeft": 1200,
-      "packed": {},
-      "checks": {},
-      "photo": false,
       "rider": {
-        "phase": "verified",
-        "eta": 0,
-        "name": "Sola A.",
+        "phase": "picked",
+        "eta": 360,
+        "find": 0,
+        "dt": 0,
+        "late": false,
+        "name": "Sola Ade",
         "plate": "LAG 913 EKY",
-        "vehicle": "Bike"
-      },
-      "issue": null,
-      "outLeft": 60
+        "partner": "Swift Riders"
+      }
     },
     {
       "id": "WZ-4809",
       "name": "Kemi",
       "items": [
-        {
-          "n": "Jollof rice",
-          "q": 2,
-          "p": 4500,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Chicken",
-          "q": 2,
-          "p": 2000,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
+        { "id": "WZ-4809-1", "n": "Jollof rice", "q": 2, "p": 3000, "add": "", "note": "" },
+        { "id": "WZ-4809-2", "n": "Chicken", "q": 2, "p": 1500, "add": "", "note": "" }
       ],
+      "stage": "done",
       "t": 5400,
-      "status": "done",
-      "acceptLeft": 165,
-      "prep": 20,
-      "prepLeft": 1200,
-      "packed": {},
-      "checks": {},
-      "photo": false,
-      "rider": null,
-      "issue": null,
-      "rating": 5
-    },
-    {
-      "id": "WZ-4806",
-      "name": "Ifeanyi",
-      "items": [
-        {
-          "n": "Pounded yam",
-          "q": 1,
-          "p": 1200,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Fish",
-          "q": 1,
-          "p": 3500,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
-      ],
-      "t": 7200,
-      "status": "done",
-      "acceptLeft": 165,
-      "prep": 20,
-      "prepLeft": 1200,
-      "packed": {},
-      "checks": {},
-      "photo": false,
-      "rider": null,
-      "issue": null
+      "rider": {
+        "phase": "delivered",
+        "eta": 360,
+        "find": 0,
+        "dt": 0,
+        "late": false,
+        "name": "Tunde Bello",
+        "plate": "LAG 220 KTU",
+        "partner": "Swift Riders"
+      }
     },
     {
       "id": "WZ-4803",
       "name": "Ngozi",
-      "items": [
-        {
-          "n": "Fried rice",
-          "q": 1,
-          "p": 4500,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
-      ],
+      "items": [{ "id": "WZ-4803-1", "n": "Fried rice", "q": 1, "p": 3000, "add": "", "note": "" }],
+      "stage": "declined",
       "t": 9000,
-      "status": "declined",
-      "acceptLeft": 165,
-      "prep": 20,
-      "prepLeft": 1200,
-      "packed": {},
-      "checks": {},
-      "photo": false,
-      "rider": null,
-      "issue": null,
       "why": "Too busy"
     }
   ],
   "nextOrderNo": 4821,
-  "history": [
-    {
-      "id": "WZ-4790",
-      "name": "Seyi",
-      "date": "17 Oct",
-      "items": "Jollof rice ×2, Chicken ×2",
-      "gross": 13000,
-      "status": "Refunded",
-      "refund": 2000,
-      "why": "Missing item reported with photo.",
-      "rating": 2,
-      "age": 1
-    },
-    {
-      "id": "WZ-4771",
-      "name": "Tobi",
-      "date": "16 Oct",
-      "items": "Fried rice ×1, Turkey ×1",
-      "gross": 7500,
-      "status": "Completed",
-      "rating": 5,
-      "age": 2
-    },
-    {
-      "id": "WZ-4755",
-      "name": "Lara",
-      "date": "14 Oct",
-      "items": "Ofada rice ×1",
-      "gross": 5000,
-      "status": "Declined",
-      "why": "Too busy",
-      "age": 4
-    },
-    {
-      "id": "WZ-4731",
-      "name": "Uche",
-      "date": "3 Oct",
-      "items": "Pounded yam ×2, Goat meat ×2",
-      "gross": 7400,
-      "status": "Completed",
-      "rating": 4,
-      "age": 15
-    }
-  ],
-  "today": {
-    "ordersBase": 18,
-    "earnedBase": 142300,
-    "avgPrep": "17 min"
-  },
-  "earnings": {
+  "money": {
     "balance": 184500,
+    "schedule": "Weekly",
+    "nextPayout": { "Daily": "Tomorrow, Tue 27 Oct", "Weekly": "Friday 30 Oct" },
     "bank": "GTBank •••• 2291",
-    "schedule": "Daily",
-    "breakdown": {
-      "Today": [
-        154200,
-        26750,
-        0,
-        0
-      ],
-      "Week": [
-        1046800,
-        181600,
-        2000,
-        1500
-      ],
-      "Month": [
-        4218500,
-        731900,
-        9500,
-        4000
-      ]
+    "payoutFailed": false,
+    "deduction": {
+      "orderId": "WZ-4790",
+      "amount": 2000,
+      "reason": "missing item reported with photo",
+      "disputed": false
     },
     "payouts": [
-      {
-        "id": "NP-PO-3391",
-        "date": "Today, 8:02 AM",
-        "amt": 96400,
-        "status": "Sent"
-      },
-      {
-        "id": "NP-PO-3378",
-        "date": "17 Oct",
-        "amt": 88250,
-        "status": "Sent"
-      },
-      {
-        "id": "NP-PO-3362",
-        "date": "16 Oct",
-        "amt": 102900,
-        "status": "Sent"
-      }
+      { "ref": "NP-PO-3391", "date": "Fri 23 Oct", "amt": 212400, "status": "Sent" },
+      { "ref": "NP-PO-3378", "date": "Fri 16 Oct", "amt": 198250, "status": "Sent" },
+      { "ref": "NP-PO-3362", "date": "Fri 9 Oct", "amt": 205900, "status": "Sent" }
     ]
   },
-  "performance": {
-    "revenue7": [
-      96,
-      118,
-      104,
-      131,
-      152,
-      188,
-      142
-    ],
-    "revenue30": [
-      90,
-      149,
-      105,
-      146,
-      120,
-      188,
-      132,
-      127,
-      142,
-      114,
-      148,
-      99,
-      200,
-      97,
-      148,
-      112,
-      143,
-      125,
-      134,
-      186,
-      122,
-      145,
-      108,
-      149,
-      92,
-      150,
-      153,
-      146,
-      117,
-      139
-    ],
-    "kpis": [
-      [
-        "Avg accept time",
-        "1:12",
-        "Target under 2 min",
-        true
-      ],
-      [
-        "Prep time accuracy",
-        "91%",
-        "Target 90%",
-        true
-      ],
-      [
-        "Missing-item rate",
-        "3.1%",
-        "Target under 5%",
-        true
-      ],
-      [
-        "Customer rating",
-        "4.6",
-        "Target 4.5",
-        true
-      ],
-      [
-        "Orders this week",
-        "214",
-        "+12% vs last week",
-        true
-      ]
+  "stats": {
+    "today": { "accepted": 13, "earned": 98600 },
+    "week": { "orders": 64, "earned": 186500 },
+    "topItems": [
+      ["Jollof rice", 38],
+      ["Chicken", 31],
+      ["Fried rice", 22],
+      ["Plantain", 19],
+      ["Moi moi", 12]
     ]
   },
-  "promotions": [
-    {
-      "key": "friday",
-      "title": "Friday Feast",
-      "desc": "Extra 5% off every Friday in November",
-      "fund": "You pay 2.5%, wheez pays 2.5%",
-      "impact": "+20–30% Friday orders",
-      "joined": false
-    },
-    {
-      "key": "lunch",
-      "title": "Lunch Rush",
-      "desc": "Extra 3% off, 12–2 PM on weekdays",
-      "fund": "wheez pays the full 3%",
-      "impact": "+12% lunch orders",
-      "joined": true
-    },
-    {
-      "key": "dec",
-      "title": "Detty December",
-      "desc": "Extra 7% off, 1–31 December",
-      "fund": "You pay 5%, wheez pays 2%",
-      "impact": "+35% December orders",
-      "joined": false
-    }
-  ],
-  "reviews": [
-    {
-      "id": "rv_1",
-      "name": "Kemi",
-      "stars": 5,
-      "text": "Jollof was hot and well packed. Seal intact.",
-      "date": "Today",
-      "reply": null
-    },
-    {
-      "id": "rv_2",
-      "name": "Ifeanyi",
-      "stars": 4,
-      "text": "Tasty, but the plantain was a bit soggy.",
-      "date": "Yesterday",
-      "reply": null
-    },
-    {
-      "id": "rv_3",
-      "name": "Ngozi",
-      "stars": 2,
-      "text": "Order came late. The store took long to prepare.",
-      "date": "Mon",
-      "reply": null
-    }
-  ],
   "inbox": [
-    {
-      "t": "Payout sent",
-      "b": "₦96,400 sent via Nova Pay · NP-PO-3391",
-      "time": "8:02 AM"
-    },
+    { "t": "Payout sent", "b": "₦212,400 sent via Nova Pay · NP-PO-3391", "time": "Fri", "k": "green" },
     {
       "t": "Policy update",
-      "b": "From 1 Nov, every order must be sealed with a wheez seal sticker.",
-      "time": "Yesterday"
+      "b": "From 1 Nov, every order must be sealed with a Wheez sticker.",
+      "time": "Yesterday",
+      "k": "grey"
     },
     {
       "t": "Licence reminder",
-      "b": "Your food handler permit expires in 30 days. Upload the renewal.",
-      "time": "Mon"
+      "b": "Your food handler permit expires on 12 Nov 2026.",
+      "time": "Mon",
+      "k": "amber"
     }
   ],
   "unread": 1,
-  "support": [
-    {
-      "me": false,
-      "text": "Hi Mama Tee’s Kitchen How can we help today?"
-    }
-  ],
+  "support": [{ "me": false, "text": "Hi Mama Tee's Kitchen. How can we help today?" }],
   "demo": {
-    "riders": {
-      "default": {
-        "name": "Emeka O.",
-        "plate": "LAG 482 KJA",
-        "vehicle": "Bike"
+    "loginPhone": "803 412 7765",
+    "heroOrderId": "WZ-4821",
+    "rider": { "name": "Emeka Obi", "plate": "LAG 482 KJA", "partner": "Swift Riders" },
+    "carts": [
+      {
+        "name": "Seyi",
+        "items": [
+          ["Jollof rice", 2, 3000, "", "No pepper"],
+          ["Chicken", 2, 1500],
+          ["Plantain", 1, 1000]
+        ]
       },
-      "replacement": {
-        "name": "Sola A.",
-        "plate": "LAG 913 EKY",
-        "vehicle": "Bike"
+      {
+        "name": "Tobi",
+        "items": [
+          ["Fried rice", 1, 3000, "Extra coleslaw"],
+          ["Turkey", 1, 2500],
+          ["Zobo", 2, 600]
+        ]
+      },
+      {
+        "name": "Lara",
+        "items": [
+          ["Pounded yam", 2, 800],
+          ["Egusi soup", 2, 1800, "With assorted meat"],
+          ["Water", 1, 300]
+        ]
+      },
+      {
+        "name": "Uche",
+        "items": [
+          ["Ofada rice", 1, 3500, "Ayamase sauce"],
+          ["Goat meat", 2, 1500],
+          ["Moi moi", 1, 1000]
+        ]
       }
-    },
-    "foodOrder": {
-      "customers": [
-        "Tunde",
-        "Kola",
-        "Halima",
-        "Chidi"
-      ],
+    ],
+    "rxOrder": {
+      "name": "Funke",
+      "rxName": "Funke A.",
       "items": [
-        {
-          "n": "Jollof rice",
-          "q": 1,
-          "p": 4500,
-          "add": "Party size",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Chicken",
-          "q": 2,
-          "p": 2000,
-          "add": "Fried",
-          "note": "No pepper",
-          "rx": false
-        },
-        {
-          "n": "Moi moi",
-          "q": 2,
-          "p": 1200,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Plantain",
-          "q": 1,
-          "p": 1200,
-          "add": "",
-          "note": "",
-          "rx": false
-        }
+        { "n": "Amoxicillin 500mg", "q": 1, "p": 3200, "add": "21 capsules", "note": "", "rx": true },
+        { "n": "Paracetamol 500mg", "q": 2, "p": 600, "add": "", "note": "" },
+        { "n": "Vitamin C 1000mg", "q": 1, "p": 2500, "add": "", "note": "" }
       ]
     },
-    "rxOrder": {
-      "customer": "Adaeze",
-      "items": [
-        {
-          "n": "Amoxicillin 500mg",
-          "q": 1,
-          "p": 3200,
-          "add": "21 capsules",
-          "note": "",
-          "rx": true
-        },
-        {
-          "n": "Paracetamol 500mg",
-          "q": 2,
-          "p": 600,
-          "add": "",
-          "note": "",
-          "rx": false
-        },
-        {
-          "n": "Insulin glargine pen",
-          "q": 1,
-          "p": 18500,
-          "add": "",
-          "note": "Keep cold",
-          "rx": true
-        }
+    "pharmacy": {
+      "name": "Bola Pharmacy",
+      "area": "Shomolu",
+      "address": "22 Bajulaiye Road, Shomolu, Lagos",
+      "documents": [
+        { "name": "CAC certificate", "sub": "RC 1849302", "status": "Verified", "tone": "green" },
+        { "name": "Owner ID", "sub": "NIN · Tolu A.", "status": "Verified", "tone": "green" },
+        { "name": "PCN licence", "sub": "Expires 12 Nov 2026", "status": "Expires soon", "tone": "amber" }
+      ],
+      "topItems": [
+        ["Paracetamol 500mg", 41],
+        ["Vitamin C 1000mg", 26],
+        ["Amoxicillin 500mg", 18],
+        ["ORS sachets", 15],
+        ["Hand sanitiser", 11]
       ]
     }
   }
