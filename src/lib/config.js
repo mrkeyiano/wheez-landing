@@ -4,12 +4,10 @@ const env = import.meta.env;
 export const config = {
   // Base URL of the Wheez API, e.g. https://api.wheez.co. No trailing slash.
   apiBaseUrl: (env.VITE_API_BASE_URL || '').replace(/\/+$/, ''),
-  // While true, every API call is answered from the JSON fixtures in src/mocks.
-  useMocks: env.VITE_USE_MOCKS !== 'false',
-  // Simulated network latency for mock responses, in ms.
+  // Simulated latency for calls answered by mocks (endpoints the backend doesn't have yet), in ms.
   mockLatency: Number(env.VITE_MOCK_LATENCY_MS ?? 500),
-  // Shows the "Demo" scenario panels from the design (jump to screens, trigger events).
-  demoTools: env.VITE_DEMO_TOOLS !== 'false',
+  // Shows the design's "Demo" panels (jump to screens). Off unless VITE_DEMO_TOOLS=true.
+  demoTools: env.VITE_DEMO_TOOLS === 'true',
 };
 
 export default config;

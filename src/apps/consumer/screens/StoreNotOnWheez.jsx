@@ -104,10 +104,10 @@ export default function StoreNotOnWheez({ $ }) {
             textWrap: 'pretty',
           }}
         >
-          Mama Put Express isn't on wheez yet
+          {t($.notOnTitle)}
         </div>
         <div style={{ fontSize: '15px', lineHeight: '1.5', color: '#8A8784', textWrap: 'pretty' }}>
-          We can't price this cart yet. These stores near you are on wheez.
+          {t($.notOnSub)}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <span style={{ fontSize: '14px', fontWeight: '600' }}>Similar stores near you on wheez</span>

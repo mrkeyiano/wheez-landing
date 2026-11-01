@@ -98,11 +98,6 @@ export default function OTP({ $ }) {
           }}
         />
       </div>
-      {$.demoTools ? (
-        <>
-          <span style={{ fontSize: '14px', color: '#7D6B60' }}>Demo: type any 6 digits.</span>
-        </>
-      ) : null}
       <div style={{ flex: '1' }}></div>
       <button
         onClick={$.verifyOtp}

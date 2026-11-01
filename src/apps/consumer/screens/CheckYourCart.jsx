@@ -71,7 +71,7 @@ export default function CheckYourCart({ $ }) {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <span style={{ fontSize: '13px', color: '#8A8784' }}>Read from your screenshot</span>
-          <span style={{ fontSize: '25px', fontWeight: '700', letterSpacing: '-.01em' }}>Kilimanjaro</span>
+          <span style={{ fontSize: '25px', fontWeight: '700', letterSpacing: '-.01em' }}>{t($.qv?.name)}</span>
           <span
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#8A8784' }}
           >

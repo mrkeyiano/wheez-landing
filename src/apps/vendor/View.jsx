@@ -45,8 +45,7 @@ export default function View($) {
                 WHEEZ FOR STORES · PROTOTYPE
               </span>
               <span style={{ fontSize: '14px', lineHeight: '1.5', color: '#5E4C41' }}>
-                Mama Tee's Kitchen, Yaba. Orders, rider handover and payouts only. Menus and stock stay on the
-                delivery apps.
+                Orders, rider handover and payouts only. Menus and stock stay on the delivery apps.
               </span>
               <div
                 style={{
@@ -73,83 +72,6 @@ export default function View($) {
                       }}
                     >
                       {t(o?.label)}
-                    </button>
-                  </Fragment>
-                ))}
-              </div>
-            </div>
-            <div
-              style={{
-                background: '#fff',
-                borderRadius: '22px',
-                padding: '18px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-              }}
-            >
-              <span style={{ fontSize: '13px', fontWeight: '800', letterSpacing: '.08em', color: '#7D6B60' }}>
-                HERO FLOW
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {each($.heroSteps, (s, i36) => (
-                  <Fragment key={i36}>
-                    <button
-                      onClick={s?.on}
-                      style={{
-                        minHeight: '36px',
-                        borderRadius: '10px',
-                        border: `2px solid ${s?.bd ?? ''}`,
-                        background: s?.bg ?? '',
-                        color: s?.fg ?? '',
-                        fontSize: '13px',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        padding: '4px 10px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      <span style={{ fontSize: '11px', fontWeight: '800', opacity: '.7' }}>{t(s?.n)}</span>
-                      {t(s?.label)}
-                    </button>
-                  </Fragment>
-                ))}
-              </div>
-              <span
-                style={{
-                  fontSize: '13px',
-                  fontWeight: '800',
-                  letterSpacing: '.08em',
-                  color: '#7D6B60',
-                  marginTop: '6px',
-                }}
-              >
-                PROBLEM FLOW
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {each($.probSteps, (s, i37) => (
-                  <Fragment key={i37}>
-                    <button
-                      onClick={s?.on}
-                      style={{
-                        minHeight: '36px',
-                        borderRadius: '10px',
-                        border: `2px solid ${s?.bd ?? ''}`,
-                        background: s?.bg ?? '',
-                        color: s?.fg ?? '',
-                        fontSize: '13px',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        padding: '4px 10px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      <span style={{ fontSize: '11px', fontWeight: '800', opacity: '.7' }}>{t(s?.n)}</span>
-                      {t(s?.label)}
                     </button>
                   </Fragment>
                 ))}

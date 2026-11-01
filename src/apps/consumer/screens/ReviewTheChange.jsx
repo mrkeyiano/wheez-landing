@@ -104,8 +104,8 @@ export default function ReviewTheChange({ $ }) {
               color: '#A8A4A0',
             }}
           >
-            <span style={{ textDecoration: 'line-through' }}>1× Chicken</span>
-            <span style={{ textDecoration: 'line-through' }}>₦2,000</span>
+            <span style={{ textDecoration: 'line-through' }}>{t($.is?.oldLine)}</span>
+            <span style={{ textDecoration: 'line-through' }}>{t($.is?.oldPrice)}</span>
           </div>
           {$.is?.hasNew ? (
             <>

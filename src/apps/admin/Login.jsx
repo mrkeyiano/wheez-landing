@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { adminApi } from '../../lib/api/admin';
 
 // Sign-in for the operations dashboard. The design has no login screen, so
 // this one reuses the dashboard's tokens: Poppins 13px, #F7F7F8 canvas, white
 // cards with #E7E7EA borders, 10px inputs, #F2622E primary.
+//
+// Email -> emailed sign-in link -> the link opens /admin/?token=… -> verify,
+// asking for the authenticator code when the account has one.
 const C = {
   ink: '#18181B',
   muted: '#71717A',
@@ -18,26 +21,82 @@ const C = {
 
 const emailOk = (x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.trim());
 
+// Reads the sign-in link token from the address bar once, then removes it.
+function takeLinkToken() {
+  const url = new URL(window.location.href);
+  const t = url.searchParams.get('token');
+  if (t) {
+    url.searchParams.delete('token');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+  return t;
+}
+
 export default function Login({ onSignedIn }) {
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
+  const [code, setCode] = useState('');
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The link token from the address bar, whether the link was sent, and whether
+  // the account needs an authenticator code.
+  const [linkToken, setLinkToken] = useState(takeLinkToken);
+  const [sent, setSent] = useState(false);
+  const [needCode, setNeedCode] = useState(false);
+  const askEmail = !linkToken && !needCode;
+  const askSecret = needCode;
 
-  const emailErr = tried && !email.trim() ? 'Enter your work email' : tried && !emailOk(email) ? 'Enter a valid email address' : '';
-  const passErr = tried && !password ? 'Enter your password' : '';
+  const emailErr =
+    askEmail && tried && !email.trim()
+      ? 'Enter your work email'
+      : askEmail && tried && !emailOk(email)
+        ? 'Enter a valid email address'
+        : '';
+  const codeErr = askSecret && tried && !/^\d{6}$/.test(code) ? 'Enter the 6-digit code' : '';
+
+  async function verify(totp) {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await adminApi.verifyMagicLink({ token: linkToken, totp });
+      if (res.totpRequired) {
+        setNeedCode(true);
+        setBusy(false);
+        return;
+      }
+      onSignedIn(res);
+    } catch (err) {
+      setError(err?.message || 'This sign-in link has expired or was already used. Request a new one.');
+      // A bad link (not a wrong code) goes back to asking for the email.
+      if (!totp) {
+        setLinkToken(null);
+        setNeedCode(false);
+      }
+      setBusy(false);
+    }
+  }
+
+  // Opened from the emailed link: sign in straight away.
+  useEffect(() => {
+    if (linkToken) verify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
     setTried(true);
     setError('');
-    if (!email.trim() || !emailOk(email) || !password || busy) return;
+    if (busy) return;
+    if (needCode) {
+      if (/^\d{6}$/.test(code)) verify(code);
+      return;
+    }
+    if (!email.trim() || !emailOk(email)) return;
     setBusy(true);
     try {
-      const res = await adminApi.login({ email: email.trim().toLowerCase(), password });
-      onSignedIn(res);
+      await adminApi.requestMagicLink({ email: email.trim().toLowerCase() });
+      setSent(true);
+      setBusy(false);
     } catch (err) {
       setError(err?.message || 'Could not sign in. Try again.');
       setBusy(false);
@@ -115,7 +174,13 @@ export default function Login({ onSignedIn }) {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <div style={{ fontSize: '18px', fontWeight: '600', color: C.ink }}>Sign in</div>
-            <div style={{ color: C.muted }}>Use your wheez team account.</div>
+            <div style={{ color: C.muted }}>
+              {needCode
+                ? 'Enter the code from your authenticator app.'
+                : linkToken
+                  ? 'Signing you in…'
+                  : "We'll email you a sign-in link."}
+            </div>
           </div>
 
           {error ? (
@@ -135,64 +200,63 @@ export default function Login({ onSignedIn }) {
             </div>
           ) : null}
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: '500', color: '#3F3F46' }}>Work email</span>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError('');
+          {sent ? (
+            <div
+              role="status"
+              style={{
+                background: '#F4F4F5',
+                border: '1px solid ' + C.line,
+                color: C.ink,
+                borderRadius: '10px',
+                padding: '10px 12px',
+                fontWeight: '500',
+                animation: 'adFade .15s',
               }}
-              placeholder="you@wheez.ng"
-              autoComplete="username"
-              autoFocus
-              aria-invalid={!!emailErr}
-              style={input(!!emailErr)}
-            />
-            {emailErr ? <span style={{ fontSize: '12px', color: C.red }}>{emailErr}</span> : null}
-          </label>
+            >
+              Check your inbox. We sent a sign-in link to {email.trim().toLowerCase()}.
+            </div>
+          ) : null}
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: '500', color: '#3F3F46' }}>Password</span>
-            <span style={{ position: 'relative', display: 'block' }}>
+          {askEmail ? (
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span style={{ fontSize: '12px', fontWeight: '500', color: '#3F3F46' }}>Work email</span>
               <input
-                type={show ? 'text' : 'password'}
-                value={password}
+                type="email"
+                value={email}
                 onChange={(e) => {
-                  setPassword(e.target.value);
+                  setEmail(e.target.value);
                   setError('');
                 }}
-                placeholder="Your password"
-                autoComplete="current-password"
-                aria-invalid={!!passErr}
-                style={{ ...input(!!passErr), paddingRight: '64px' }}
+                placeholder="you@wheez.ng"
+                autoComplete="username"
+                autoFocus
+                aria-invalid={!!emailErr}
+                style={input(!!emailErr)}
               />
-              <button
-                type="button"
-                onClick={() => setShow((v) => !v)}
-                aria-label={show ? 'Hide password' : 'Show password'}
-                style={{
-                  position: 'absolute',
-                  right: '6px',
-                  top: '6px',
-                  height: '30px',
-                  padding: '0 8px',
-                  border: 'none',
-                  borderRadius: '8px',
-                  background: 'none',
-                  color: C.muted,
-                  fontSize: '12px',
-                  fontWeight: '500',
-                  cursor: 'pointer',
+              {emailErr ? <span style={{ fontSize: '12px', color: C.red }}>{emailErr}</span> : null}
+            </label>
+          ) : null}
+
+          {askSecret ? (
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span style={{ fontSize: '12px', fontWeight: '500', color: '#3F3F46' }}>Authenticator code</span>
+              <input
+                type="text"
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  setError('');
                 }}
-                className="wz-ghost"
-              >
-                {show ? 'Hide' : 'Show'}
-              </button>
-            </span>
-            {passErr ? <span style={{ fontSize: '12px', color: C.red }}>{passErr}</span> : null}
-          </label>
+                placeholder="6-digit code"
+                inputMode="numeric"
+                autoFocus
+                autoComplete="one-time-code"
+                aria-invalid={!!codeErr}
+                style={input(!!codeErr)}
+              />
+              {codeErr ? <span style={{ fontSize: '12px', color: C.red }}>{codeErr}</span> : null}
+            </label>
+          ) : null}
 
           <button
             type="submit"
@@ -224,12 +288,20 @@ export default function Login({ onSignedIn }) {
                 }}
               ></span>
             ) : null}
-            {busy ? 'Signing in…' : 'Sign in'}
+            {busy
+              ? linkToken || needCode
+                ? 'Signing in…'
+                : 'Sending…'
+              : linkToken || needCode
+                ? 'Sign in'
+                : sent
+                  ? 'Resend link'
+                  : 'Email me a sign-in link'}
           </button>
         </form>
 
         <div style={{ textAlign: 'center', color: C.muted, fontSize: '12px' }}>
-          Forgot your password? Ask an Admin on your team to reset it.
+          The link works once. Lost access to your authenticator? Ask an Admin on your team.
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 // Persistent auth session per surface (customer, vendor, admin), kept in
 // localStorage so a reload keeps the user signed in.
 //
-// Session shape: { token, user, expiresAt? (ms epoch), ...extra }
+// Session shape: { token, refreshToken?, user, expiresAt? (ms epoch of the access token), ...extra }
 export function createSession(name) {
   const key = `wheez:session:${name}`;
   const listeners = new Set();
@@ -12,7 +12,8 @@ export function createSession(name) {
       if (!raw) return null;
       const s = JSON.parse(raw);
       if (!s || !s.token) return null;
-      if (s.expiresAt && Date.now() >= s.expiresAt) {
+      // An expired access token is kept while a refresh token can renew it.
+      if (s.expiresAt && Date.now() >= s.expiresAt && !s.refreshToken) {
         localStorage.removeItem(key);
         return null;
       }

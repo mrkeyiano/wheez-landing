@@ -721,7 +721,7 @@ export default function RideApplyPage({ $ }) {
                                         }}
                                       />
                                       <span style={{ fontSize: '13.5px', color: '#5C5550' }}>
-                                        Enter the code we texted. (Demo: any 6 digits.)
+                                        Enter the code we texted.
                                       </span>
                                     </div>
                                   </>

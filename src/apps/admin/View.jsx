@@ -2688,9 +2688,6 @@ export default function View($) {
                 Error
               </button>
             </div>
-            <span style={{ fontSize: '11px', lineHeight: '1.45', color: '#71717A' }}>
-              Orders paid in the customer prototype (Tolu, WZ-48213 to 48216) update here live.
-            </span>
           </div>
         </>
       ) : null}

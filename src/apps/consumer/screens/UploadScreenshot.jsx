@@ -203,12 +203,15 @@ export default function UploadScreenshot({ $ }) {
                 overflow: 'hidden',
                 position: 'relative',
                 boxSizing: 'border-box',
+                backgroundImage: $.shotV?.img ?? 'none',
+                backgroundSize: 'cover',
+                backgroundPosition: 'top center',
               }}
             >
               <div
                 style={{
                   padding: '16px 14px',
-                  display: 'flex',
+                  display: $.shotV?.hasImg ? 'none' : 'flex',
                   flexDirection: 'column',
                   gap: '12px',
                   filter: $.shotV?.blur ?? '',

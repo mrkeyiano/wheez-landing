@@ -3,15 +3,66 @@ import { config } from '../../lib/config';
 import { customerSession } from '../../lib/auth/session';
 import { consumerApi as api } from '../../lib/api/consumer';
 
+// Shapes used before the API has returned anything for them.
+const EMPTY_CART = {
+  name: '',
+  initials: '',
+  platform: 'screenshot',
+  cat: '',
+  addr: '',
+  items: [],
+  delivery: 0,
+  service: 0,
+  theirs: 0,
+  orderNo: null,
+  ref: null,
+  acct: null,
+  unavailable: [],
+};
+const NO_ORDER = {
+  key: null,
+  ref: '',
+  name: '',
+  date: '',
+  items: [],
+  totalN: 0,
+  saveN: 0,
+  state: '',
+  statusLabel: '',
+  title: '',
+  sub: '',
+  step: 0,
+  declined: false,
+  cancelled: false,
+  delivered: false,
+  done: false,
+  pending: false,
+  stuck: false,
+  rider: null,
+  code: null,
+  refundN: 0,
+};
+// Account data cleared on sign-out.
+const SIGNED_OUT = {
+  carts: { shot: EMPTY_CART },
+  addresses: {},
+  orders: [],
+  savedCartIds: [],
+  connected: {},
+  banners: [],
+  savingsTotal: null,
+  defaultCartId: 'shot',
+  defaultAddressId: '',
+};
+
 export default class ConsumerLogic extends DCLogic {
-  // Business data comes from the API (bootstrap payload, see docs/api/consumer.md).
-  CARTS = this.props.data.carts;
-  PN = this.props.data.platformNames;
-  DESC = this.props.data.platformDescriptions;
-  ADDR = this.props.data.addresses;
-  PAST = this.props.data.pastOrders;
-  COVER = this.props.data.coverageAreas;
-  OPTS = this.props.data.replacementOptions;
+  // Data from the API (composed in src/lib/api/consumer.js, see docs/api/consumer.md).
+  // Reloaded by applyData() after sign-in, linking an app or refreshing carts.
+  DATA = this.props.data;
+  CARTS = this.DATA.carts;
+  PN = this.DATA.platformNames;
+  DESC = this.DATA.platformDescriptions;
+  COVER = this.DATA.coverageAreas;
   LOGO = {
     chowdeck: {
       logo: '/assets/chowdeck.png',
@@ -59,7 +110,7 @@ export default class ConsumerLogic extends DCLogic {
   init() {
     const ses = customerSession.get();
     return {
-      addrs: { ...this.ADDR },
+      addrs: { ...(this.DATA.addresses || {}) },
       addrForm: false,
       newKind: 'Work',
       newLabel: '',
@@ -74,7 +125,7 @@ export default class ConsumerLogic extends DCLogic {
       code: '',
       verifying: false,
       sending: false,
-      connected: { chowdeck: false, glovo: false, heyfood: false },
+      connected: { ...(this.DATA.connected || {}) },
       shotAdded: false,
       used: {},
       sheet: null,
@@ -82,15 +133,17 @@ export default class ConsumerLogic extends DCLogic {
       connectPhase: 'idle',
       connectReturn: 'home',
       shot: false,
-      shotSample: 'clear',
+      shotImg: null,
+      notOnStore: '',
+      branch: null,
       cat: 'All',
       pull: 0,
       refreshing: false,
-      cartId: 'place',
-      address: 'home',
+      cartId: this.DATA.defaultCartId || 'shot',
+      address: this.DATA.defaultAddressId || '',
       payLeft: 1800,
       payPhase: 'waiting',
-      orders: [],
+      orders: this.DATA.orders || [],
       orderKey: null,
       ordersTab: 'Active',
       notif: true,
@@ -99,7 +152,7 @@ export default class ConsumerLogic extends DCLogic {
       toast: null,
       demoOpen: false,
       // Returning customers see the carts saved on their account.
-      uploaded: ses ? Object.fromEntries((this.props.data.savedCartIds || []).map((id) => [id, true])) : {},
+      uploaded: ses ? Object.fromEntries((this.DATA.savedCartIds || []).map((id) => [id, true])) : {},
       cc: null,
       shotTime: '',
       pref: 'contact',
@@ -107,11 +160,13 @@ export default class ConsumerLogic extends DCLogic {
       issueLeft: 300,
       issueResponded: false,
       issueOpt: null,
+      issueOpts: [],
       issueMode: null,
       chat: [],
       chatText: '',
       topLeft: 600,
       topPhase: 'waiting',
+      top: null,
       rate: 0,
       rtags: {},
       rp: { step: 1, kind: null, items: {}, photos: 0, res: 'Refund' },
@@ -123,18 +178,24 @@ export default class ConsumerLogic extends DCLogic {
   timers = [];
   componentDidMount() {
     this._hadSession = this.signedIn();
+    this.listen();
     // Signed out elsewhere (another tab, or the API rejected the token): back to the start.
     this.unsubSession = customerSession.subscribe((ses) => {
-      if (!ses && this._hadSession) {
-        this._hadSession = false;
-        this.clearTimers();
-        this.setState({ ...this.init(), stack: ['onboard'], demoOpen: this.state.demoOpen });
-      }
+      if (!ses && this._hadSession) this.signedOut(['onboard']);
     });
   }
   componentWillUnmount() {
     this.clearTimers();
+    this.stopListening();
     if (this.unsubSession) this.unsubSession();
+  }
+  signedOut(stack) {
+    this._hadSession = false;
+    this.stopListening();
+    this.clearTimers();
+    this.DATA = { ...this.DATA, ...SIGNED_OUT };
+    this.CARTS = this.DATA.carts;
+    this.setState({ ...this.init(), ...(stack ? { stack } : {}), demoOpen: this.state.demoOpen });
   }
   signedIn() {
     return !!customerSession.get();
@@ -148,6 +209,36 @@ export default class ConsumerLogic extends DCLogic {
   }
   err(e) {
     this.toast((e && e.message) || 'Something went wrong. Try again.');
+  }
+  // Account data (carts, addresses, orders) is loaded again after sign-in,
+  // linking an app or refreshing carts.
+  reloadData() {
+    return api.bootstrap().then((d) => this.applyData(d));
+  }
+  applyData(d) {
+    this.DATA = d;
+    this.CARTS = { ...d.carts, ...(this.state.shotAdded && this.CARTS.shot.id ? { shot: this.CARTS.shot } : {}) };
+    this.PN = d.platformNames;
+    this.DESC = d.platformDescriptions;
+    this.COVER = d.coverageAreas;
+    this.setState((s) => ({
+      orders: d.orders.map((o) => ({ ...(s.orders.find((x) => x.key === o.key) || {}), ...o })),
+      addrs: { ...d.addresses },
+      address: d.addresses[s.address] ? s.address : d.defaultAddressId || s.address,
+      cartId: d.carts[s.cartId] ? s.cartId : d.defaultCartId || 'shot',
+      uploaded: Object.fromEntries((d.savedCartIds || []).map((id) => [id, true])),
+      connected: { ...s.connected, ...(d.connected || {}) },
+    }));
+  }
+  // One key per cart until its order is paid, so a retried "Pay" can't create two orders.
+  idemKey(cartId) {
+    this.idem = this.idem || {};
+    if (!this.idem[cartId])
+      this.idem[cartId] =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    return this.idem[cartId];
   }
   later(fn, ms) {
     this.timers.push(setTimeout(fn, ms));
@@ -244,66 +335,50 @@ export default class ConsumerLogic extends DCLogic {
       disc:
         'wheez is not affiliated with ' +
         pn +
-        '. Prices from your cart at ' +
-        (this.state.shotTime || '10:42 AM') +
-        '.',
-      acct: c.acct.slice(0, 3) + ' ' + c.acct.slice(3, 6) + ' ' + c.acct.slice(6),
-      acctRaw: c.acct,
+        '.' +
+        (this.state.shotTime ? ' Prices from your cart at ' + this.state.shotTime + '.' : ''),
+      // Transfer account: set once the order is created (startPay).
+      acct: c.acct ? c.acct.slice(0, 3) + ' ' + c.acct.slice(3, 6) + ' ' + c.acct.slice(6) : '',
+      acctRaw: c.acct || '',
       orderNo: c.orderNo,
       ref: c.ref,
     };
   }
-  admRead() {
-    try {
-      const raw = localStorage.getItem('wheez:admin');
-      if (raw !== this._admRaw) {
-        this._admRaw = raw;
-        this._adm = raw ? JSON.parse(raw) : null;
-      }
-    } catch (e) {}
-    return this._adm;
-  }
-  admPlat(k) {
-    const a = this.admRead();
-    return (
-      !a || !a.platforms[k] || (a.platforms[k].visible && (a.platforms[k].connect || a.platforms[k].shots))
-    );
+  // Platforms the API lists (screenshots aren't a linkable app).
+  platformIds() {
+    return (this.DATA.platforms || []).map((p) => p.id).filter((k) => k !== 'screenshot');
   }
   derive(o) {
-    const raw = this.CARTS[o.cartId],
-      ao = (this.admRead() || { orders: {} }).orders[o.key];
-    if (o.cancelled) return { declined: true, done: true, step: 0, event: 'cancel', cancelled: true };
-    if ((raw.scenario === 'declined' && o.elapsed >= 5) || (ao && ao.stage === 10))
-      return { declined: true, done: true, step: 0, event: 'declined' };
-    let step = Math.min(7, Math.floor(o.elapsed / this.stepSec()));
-    const pending = raw.scenario === 'issue' && !o.issueDone && step >= 1;
-    if (pending) step = 1;
-    const stuck = !!o.noRider && step >= 3;
-    if (stuck) step = 3;
+    if (o.cancelledLocal) return { declined: true, done: true, step: 0, cancelled: true };
     return {
-      declined: false,
-      done: step === 7,
-      step,
-      event: 's' + step + (pending ? 'i' : ''),
-      pending,
-      stuck,
+      declined: o.declined,
+      cancelled: o.cancelled,
+      done: o.done,
+      step: o.declined ? 0 : o.step,
+      pending: !!o.pending && !o.issueDone,
+      stuck: !!o.stuck && !o.declined,
     };
   }
-  orderView(o) {
-    const raw = this.CARTS[o.cartId],
-      c = this.cartView(o.cartId),
+  // The item an issue is about: the first unavailable line while the customer
+  // is choosing, or once they've chosen.
+  issueIdx(o) {
+    return o.pending || o.change ? o.items.findIndex((it) => it.unavailable) : -1;
+  }
+  orderView(o0) {
+    const o = o0 || NO_ORDER,
       d = this.derive(o),
-      name = c.name,
+      name = o.name,
       st = d.step,
-      ss = this.stepSec();
-    const partial = raw.scenario === 'partial' && !d.declined && st >= 2;
-    const unav = partial ? raw.unavailable : [];
-    const ch = o.change,
-      chIdx = ch ? raw.items.findIndex((i) => i[1] === 'Chicken') : -1;
-    const totalN = c.oursN + (ch && ch.paid > 0 ? ch.paid : 0);
-    const refundN = d.declined ? totalN : unav.reduce((a, i) => a + raw.items[i][3], 0);
+      rider = o.rider;
+    const chIdx = this.issueIdx(o),
+      ch = o.change;
+    const unav = o.items.map((it, i) => (it.unavailable && i !== chIdx ? i : -1)).filter((i) => i >= 0);
+    const partial = unav.length > 0 && !d.declined && st >= 2;
+    const totalN = o.totalN + (ch && ch.paid > 0 ? ch.paid : 0);
+    const refundN = d.declined ? totalN : o.refundN || unav.reduce((a, i) => a + o.items[i].priceN, 0);
     const G = '#5DAA7D',
       grey = '#E4E1DC';
+    const eta = rider && rider.etaMinutes != null ? rider.etaMinutes : null;
     const titles = [
       'Waiting for ' + name,
       name + ' is checking your items',
@@ -319,10 +394,10 @@ export default class ConsumerLogic extends DCLogic {
       'Making sure everything in your cart is available',
       'Everything you ordered is in stock',
       name + ' is preparing your order',
-      'Emeka O. is 3 min from ' + name,
+      rider ? rider.name + (eta != null ? ' is ' + eta + ' min from ' : ' is heading to ') + name : 'Finding your rider',
       'Your bag is sealed',
-      'Arriving in about 12 min',
-      'You saved ' + c.save + ' on this order',
+      eta != null ? 'Arriving in about ' + eta + ' min' : 'Your rider is on the way',
+      'You saved ' + this.fmt(o.saveN) + ' on this order',
     ];
     const steps = this.STEPS.map((label, i) => {
       const done = i < st || st === 7,
@@ -346,26 +421,31 @@ export default class ConsumerLogic extends DCLogic {
         ? 'Declined'
         : d.pending
           ? 'Needs your attention'
-          : st === 7
-            ? raw.scenario === 'partial'
-              ? 'Delivered · partial refund'
-              : 'Delivered'
-            : [
-                'Waiting for store',
-                'Store checking',
-                'Store confirmed',
-                'Preparing',
-                'Rider to store',
-                'Picked up',
-                'On the way',
-              ][st];
+          : o.statusLabel ||
+            (st === 7
+              ? partial
+                ? 'Delivered · partial refund'
+                : 'Delivered'
+              : [
+                  'Waiting for store',
+                  'Store checking',
+                  'Store confirmed',
+                  'Preparing',
+                  'Rider to store',
+                  'Picked up',
+                  'On the way',
+                ][st]);
     const chp = this.chip(d.declined ? 'declined' : st === 7 ? 'delivered' : 'active');
-    const items = c.items.map((it, i) => ({
-      ...it,
-      strike: unav.includes(i) || i === chIdx ? 'line-through' : 'none',
+    const itemName = chIdx >= 0 ? o.items[chIdx].name : '';
+    const items = o.items.map((it, i) => ({
+      qty: it.qty,
+      name: it.name,
+      addon: it.addon,
+      price: this.fmt(it.priceN),
+      strike: unav.includes(i) || (ch && i === chIdx) ? 'line-through' : 'none',
       tag: unav.includes(i)
         ? 'Unavailable'
-        : i === chIdx
+        : ch && i === chIdx
           ? ch.name
             ? 'Replaced with ' + ch.name
             : 'Removed · refunded'
@@ -380,21 +460,22 @@ export default class ConsumerLogic extends DCLogic {
         strike: 'none',
         tag: 'Replacement',
       });
-    const rf = o.refund,
-      ph = rf ? (rf.t < ss ? 0 : rf.t < ss * 2 ? 1 : 2) : 0;
+    const rf = o.localRefund || (o.refundN > 0 && (d.declined || ch) ? { amt: o.refundN, status: o.refundStatus } : null),
+      ph = rf ? { processing: 1, completed: 2, paid: 2 }[rf.status] || 0 : 0;
     const left = this.state.issueLeft,
       tm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    const useServer = !d.pending && !d.stuck && !d.cancelled;
     return {
       key: o.key,
       name,
       date: o.date,
       items,
-      itemsCount: c.countText,
+      itemsCount: o.items.length + ' items',
       total: this.fmt(totalN),
-      saveFmt: c.save,
-      saveN: c.saveN,
-      hasSave: !d.declined,
-      ref: c.ref,
+      saveFmt: this.fmt(o.saveN),
+      saveN: o.saveN,
+      hasSave: !d.declined && o.saveN > 0,
+      ref: o.ref,
       statusLabel,
       chipBg: d.pending ? '#FFE7B3' : chp[0],
       chipFg: d.pending ? '#7A4B00' : chp[1],
@@ -408,19 +489,28 @@ export default class ConsumerLogic extends DCLogic {
       stuck: !!d.stuck,
       hasRefund: refundN > 0 && !rf,
       refundFmt: this.fmt(refundN),
-      unavailableText: unav.map((i) => raw.items[i][1]).join(' and ') + ' were unavailable.',
-      title: d.pending ? "An item isn't available" : d.stuck ? 'Looking for a rider' : titles[st],
+      unavailableText: unav.map((i) => o.items[i].name).join(' and ') + (unav.length === 1 ? ' was' : ' were') + ' unavailable.',
+      title: d.pending
+        ? "An item isn't available"
+        : d.stuck
+          ? 'Looking for a rider'
+          : (useServer && o.title) || titles[st],
       sub: d.pending
         ? 'Respond in ' + tm + " or we'll use your checkout choice."
         : d.stuck
           ? 'Your food is ready at ' + name
-          : subs[st],
+          : (useServer && o.sub) || subs[st],
       cardBg: d.pending || d.stuck ? '#FFE7B3' : '#5DAA7D',
       cardFg: d.pending || d.stuck ? '#3D2A00' : '#fff',
       cardSh: d.pending || d.stuck ? '0 12px 30px rgba(200,140,20,.25)' : '0 12px 30px rgba(40,90,60,.25)',
       steps,
-      riderVisible: st >= 4 && !d.declined,
-      showCode: st >= 5 && st < 7 && !d.declined,
+      riderVisible: st >= 4 && !d.declined && !!rider,
+      riderName: rider ? rider.name : '',
+      riderInitials: rider ? rider.initials : '',
+      riderVehicle: rider ? rider.vehicle : '',
+      riderPlate: rider ? rider.plate : '',
+      showCode: st >= 5 && st < 7 && !d.declined && !!o.code,
+      code: o.code || '',
       declTitle: d.cancelled
         ? o.cancelWhy || 'Your order was cancelled.'
         : name + " couldn't take this order.",
@@ -430,18 +520,19 @@ export default class ConsumerLogic extends DCLogic {
       hasChange: !!ch,
       changeText: ch
         ? ch.name
-          ? 'Chicken replaced with ' +
+          ? itemName +
+            ' replaced with ' +
             ch.name +
             (ch.paid > 0
               ? ' · you paid ' + this.fmt(ch.paid) + ' more.'
               : ch.diff < 0
                 ? ' · ' + this.fmt(-ch.diff) + ' refunded.'
                 : ' · no change in price.')
-          : 'Chicken removed · ' + this.fmt(2000) + ' refunded.'
+          : itemName + ' removed · ' + this.fmt(-ch.diff) + ' refunded.'
         : '',
       hasRT: !!rf,
       rtAmt: rf ? this.fmt(rf.amt) : '',
-      rtRef: c.ref + '-R1',
+      rtRef: o.ref,
       rtSteps: ['Initiated', 'Processing', 'Completed'].map((l, i) => ({
         label: l,
         bar: i <= ph ? G : grey,
@@ -452,41 +543,15 @@ export default class ConsumerLogic extends DCLogic {
       riderTop: Math.round(230 - 90 * p - 16),
     };
   }
-  pastView(p) {
-    const declined = p.status === 'Declined',
-      ch = this.chip(declined ? 'declined' : 'delivered');
-    return {
-      key: p.key,
-      name: p.name,
-      date: p.date,
-      items: p.items.map((i) => ({
-        qty: i[0],
-        name: i[1],
-        addon: '',
-        price: this.fmt(i[2]),
-        strike: 'none',
-        tag: '',
-      })),
-      itemsCount: p.items.length + ' items',
-      total: this.fmt(p.total),
-      saveFmt: this.fmt(p.save),
-      hasSave: p.save > 0,
-      ref: p.ref,
-      statusLabel: p.status,
-      chipBg: ch[0],
-      chipFg: ch[1],
-      active: false,
-      declined,
-      hasRefund: !!p.refund,
-      refundFmt: this.fmt(p.refund || 0),
-    };
-  }
-  eventBanner(o, d) {
-    const c = this.CARTS[o.cartId],
-      k = o.key;
+  // Banner for an order that changed (from the account event stream).
+  eventBanner(prev, o) {
+    if (prev && prev.state === o.state && !!prev.pending === !!o.pending) return null;
+    const d = this.derive(o),
+      k = o.key,
+      name = o.name;
     if (d.declined)
       return {
-        title: c.name + " couldn't take your order",
+        title: name + " couldn't take your order",
         body: 'Your refund is being sent back via Nova Pay.',
         orderKey: k,
       };
@@ -497,32 +562,29 @@ export default class ConsumerLogic extends DCLogic {
         orderKey: k,
         issue: true,
       };
-    if (d.step === 2)
-      return c.scenario === 'partial'
-        ? {
-            title: '2 items unavailable',
-            body: c.name + ' confirmed the rest. Your partial refund is being sent back via Nova Pay.',
-            orderKey: k,
-          }
-        : {
-            title: 'Store confirmed your order',
-            body: c.name + ' has everything in your cart.',
-            orderKey: k,
-          };
+    if (o.title) return { title: o.title, body: o.sub, orderKey: k };
+    if (d.step === 2) return { title: 'Store confirmed your order', body: name + ' has everything in your cart.', orderKey: k };
     if (d.step === 3) return { title: 'Preparing', body: 'Your store is preparing your order.', orderKey: k };
     if (d.step === 4)
-      return { title: 'Rider assigned', body: 'Emeka O. is heading to ' + c.name + '.', orderKey: k };
+      return {
+        title: 'Rider assigned',
+        body: (o.rider ? o.rider.name : 'A rider') + ' is heading to ' + name + '.',
+        orderKey: k,
+      };
     if (d.step === 5)
-      return { title: 'Picked up', body: 'Your rider has your sealed order. Code: 4821.', orderKey: k };
-    if (d.step === 7)
-      return { title: 'Delivered', body: 'Enjoy your order from ' + c.name + '!', orderKey: k };
+      return {
+        title: 'Picked up',
+        body: 'Your rider has your sealed order.' + (o.code ? ' Code: ' + o.code + '.' : ''),
+        orderKey: k,
+      };
+    if (d.step === 7) return { title: 'Delivered', body: 'Enjoy your order from ' + name + '!', orderKey: k };
     return null;
   }
+  // Timers: the transfer windows and the item-issue response window. Order
+  // progress comes from the API.
   tick() {
     const s = this.state,
-      upd = {},
-      ss = this.stepSec();
-    let fire = null;
+      upd = {};
     if (this.top() === 'pay' && s.payPhase === 'waiting') {
       const l = s.payLeft - 1;
       upd.payLeft = Math.max(0, l);
@@ -543,59 +605,86 @@ export default class ConsumerLogic extends DCLogic {
         return;
       }
     }
-    const moving = (o) => {
-      const d = this.derive(o);
-      return !d.done && !d.pending && !d.stuck;
-    };
-    if (s.orders.some((o) => moving(o) || (o.refund && o.refund.t < ss * 2))) {
-      upd.orders = s.orders.map((o) => {
-        let n = o;
-        if (moving(o)) {
-          const a = this.derive(o);
-          n = { ...n, elapsed: n.elapsed + 1 };
-          const b = this.derive(n);
-          if (b.event !== a.event) {
-            const bn = this.eventBanner(n, b);
-            if (bn) fire = bn;
-            if (b.pending) {
-              upd.issueLeft = 300;
-              upd.issueResponded = false;
-              upd.issueOpt = null;
-              upd.chat = [];
-            }
-          }
-        }
-        if (n.refund && n.refund.t < ss * 2) {
-          n = { ...n, refund: { ...n.refund, t: n.refund.t + 1 } };
-          if (n.refund.t >= ss * 2)
-            fire = {
-              title: this.fmt(n.refund.amt) + ' refund sent via Nova Pay',
-              body: 'It should reach your bank shortly.',
-              orderKey: n.key,
-            };
-        }
-        return n;
-      });
-    }
     if (Object.keys(upd).length) this.setState(upd);
-    if (fire && s.notif) this.showBanner(fire);
   }
   issueOrder() {
-    const s = this.state;
-    return (
-      s.orders.find((o) => this.derive(o).pending) ||
-      s.orders.find((o) => this.CARTS[o.cartId].scenario === 'issue') ||
-      null
-    );
+    return this.state.orders.find((o) => o.pending && !o.done) || null;
   }
   updOrder(key, f) {
     this.setState((s) => ({ orders: s.orders.map((o) => (o.key === key ? { ...o, ...f(o) } : o)) }));
   }
+  // Orders come and go from the API; local fields (the customer's issue choice,
+  // a refund they triggered) are kept on top until the API reflects them.
+  upsertOrder(o) {
+    this.setState((s) => {
+      const prev = s.orders.find((x) => x.key === o.key);
+      return {
+        orders: prev ? s.orders.map((x) => (x.key === o.key ? { ...x, ...o } : x)) : [o, ...s.orders],
+      };
+    });
+  }
+  refreshOrder(key) {
+    if (!key) return Promise.resolve();
+    const prev = this.state.orders.find((x) => x.key === key);
+    return api.order(key).then(
+      (o) => {
+        this.upsertOrder(o);
+        if (o.pending && !(prev && prev.pending))
+          this.setState({ issueLeft: 300, issueResponded: false, issueOpt: null, chat: [] });
+        const b = prev ? this.eventBanner(prev, o) : null;
+        if (b && this.state.notif) this.showBanner(b);
+      },
+      () => {},
+    );
+  }
+  // Account events (GET /v1/me/stream): orders, carts and screenshot quotes.
+  onAccountEvent = (event, d) => {
+    const e = String(event || '');
+    const orderId = d && (d.orderId || (d.order && d.order.id) || (e.startsWith('order') ? d.id : null));
+    if (orderId) this.refreshOrder(orderId);
+    else if (e.startsWith('screenshot') && d && d.status === 'quoted' && d.cartId) this.quoteReady(d.cartId);
+    else if (e.startsWith('cart')) this.reloadData().catch(() => {});
+  };
+  listen() {
+    if (this.unlisten || !this.signedIn()) return;
+    this.unlisten = () => {};
+    // A live call returns the close function; a mocked one resolves to it.
+    Promise.resolve(api.streamMe(this.onAccountEvent)).then((close) => {
+      if (this.unlisten) this.unlisten = close;
+      else close();
+    });
+  }
+  stopListening() {
+    const u = this.unlisten;
+    this.unlisten = null;
+    if (u) u();
+  }
+  // A screenshot sent for review has been quoted.
+  quoteReady(cartId) {
+    api.cart(cartId).then(
+      (cart) => {
+        this.CARTS = { ...this.CARTS, shot: cart };
+        this.setState({ shotAdded: true });
+        const v = this.cartView('shot');
+        if (this.state.notif)
+          this.showBanner({
+            title: 'Your quote is ready',
+            body: v.name + ': pay ' + v.ours + ' instead of ' + v.theirs + '.',
+            quote: true,
+          });
+        else this.toast('Your quote is ready');
+      },
+      () => {},
+    );
+  }
   resolveIssue(key, ch, refund, bn) {
+    api
+      .respondToIssue(key, { action: ch.name ? 'replace' : 'remove', replacement: ch.name || null, amount: ch.diff })
+      .catch((e) => this.err(e));
     this.updOrder(key, (o) => ({
       issueDone: true,
       change: ch,
-      refund: refund > 0 ? { amt: refund, t: 0 } : o.refund,
+      localRefund: refund > 0 ? { amt: refund, status: 'initiated' } : o.localRefund,
     }));
     this.setState({
       issueResponded: false,
@@ -608,7 +697,8 @@ export default class ConsumerLogic extends DCLogic {
     else this.toast('Order updated');
   }
   autoIssue(key) {
-    const pref = this.state.pref;
+    const pref = this.state.pref,
+      base = this.sumCalc().base;
     if (pref === 'cancel') {
       this.doCancel(key, 'Cancelled using your checkout choice.');
       this.showBanner({
@@ -617,19 +707,20 @@ export default class ConsumerLogic extends DCLogic {
         orderKey: key,
       });
     } else
-      this.resolveIssue(key, { name: null, diff: -2000, paid: 0 }, 2000, {
+      this.resolveIssue(key, { name: null, diff: -base, paid: 0 }, base, {
         title: 'We used your choice',
-        body: 'Item removed, ₦2,000 refund on the way.',
+        body: 'Item removed, ' + this.fmt(base) + ' refund on the way.',
       });
   }
   doCancel(key, why) {
+    api.cancelPaidOrder(key, why || 'customer').catch((e) => this.err(e));
     this.updOrder(key, (o) => {
       const t = this.orderView(o);
       return {
-        cancelled: true,
+        cancelledLocal: true,
         issueDone: true,
         cancelWhy: why || 'Your order was cancelled.',
-        refund: { amt: Number(t.total.replace(/\D/g, '')), t: 0 },
+        localRefund: { amt: Number(t.total.replace(/\D/g, '')), status: 'initiated' },
       };
     });
     this.setState({
@@ -640,50 +731,30 @@ export default class ConsumerLogic extends DCLogic {
       issueResponded: false,
     });
   }
+  // Price change for the customer's item-issue choice, against the unavailable line.
   sumCalc() {
     const s = this.state,
-      swap = s.issueMode === 'swap' && s.issueOpt != null,
-      o = swap ? this.OPTS[s.issueOpt] : null;
-    const diff = swap ? o[1] - 2000 : -2000,
-      eff = Math.abs(diff) < 100 ? 0 : diff,
-      old = this.cartView('mama').oursN;
+      o = this.issueOrder(),
+      line = o ? o.items.find((it) => it.unavailable) : null,
+      base = line ? line.priceN : 0,
+      opt = s.issueMode === 'swap' && s.issueOpt != null ? s.issueOpts[s.issueOpt] : null;
+    const diff = opt ? opt[1] - base : -base,
+      eff = Math.abs(diff) < 100 ? 0 : diff;
     return {
-      swap,
-      name: swap ? o[0] : null,
-      price: swap ? o[1] : 0,
+      swap: !!opt,
+      name: opt ? opt[0] : null,
+      price: opt ? opt[1] : 0,
       diff,
       eff,
-      old,
+      old: o ? o.totalN : 0,
       waived: diff !== 0 && eff === 0,
+      base,
+      item: line ? line.name : '',
+      itemQty: line ? line.qty : '',
     };
   }
   ccInit() {
     return this.CARTS.shot.items.map((it) => ({ on: true, q: parseInt(it[0]) }));
-  }
-  tick() {
-    const s = this.state,
-      upd = {};
-    let fire = null;
-    if (this.top() === 'pay' && s.payPhase === 'waiting') {
-      const l = s.payLeft - 1;
-      upd.payLeft = Math.max(0, l);
-      if (l <= 0) upd.payPhase = 'expired';
-    }
-    if (s.orders.some((o) => !this.derive(o).done)) {
-      upd.orders = s.orders.map((o) => {
-        const d0 = this.derive(o);
-        if (d0.done) return o;
-        const n = { ...o, elapsed: o.elapsed + 1 },
-          d1 = this.derive(n);
-        if (d1.event !== d0.event) {
-          const b = this.eventBanner(n, d1);
-          if (b) fire = b;
-        }
-        return n;
-      });
-    }
-    if (Object.keys(upd).length) this.setState(upd);
-    if (fire && s.notif) this.showBanner(fire);
   }
   openConnect(k, ret) {
     this.setState({ sheet: 'connect', connectTarget: k, connectPhase: 'idle', connectReturn: ret });
@@ -691,152 +762,27 @@ export default class ConsumerLogic extends DCLogic {
   cartsFor(k) {
     return Object.keys(this.CARTS).filter((id) => this.CARTS[id].platform === k && !this.state.used[id]);
   }
-  mk(cartId, elapsed) {
-    return { key: this.CARTS[cartId].orderNo, cartId, elapsed, date: this.nowLabel() };
-  }
+  // Demo panel (VITE_DEMO_TOOLS): jumps between screens using the signed-in account's data.
   jump(k) {
     this.clearTimers();
-    const none = { chowdeck: false, glovo: false, heyfood: false };
-    const base = {
-      ...this.init(),
-      phone: '8034127765',
-      connected: none,
-      uploaded: { place: true, chilli: true, cr: true, suya: true, mama: true },
-      demoOpen: true,
-      notif: this.state.notif,
-    };
-    const ss = this.stepSec();
-    const ord = (id, el, extra = {}) => ({
-      orders: [this.mk(id, el)],
-      used: { [id]: true },
-      orderKey: this.CARTS[id].orderNo,
-      ...extra,
-    });
     const P = {
       splash: { ...this.init(), demoOpen: false },
-      onboard: { ...this.init(), stack: ['onboard'], demoOpen: true },
-      phone: { stack: ['onboard', 'phone'], phone: '', connected: none },
-      otp: { stack: ['onboard', 'phone', 'otp'], connected: none },
-      notify: { stack: ['notify'], connected: none },
-      method: { stack: ['method'], connected: none },
-      connect: { stack: ['method', 'connect'], connected: none },
+      onboard: { stack: ['onboard'] },
+      phone: { stack: ['onboard', 'phone'], phone: '' },
+      otp: { stack: ['onboard', 'phone', 'otp'] },
+      notify: { stack: ['notify'] },
+      method: { stack: ['method'] },
+      connect: { stack: ['method', 'connect'] },
       home: { stack: ['home'] },
-      homeEmpty: { stack: ['home'], uploaded: {} },
-      upload: { stack: ['home', 'method', 'upload'], shot: true },
-      quote: { stack: ['home', 'quote'], shotAdded: true },
-      review: { stack: ['home', 'review'], shotSample: 'review' },
-      unreadable: { stack: ['home', 'method', 'upload', 'unreadable'], shot: true, shotSample: 'blurry' },
+      coverage: { stack: ['home', 'method', 'coverage'] },
+      upload: { stack: ['home', 'method', 'upload'] },
       cart: { stack: ['home', 'cart'] },
       checkout: { stack: ['home', 'cart', 'checkout'] },
-      pay: { stack: ['home', 'cart', 'checkout', 'pay'] },
-      paid: { stack: ['home', 'paid'], ...ord('place', 0) },
-      track: { stack: ['home', 'tracking'], ...ord('place', 0) },
-      trackRider: { stack: ['home', 'tracking'], ...ord('place', this.stepSec() * 4 + 1) },
-      trackPartial: { stack: ['home', 'tracking'], cartId: 'chilli', ...ord('chilli', 0) },
-      trackDeclined: {
-        stack: ['home', 'tracking'],
-        cartId: 'cr',
-        connected: { chowdeck: true, glovo: true, heyfood: false },
-        ...ord('cr', 0),
-      },
-      orders: { stack: ['orders'], ...ord('place', this.stepSec() * 2) },
-      profile: { stack: ['profile'] },
-      coverage: { stack: ['home', 'method', 'coverage'] },
-      nocover: { stack: ['home', 'method', 'coverage', 'nocover'], address: 'far' },
-      checkcart: {
-        stack: ['home', 'method', 'upload', 'checkcart'],
-        shot: true,
-        cc: this.ccInit(),
-        shotTime: this.nowLabel().replace('Today, ', ''),
-      },
-      notonwiz: { stack: ['home', 'method', 'upload', 'notonwiz'], shot: true, shotSample: 'notonwiz' },
-      branch: { stack: ['home', 'method', 'upload', 'branch'], shot: true, shotSample: 'branch' },
-      issueAlert: { stack: ['home', 'tracking'], cartId: 'mama', ...ord('mama', ss) },
-      issueMore: {
-        stack: ['home', 'tracking', 'issue', 'issueSum'],
-        cartId: 'mama',
-        ...ord('mama', ss),
-        issueOpt: 1,
-        issueMode: 'swap',
-        issueResponded: true,
-      },
-      issueLess: {
-        stack: ['home', 'tracking', 'issue', 'issueSum'],
-        cartId: 'mama',
-        ...ord('mama', ss),
-        issueOpt: 0,
-        issueMode: 'swap',
-        issueResponded: true,
-      },
-      issueNoResp: { stack: ['home', 'tracking'], cartId: 'mama', ...ord('mama', ss), issueLeft: 6 },
-      topup: {
-        stack: ['home', 'tracking', 'issue', 'issueSum', 'topup'],
-        cartId: 'mama',
-        ...ord('mama', ss),
-        issueOpt: 1,
-        issueMode: 'swap',
-        issueResponded: true,
-      },
-      topupExpired: {
-        stack: ['home', 'tracking', 'issue', 'issueSum', 'topup'],
-        cartId: 'mama',
-        ...ord('mama', ss),
-        issueOpt: 1,
-        issueMode: 'swap',
-        issueResponded: true,
-        topLeft: 4,
-      },
-      refundDone: {
-        stack: ['home', 'orderDetail'],
-        cartId: 'mama',
-        orders: [
-          {
-            ...this.mk('mama', ss * 7),
-            issueDone: true,
-            change: { name: 'Beef', price: 1500, diff: -500, paid: 0 },
-            refund: { amt: 500, t: ss * 2 },
-          },
-        ],
-        used: { mama: true },
-        orderKey: 'WZ-48218',
-      },
       rain: { stack: ['home', 'cart', 'checkout'], rain: true },
-      noRider: {
-        stack: ['home', 'tracking'],
-        orders: [{ ...this.mk('place', ss * 3), noRider: true }],
-        used: { place: true },
-        orderKey: 'WZ-48213',
-      },
-      delivered: { stack: ['home', 'tracking'], ...ord('place', ss * 7) },
-      report: {
-        stack: ['home', 'tracking', 'report'],
-        ...ord('place', ss * 7),
-        rp: { step: 1, kind: null, items: {}, photos: 0, res: 'Refund' },
-      },
+      orders: { stack: ['orders'] },
+      profile: { stack: ['profile'] },
     };
-    this.setState({ ...base, ...P[k], dir: 'fade' });
-    if (k === 'review') this.scheduleReview();
-    if (k === 'issueAlert')
-      this.showBanner({
-        title: 'Your order needs your attention',
-        body: "An item isn't available. Choose a replacement in 5 min.",
-        orderKey: 'WZ-48218',
-        issue: true,
-      });
-    if (k === 'topup' || k === 'topupExpired')
-      this.setState({ topPhase: 'waiting', topLeft: k === 'topup' ? 600 : 4 });
-  }
-  scheduleReview() {
-    this.later(() => {
-      this.setState({ shotAdded: true });
-      if (this.state.notif)
-        this.showBanner({
-          title: 'Your quote is ready',
-          body: 'Kilimanjaro: pay ₦8,400 instead of ₦9,800.',
-          quote: true,
-        });
-      else this.toast('Your quote is ready');
-    }, 6000);
+    this.setState({ ...this.init(), demoOpen: true, notif: this.state.notif, ...P[k], dir: 'fade' });
   }
   copy(v) {
     try {
@@ -877,8 +823,8 @@ export default class ConsumerLogic extends DCLogic {
     if (phone.length < 10 || this.state.sending) return;
     this.setState({ sending: true });
     try {
-      await api.requestOtp(phone);
-      this.setState({ sending: false, code: '' });
+      const res = await api.requestOtp(phone);
+      this.setState({ sending: false, code: '', challengeId: res?.challengeId });
       this.nav('otp');
       this.toast('Code sent');
     } catch (e) {
@@ -893,10 +839,17 @@ export default class ConsumerLogic extends DCLogic {
     if (v.length !== 6) return;
     this.setState({ verifying: true });
     try {
-      const res = await api.verifyOtp(this.state.phone, v);
-      customerSession.set({ token: res.token, user: res.user, expiresAt: res.expiresAt });
+      const res = await api.verifyOtp(this.state.challengeId, v);
+      customerSession.set({
+        token: res.token,
+        refreshToken: res.refreshToken,
+        user: res.user,
+        expiresAt: res.expiresAt,
+      });
       this._hadSession = true;
       this.setState({ verifying: false, code: '', stack: ['notify'], dir: 'fwd' });
+      this.reloadData().catch((e) => this.err(e));
+      this.listen();
     } catch (err) {
       this.setState({ verifying: false, code: '' });
       this.err(err);
@@ -904,7 +857,8 @@ export default class ConsumerLogic extends DCLogic {
   };
   resend = async () => {
     try {
-      await api.requestOtp(this.state.phone);
+      const res = await api.requestOtp(this.state.phone);
+      this.setState({ challengeId: res?.challengeId });
       this.toast('New code sent');
     } catch (e) {
       this.err(e);
@@ -937,8 +891,8 @@ export default class ConsumerLogic extends DCLogic {
     const k = this.state.connectTarget;
     api
       .requestPlatformOtp(k, this.state.cxPhone)
-      .then(() => {
-        this.setState({ connectPhase: 'otp', cxCode: '' });
+      .then((res) => {
+        this.setState({ connectPhase: 'otp', cxCode: '', cxChallenge: res?.challengeId });
         this.toast(this.PN[k] + ' sent you a code');
       })
       .catch((e) => this.err(e));
@@ -947,7 +901,10 @@ export default class ConsumerLogic extends DCLogic {
   cxResend = () =>
     api
       .requestPlatformOtp(this.state.connectTarget, this.state.cxPhone)
-      .then(() => this.toast('New code sent'))
+      .then((res) => {
+        this.setState({ cxChallenge: res?.challengeId });
+        this.toast('New code sent');
+      })
       .catch((e) => this.err(e));
   onCxCode = (e) => {
     const v = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -959,7 +916,8 @@ export default class ConsumerLogic extends DCLogic {
     if (this.state.connectPhase === 'loading') return;
     this.setState({ connectPhase: 'loading' });
     try {
-      await api.connectPlatform(k, { phone: this.state.cxPhone || '', code: this.state.cxCode || '' });
+      await api.connectPlatform(k, { challengeId: this.state.cxChallenge, code: this.state.cxCode || '' });
+      await this.reloadData();
     } catch (e) {
       this.setState({ connectPhase: 'otp', cxCode: '' });
       this.err(e);
@@ -1010,7 +968,17 @@ export default class ConsumerLogic extends DCLogic {
       sheet: null,
     });
     this.toast('Delivering to ' + label);
-    api.saveAddress({ id: key, label, line: s.newLine.trim(), note: s.newNote.trim() }).catch((e) => this.err(e));
+    api.saveAddress({ kind: s.newKind, label, line: s.newLine.trim(), note: s.newNote.trim() }).then(
+      (saved) => {
+        // Swap the temporary key for the saved address id.
+        if (!saved?.id || saved.id === key) return;
+        this.setState((st) => {
+          const { [key]: a, ...rest } = st.addrs;
+          return a ? { addrs: { ...rest, [saved.id]: a }, address: st.address === key ? saved.id : st.address } : {};
+        });
+      },
+      (e) => this.err(e),
+    );
   };
   closeSheet = () => {
     if (['soon', 'fee', 'cancel'].includes(this.state.sheet)) {
@@ -1025,22 +993,41 @@ export default class ConsumerLogic extends DCLogic {
     if (this.state.sheet === 'connect') this.setState({ cxCode: '' });
     this.setState({ sheet: null, addrForm: false });
   };
-  pickShot = () => this.setState({ shot: true });
+  pickShot = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg,image/webp';
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) {
+        this.toast('Use a PNG, JPG or WebP screenshot');
+        return;
+      }
+      this.shotFile = f;
+      if (this.state.shotImg) URL.revokeObjectURL(this.state.shotImg);
+      this.setState({ shot: true, shotImg: URL.createObjectURL(f) });
+    };
+    input.click();
+  };
   clearShot = () => this.setState({ shot: false });
   getDiscount = () => {
-    const smp = this.state.shotSample;
     this.setState({ shotTime: this.nowLabel().replace('Today, ', '') });
     this.nav('reading', 'fade');
-    api.readScreenshot({ sample: smp }).then(({ result }) => {
+    api.readScreenshot({ file: this.shotFile }).then(({ result, cart, branch, storeName }) => {
       if (this.top() !== 'reading') return;
+      if (cart) this.CARTS = { ...this.CARTS, shot: cart };
       if (result === 'clear') {
         this.setState({ cc: this.ccInit() });
         this.replaceTop('checkcart');
-      } else if (result === 'branch' || result === 'notonwiz') this.replaceTop(result);
-      else if (result === 'review') {
-        this.replaceTop('review');
-        this.scheduleReview();
-      } else this.replaceTop('unreadable');
+      } else if (result === 'branch') {
+        this.setState({ branch });
+        this.replaceTop('branch');
+      } else if (result === 'notonwiz') {
+        this.setState({ notOnStore: storeName || '' });
+        this.replaceTop('notonwiz');
+      } else if (result === 'review') this.replaceTop('review');
+      else this.replaceTop('unreadable');
     }, () => this.replaceTop('unreadable'));
   };
   retryShot = () => this.setState((s) => ({ shot: false, stack: s.stack.slice(0, -1), dir: 'back' }));
@@ -1049,6 +1036,8 @@ export default class ConsumerLogic extends DCLogic {
     this.nav('checkout');
   };
   quoteSave = () => {
+    const id = this.CARTS.shot && this.CARTS.shot.id;
+    if (id) api.saveCart(id).catch((e) => this.err(e));
     this.setState({ shotAdded: true });
     this.setRoot('home');
     this.toast('Saved to your carts');
@@ -1078,19 +1067,26 @@ export default class ConsumerLogic extends DCLogic {
   };
   refresh = () => {
     this.setState({ refreshing: true, pull: 0 });
-    api.refreshCarts().then(
-      () => {
-        this.setState({ refreshing: false });
-        this.toast('Your carts are up to date');
-      },
-      (e) => {
-        this.setState({ refreshing: false });
-        this.err(e);
-      },
-    );
+    api
+      .refreshCarts()
+      .then(() => this.reloadData())
+      .then(
+        () => {
+          this.setState({ refreshing: false });
+          this.toast('Your carts are up to date');
+        },
+        (e) => {
+          this.setState({ refreshing: false });
+          this.err(e);
+        },
+      );
   };
   checkCover = () => {
     const a = this.state.addrs[this.state.address];
+    if (!a) {
+      this.setState({ sheet: 'address' });
+      return;
+    }
     if (this.state.covChecking) return;
     this.setState({ covChecking: true });
     api.checkCoverage(a.line).then(
@@ -1112,7 +1108,7 @@ export default class ConsumerLogic extends DCLogic {
   };
   otherAddr = () => this.setState((s) => ({ stack: s.stack.slice(0, -1), dir: 'back', sheet: 'address' }));
   areaOf() {
-    const l = this.state.addrs[this.state.address].line;
+    const l = (this.state.addrs[this.state.address] || { line: '' }).line;
     return l.split(',').pop().split('·')[0].trim();
   }
   ccQuote = () => {
@@ -1128,12 +1124,21 @@ export default class ConsumerLogic extends DCLogic {
     this.replaceTop('checkcart');
   };
   notifyStore = () => {
-    this.setState((s) => ({ notified: { ...s.notified, mpx: true } }));
-    this.toast("We'll tell you when Mama Put Express joins");
-    api.joinWaitlist({ kind: 'store', value: 'Mama Put Express' }).catch(() => {});
+    const name = this.state.notOnStore || 'this store';
+    this.setState((s) => ({ notified: { ...s.notified, ['store_' + name]: true } }));
+    this.toast("We'll tell you when " + name + ' joins');
+    api.joinWaitlist({ kind: 'store', value: name }).catch(() => {});
   };
   openFee = () => this.setState({ sheet: 'fee' });
-  goIssue = () => this.setState((s) => ({ stack: [...s.stack, 'issue'], dir: 'fwd', banner: null }));
+  goIssue = () => {
+    this.setState((s) => ({ stack: [...s.stack, 'issue'], dir: 'fwd', banner: null }));
+    const o = this.issueOrder();
+    if (o)
+      api.issueOptions(o.key).then(
+        (r) => this.setState({ issueOpts: (r && r.options) || [] }),
+        (e) => this.err(e),
+      );
+  };
   chooseRepl = () => {
     if (this.state.issueOpt == null) {
       this.toast('Pick a replacement first');
@@ -1174,20 +1179,26 @@ export default class ConsumerLogic extends DCLogic {
   shotForOrder = () => {
     this.setState({ shot: false, issueResponded: true });
     this.nav('upload');
-    this.toast('New screenshot will be attached to WZ-48218');
+    const o = this.issueOrder();
+    this.toast(o ? 'New screenshot will be attached to ' + o.key : 'Upload a new screenshot');
   };
   sumConfirm = () => {
     const c = this.sumCalc(),
       o = this.issueOrder();
     if (!o) return;
     if (c.eff > 0) {
-      this.setState({ topLeft: 600, topPhase: 'waiting' });
-      this.nav('topup');
-      this.showBanner({
-        title: 'Pay ' + this.fmt(c.eff) + ' to complete your order',
-        body: 'Send it to your Nova Pay top-up account.',
-        topup: true,
-      });
+      api.requestTopup(o.key, c.eff).then(
+        (top) => {
+          this.setState({ top, topLeft: top.secondsLeft || 600, topPhase: 'waiting' });
+          this.nav('topup');
+          this.showBanner({
+            title: 'Pay ' + this.fmt(c.eff) + ' to complete your order',
+            body: 'Send it to your Nova Pay top-up account.',
+            topup: true,
+          });
+        },
+        (e) => this.err(e),
+      );
     } else if (c.eff < 0)
       this.resolveIssue(o.key, { name: c.name, price: c.price, diff: c.eff, paid: 0 }, -c.eff, {
         title: 'Order updated',
@@ -1195,7 +1206,7 @@ export default class ConsumerLogic extends DCLogic {
       });
     else this.resolveIssue(o.key, { name: c.name, price: c.price, diff: 0, paid: 0 }, 0, null);
   };
-  copyTopAcct = () => this.copy('9012482184');
+  copyTopAcct = () => this.copy((this.state.top && this.state.top.acct) || '');
   topSent = () => {
     this.setState({ topPhase: 'confirming' });
     const o = this.issueOrder();
@@ -1217,11 +1228,12 @@ export default class ConsumerLogic extends DCLogic {
       });
   };
   topRemove = () => {
-    const o = this.issueOrder();
+    const o = this.issueOrder(),
+      base = this.sumCalc().base;
     if (o)
-      this.resolveIssue(o.key, { name: null, diff: -2000, paid: 0 }, 2000, {
+      this.resolveIssue(o.key, { name: null, diff: -base, paid: 0 }, base, {
         title: 'Item removed',
-        body: '₦2,000 refund on the way via Nova Pay.',
+        body: this.fmt(base) + ' refund on the way via Nova Pay.',
       });
   };
   refundNoRider = () => {
@@ -1283,50 +1295,92 @@ export default class ConsumerLogic extends DCLogic {
   goCheckout = () => this.nav('checkout');
   openAddress = () => this.setState({ sheet: 'address' });
   openNova = () => this.setState({ sheet: 'nova' });
-  startPay = () => {
-    this.setState({ payLeft: 1800, payPhase: 'waiting' });
-    this.nav('pay');
+  // Creates the order (re-quoted for the delivery address) and opens the
+  // transfer screen with its account details.
+  startPay = async () => {
+    if (this.state.starting) return;
+    const id = this.state.cartId,
+      c = this.CARTS[id];
+    this.setState({ starting: true });
+    try {
+      const pay = await api.startOrder({ cartId: c.id || id, addressId: this.state.address }, this.idemKey(id));
+      this.CARTS = { ...this.CARTS, [id]: { ...this.CARTS[id], orderNo: pay.orderNo, ref: pay.ref, acct: pay.acct } };
+      this.setState({ starting: false, payLeft: pay.secondsLeft || 1800, payPhase: 'waiting' });
+      this.nav('pay');
+    } catch (e) {
+      this.setState({ starting: false });
+      this.err(e);
+    }
   };
   copyAcct = () => this.copy(this.CARTS[this.state.cartId].acct);
   copyAmount = () => this.copy(String(this.cartView(this.state.cartId).oursN));
   iSent = () => {
     this.setState({ payPhase: 'confirming' });
-    const cart = this.cartView(this.state.cartId);
-    api.confirmPayment({ cartId: cart.id, orderNo: cart.orderNo, ref: cart.ref, amount: cart.oursN }).then(() => {
-      if (this.top() !== 'pay') return;
-      const id = this.state.cartId,
-        o = this.mk(id, 0);
-      this.setState((s) => ({
-        orders: [o, ...s.orders.filter((x) => x.key !== o.key)],
-        used: { ...s.used, [id]: true },
-        orderKey: o.key,
-        payPhase: 'waiting',
-        stack: ['home', 'paid'],
-        dir: 'fade',
-      }));
-    }, (e) => {
-      this.setState({ payPhase: 'waiting' });
-      this.err(e);
-    });
+    const cart = this.cartView(this.state.cartId),
+      raw = this.CARTS[this.state.cartId];
+    api
+      .confirmPayment({ cartId: cart.id, orderNo: raw.orderNo, ref: raw.ref, amount: cart.oursN })
+      .then(() => api.order(raw.orderNo))
+      .then(
+        (o) => {
+          if (this.top() !== 'pay') return;
+          const id = this.state.cartId;
+          if (this.idem) delete this.idem[id];
+          this.setState((s) => ({
+            orders: [o, ...s.orders.filter((x) => x.key !== o.key)],
+            used: { ...s.used, [id]: true },
+            orderKey: o.key,
+            payPhase: 'waiting',
+            stack: ['home', 'paid'],
+            dir: 'fade',
+          }));
+        },
+        (e) => {
+          this.setState({ payPhase: 'waiting' });
+          this.err(e);
+        },
+      );
   };
   cancelOrder = () => {
+    const c = this.CARTS[this.state.cartId];
+    if (c && c.orderNo) api.cancelOrder(c.orderNo).catch((e) => this.err(e));
+    if (this.idem) delete this.idem[this.state.cartId];
     this.setRoot('home');
     this.toast('Order cancelled');
   };
-  retryPay = () => this.setState({ payLeft: 1800, payPhase: 'waiting' });
+  retryPay = () => {
+    const id = this.state.cartId,
+      c = this.CARTS[id];
+    api.retryPayment(c.orderNo).then(
+      (pay) => {
+        this.CARTS = { ...this.CARTS, [id]: { ...this.CARTS[id], ref: pay.ref || c.ref, acct: pay.acct || c.acct } };
+        this.setState({ payLeft: pay.secondsLeft || 1800, payPhase: 'waiting' });
+      },
+      (e) => this.err(e),
+    );
+  };
   trackOrder(key) {
     this.setState({ orderKey: key, stack: ['home', 'tracking'], dir: 'fwd', banner: null });
+    this.refreshOrder(key);
   }
   trackCurrent = () => this.trackOrder(this.state.orderKey);
   trackDetail = () => this.nav('tracking');
   openDetail = () => this.nav('orderDetail');
-  callRider = () => this.toast('Calling Emeka O.…');
+  callRider = () =>
+    api.callRider(this.state.orderKey).then(
+      (res) => {
+        if (res && res.phone) window.location.href = 'tel:' + res.phone;
+        else this.toast("Couldn't reach your rider. Try again.");
+      },
+      (e) => this.err(e),
+    );
   getHelp = () => this.toast('Opening WhatsApp support…');
   bannerTap = () => {
     const b = this.state.banner;
     if (!b) return;
     if (b.issue) {
-      this.setState({ banner: null, orderKey: b.orderKey, stack: ['home', 'tracking', 'issue'], dir: 'fwd' });
+      this.setState({ banner: null, orderKey: b.orderKey, stack: ['home', 'tracking'] });
+      this.goIssue();
       return;
     }
     if (b.topup) {
@@ -1345,38 +1399,24 @@ export default class ConsumerLogic extends DCLogic {
     api.updatePreferences({ promotions: this.state.promos }).catch((e) => this.err(e));
   };
   logout = () => {
-    api.logout().catch(() => {});
+    const ses = customerSession.get();
+    api.logout(ses?.refreshToken, ses?.token).catch(() => {});
     this._hadSession = false;
     customerSession.clear();
-    this.clearTimers();
-    this.setState({ ...this.init(), demoOpen: this.state.demoOpen });
+    this.signedOut();
+    this.reloadData().catch(() => {});
   };
   toggleDemo = () => this.setState((s) => ({ demoOpen: !s.demoOpen }));
   resetDemo = () => {
     this.clearTimers();
     this.setState({ ...this.init(), demoOpen: true });
   };
-  expireTimer = () => {
-    this.jump('pay');
-    this.setState({ payLeft: 5 });
-  };
+  expireTimer = () => this.setState({ payLeft: 5 });
 
   renderVals() {
     if (!window.__wzTick)
       window.__wzTick = setInterval(() => window.__wzSelf && window.__wzSelf.tick(), 1000);
     window.__wzSelf = this;
-    try {
-      const snap = JSON.stringify({
-        orders: this.state.orders.map((o) => {
-          const d = this.derive(o);
-          return { key: o.key, cartId: o.cartId, step: d.step, declined: d.declined };
-        }),
-      });
-      if (snap !== this._bridge) {
-        this._bridge = snap;
-        localStorage.setItem('wheez:bridge', snap);
-      }
-    } catch (e) {}
     const s = this.state,
       top = this.top(),
       C = this.CARTS,
@@ -1425,19 +1465,15 @@ export default class ConsumerLogic extends DCLogic {
       fg: sel ? '#1E1E1E' : '#8A8784',
       sh: sel ? '0 1px 3px rgba(0,0,0,.1)' : 'none',
     });
-    const phoneFmt = s.phone
-      ? s.phone.replace(/^0/, '').replace(/(\d{3})(\d{3})(\d+)/, '$1 $2 $3')
-      : '803 412 7765';
+    const phoneFmt = s.phone ? s.phone.replace(/^0/, '').replace(/(\d{3})(\d{3})(\d+)/, '$1 $2 $3') : '';
 
-    const platforms = ['chowdeck', 'glovo', 'heyfood']
-      .filter((k) => this.admPlat(k))
-      .map((k) => {
+    const platforms = this.platformIds().map((k) => {
         const con = !!s.connected[k];
         return {
           key: k,
           name: this.PN[k],
           initials: this.PN[k][0],
-          ...this.LOGO[k],
+          ...(this.LOGO[k] || {}),
           desc: this.DESC[k],
           pill: con ? 'Connected' : 'Connect',
           pillBg: con ? '#E6F3EB' : '#1E1E1E',
@@ -1445,15 +1481,13 @@ export default class ConsumerLogic extends DCLogic {
           open: () => (con ? this.toast(this.PN[k] + ' is already connected') : this.openConnect(k, 'home')),
         };
       });
-    const profApps = ['chowdeck', 'glovo', 'heyfood']
-      .filter((k) => this.admPlat(k))
-      .map((k) => {
+    const profApps = this.platformIds().map((k) => {
         const con = !!s.connected[k],
           n = this.cartsFor(k).length;
         return {
           name: this.PN[k],
           initials: this.PN[k][0],
-          ...this.LOGO[k],
+          ...(this.LOGO[k] || {}),
           statusText: 'Linking coming soon · use screenshots',
           statusColor: '#8A8784',
           btnLabel: s.notified['app_' + k] ? 'Notified' : 'Notify me',
@@ -1480,47 +1514,27 @@ export default class ConsumerLogic extends DCLogic {
         ch: (s.cxCode || '')[i] || '',
         bd: (s.cxCode || '').length === 6 ? '#5DAA7D' : i === (s.cxCode || '').length ? O : 'transparent',
       })),
-      name: this.PN[ct],
-      initials: this.PN[ct][0],
-      ...this.LOGO[ct],
+      name: this.PN[ct] || '',
+      initials: (this.PN[ct] || ' ')[0],
+      ...(this.LOGO[ct] || {}),
       idle: s.connectPhase === 'idle',
       loading: s.connectPhase === 'loading',
       success: s.connectPhase === 'success',
       foundText: cn + ' cart' + (cn === 1 ? '' : 's') + ' found',
     };
 
-    const shotItems = C.shot.items.map((i) => ({
-      qty: i[0],
-      name: i[1],
-      price: this.fmt(i[3] + (i[1] === 'Coke' ? 0 : 0)),
-    }));
+    // The picked screenshot, shown in the phone frame.
     const shotV = {
-      store:
-        s.shotSample === 'notonwiz'
-          ? 'Mama Put Express · Ajah'
-          : s.shotSample === 'branch'
-            ? 'Kilimanjaro · Ajah'
-            : 'Kilimanjaro · Lekki',
-      blur: s.shotSample === 'blurry' ? 'blur(3.5px)' : 'none',
-      lines: s.shotSample === 'review' ? shotItems.slice(0, 2) : shotItems,
-      showTotal: s.shotSample !== 'review',
-      cropped: s.shotSample === 'review',
+      img: s.shotImg ? 'url(' + s.shotImg + ')' : 'none',
+      hasImg: !!s.shotImg,
+      store: '',
+      blur: 'none',
+      lines: [],
+      showTotal: false,
+      cropped: false,
     };
-    const smp = [
-      ['clear', 'Clear', 'Clear → quote'],
-      ['review', 'Cropped', 'Cropped → review'],
-      ['blurry', 'Blurry', "Blurry → can't read"],
-    ];
-    const shotSegs = smp.map(([k, l]) => ({
-      label: l,
-      ...seg(s.shotSample === k),
-      onClick: () => this.setState({ shotSample: k }),
-    }));
-    const outcomeSegs = smp.map(([k, l]) => ({
-      label: l,
-      ...seg(s.shotSample === k),
-      onClick: () => this.setState({ shotSample: k }),
-    }));
+    const shotSegs = [];
+    const outcomeSegs = [];
 
     const avail = Object.keys(C).filter(
       (id) => !s.used[id] && (id === 'shot' ? s.shotAdded : !!s.uploaded[id]),
@@ -1553,15 +1567,11 @@ export default class ConsumerLogic extends DCLogic {
     const mm = Math.floor(s.payLeft / 60),
       ss = s.payLeft % 60;
     const cur = s.orders.find((o) => o.key === s.orderKey);
-    const trk = this.orderView(cur || this.mk(s.cartId, 0));
-    const past = this.PAST.find((p) => p.key === s.orderKey);
-    const det = cur ? trk : past ? this.pastView(past) : trk;
+    const trk = this.orderView(cur || null);
+    const det = trk;
 
     const createdViews = s.orders.map((o) => this.orderView(o));
-    const listSrc =
-      s.ordersTab === 'Active'
-        ? createdViews.filter((v) => v.active)
-        : createdViews.filter((v) => v.done).concat(this.PAST.map((p) => this.pastView(p)));
+    const listSrc = s.ordersTab === 'Active' ? createdViews.filter((v) => v.active) : createdViews.filter((v) => v.done);
     const orderList = listSrc.map((v) => ({
       name: v.name,
       date: v.date,
@@ -1583,8 +1593,9 @@ export default class ConsumerLogic extends DCLogic {
     }));
 
     const savingsN =
-      this.PAST.reduce((a, p) => a + p.save, 0) +
-      createdViews.filter((v) => v.delivered).reduce((a, v) => a + v.saveN, 0);
+      this.DATA.savingsTotal != null
+        ? this.DATA.savingsTotal
+        : createdViews.filter((v) => v.delivered).reduce((a, v) => a + v.saveN, 0);
     const navDefs = [
       ['home', 'Home', 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
       ['orders', 'Orders', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
@@ -1633,70 +1644,28 @@ export default class ConsumerLogic extends DCLogic {
       },
       {
         title: 'Screenshot',
-        items: [
-          J('Coverage check', 'coverage'),
-          J('Not covered', 'nocover'),
-          J('Upload', 'upload'),
-          J('Check your cart', 'checkcart'),
-          J('Quote', 'quote'),
-          J('Store not on wheez', 'notonwiz'),
-          J('Different branch', 'branch'),
-          J('Under review', 'review'),
-          J("Couldn't read", 'unreadable'),
-        ],
+        items: [J('Coverage check', 'coverage'), J('Upload', 'upload')],
       },
       {
         title: 'Shop and pay',
-        items: [
-          J('Home', 'home'),
-          J('Home empty', 'homeEmpty'),
-          J('Cart', 'cart'),
-          J('Checkout', 'checkout'),
-          J('Nova Pay', 'pay'),
-          J('Paid', 'paid'),
-        ],
-      },
-      {
-        title: 'Tracking',
-        items: [
-          J('Store checking', 'track'),
-          J('Rider en route', 'trackRider'),
-          J('Partial refund', 'trackPartial'),
-          J('Declined', 'trackDeclined'),
-          J('No rider found', 'noRider'),
-          J('Rainy day', 'rain'),
-        ],
-      },
-      {
-        title: 'Item issue',
-        items: [
-          J('Issue alert', 'issueAlert'),
-          J('Swap costs more', 'issueMore'),
-          J('Swap costs less', 'issueLess'),
-          J('No response', 'issueNoResp'),
-          J('Top-up', 'topup'),
-          J('Top-up expired', 'topupExpired'),
-          J('Refund completed', 'refundDone'),
-        ],
-      },
-      {
-        title: 'After delivery',
-        items: [J('Delivered + rating', 'delivered'), J('Report a problem', 'report')],
+        items: [J('Home', 'home'), J('Cart', 'cart'), J('Checkout', 'checkout'), J('Rainy day', 'rain')],
       },
       { title: 'Account', items: [J('Orders', 'orders'), J('Profile', 'profile')] },
     ];
     const iss = this.issueOrder(),
       il = s.issueLeft,
       itm = Math.floor(il / 60) + ':' + String(il % 60).padStart(2, '0');
+    const sc = this.sumCalc();
     const iv = {
-      store: "Mama Tee's",
-      key: iss ? iss.key : 'WZ-48218',
+      store: iss ? iss.name : '',
+      key: iss ? iss.key : '',
       timerText: s.issueResponded ? 'Responded' : 'Respond in ' + itm,
       timerBg: s.issueResponded ? '#E6F3EB' : il < 60 ? '#FDE3D8' : '#FFE7B3',
       timerFg: s.issueResponded ? '#2F7A50' : il < 60 ? '#B5321C' : '#7A4B00',
-      sysText: "Chicken (1) isn't available at Mama Tee's.",
-      opts: this.OPTS.map(([n, pr], i) => {
-        const d = pr - 2000,
+      sysText: iss ? sc.item + ' (' + parseInt(sc.itemQty || '1') + ") isn't available at " + iss.name + '.' : '',
+      placeholder: 'Message ' + (iss ? iss.name : 'the store'),
+      opts: s.issueOpts.map(([n, pr], i) => {
+        const d = pr - sc.base,
           sel = s.issueOpt === i;
         return {
           name: n,
@@ -1705,7 +1674,7 @@ export default class ConsumerLogic extends DCLogic {
             Math.abs(d) < 100
               ? this.fmt(d) + " more · we'll cover it"
               : d < 0
-                ? this.fmt(-d) + ' less than chicken'
+                ? this.fmt(-d) + ' less than ' + sc.item.toLowerCase()
                 : this.fmt(d) + ' more',
           diffColor: d < 0 || Math.abs(d) < 100 ? '#2F7A50' : '#B06A00',
           bd: sel ? O : '#EEEBE7',
@@ -1723,10 +1692,12 @@ export default class ConsumerLogic extends DCLogic {
         radius: m.me ? '18px 18px 6px 18px' : '18px 18px 18px 6px',
       })),
       chooseBg: s.issueOpt == null ? '#F5B8A0' : O,
-      chooseLabel: s.issueOpt == null ? 'Choose replacement' : 'Choose ' + this.OPTS[s.issueOpt][0],
+      chooseLabel:
+        s.issueOpt == null || !s.issueOpts[s.issueOpt] ? 'Choose replacement' : 'Choose ' + s.issueOpts[s.issueOpt][0],
     };
-    const sc = this.sumCalc();
     const is = {
+      oldLine: sc.itemQty + ' ' + sc.item,
+      oldPrice: this.fmt(sc.base),
       hasNew: sc.swap,
       newName: sc.name || '',
       newPrice: this.fmt(sc.price),
@@ -1760,11 +1731,12 @@ export default class ConsumerLogic extends DCLogic {
       cta: sc.eff > 0 ? 'Pay ' + this.fmt(sc.eff) : sc.eff < 0 ? 'Confirm change' : 'Continue',
     };
     const tl = s.topLeft;
+    const tpd = s.top || {};
     const tp = {
-      amount: this.fmt(Math.max(sc.eff, 0) || 500),
-      acct: '901 248 2184',
-      key: 'WZ-48218',
-      ref: 'NP-482184-T1',
+      amount: this.fmt(Math.max(sc.eff, 0)),
+      acct: String(tpd.acct || '').replace(/(\d{3})(\d{3})(\d+)/, '$1 $2 $3'),
+      key: iss ? iss.key : '',
+      ref: tpd.ref || '',
       timer: String(Math.floor(tl / 60)).padStart(2, '0') + ':' + String(tl % 60).padStart(2, '0'),
       timerColor: tl < 60 ? '#D9452B' : '#1E1E1E',
       waiting: s.topPhase === 'waiting',
@@ -1773,7 +1745,7 @@ export default class ConsumerLogic extends DCLogic {
       expired: s.topPhase === 'expired',
     };
     const rpS = s.rp,
-      rpOrder = this.orderView(cur || this.mk(s.cartId, 0)),
+      rpOrder = this.orderView(cur || null),
       needPh = this.rpNeedPhoto();
     const rpItemsOk = Object.values(rpS.items).some(Boolean),
       rpOk = rpS.step === 2 ? rpItemsOk : rpS.step === 3 ? !needPh || rpS.photos > 0 : true;
@@ -1864,8 +1836,18 @@ export default class ConsumerLogic extends DCLogic {
       rp,
       ccItems,
       ccTotal,
-      ccBranch:
-        s.shotSample === 'branch' ? 'Admiralty Way branch · 2.4 km' : 'Admiralty Way, Lekki Phase 1 · 1.6 km',
+      ccBranch: C.shot.addr,
+      branchV: {
+        store: C.shot.name,
+        to: C.shot.addr,
+        from: s.branch ? s.branch.from + (s.branch.fromKm != null ? ' · ' + s.branch.fromKm + ' km' : '') : '',
+        text:
+          'Available from ' +
+          C.shot.name +
+          (C.shot.addr ? ', ' + C.shot.addr : '') +
+          '.' +
+          (s.branch && s.branch.from ? ' Your cart was from ' + s.branch.from + '.' : ''),
+      },
       ccQuote: this.ccQuote,
       coverCta: s.covChecking ? 'Checking your area…' : 'Continue',
       checkCover: this.checkCover,
@@ -1875,26 +1857,15 @@ export default class ConsumerLogic extends DCLogic {
       notifyBg: s.notified[area] ? '#5DAA7D' : O,
       notifyArea: this.notifyArea,
       otherAddr: this.otherAddr,
-      similar: [
-        ['place', '2.1 km', '4.7'],
-        ['chilli', '3.4 km', '4.6'],
-        ['suya', '4.0 km', '4.5'],
-      ].map(([id, km, r]) => {
-        const v = this.cartView(id);
-        return {
-          name: v.name,
-          initials: v.initials,
-          bgImg: v.bgImg,
-          meta: km + ' · ★ ' + r + ' · ' + v.cat,
-          open: () => {
-            this.setState((st) => ({ uploaded: { ...st.uploaded, [id]: true } }));
-            this.openCart(id);
-          },
-        };
-      }),
+      // The API doesn't suggest nearby stores yet.
+      similar: [],
+      notOnSub: "We can't price this cart yet.",
+      notOnTitle: (s.notOnStore || 'This store') + " isn't on wheez yet",
       notifyStore: this.notifyStore,
-      notifyStoreLabel: s.notified.mpx ? "You're on the list" : 'Notify me when Mama Put Express joins',
-      notifyStoreBg: s.notified.mpx ? '#5DAA7D' : O,
+      notifyStoreLabel: s.notified['store_' + (s.notOnStore || 'this store')]
+        ? "You're on the list"
+        : 'Notify me when ' + (s.notOnStore || 'this store') + ' joins',
+      notifyStoreBg: s.notified['store_' + (s.notOnStore || 'this store')] ? '#5DAA7D' : O,
       branchOk: this.branchOk,
       rain: s.rain,
       eta: s.rain ? '60–80 min' : '45–60 min',
@@ -1995,20 +1966,20 @@ export default class ConsumerLogic extends DCLogic {
       notifAsk: !!s.notifAsk,
       goProfile: this.goProfile,
       ...(() => {
-        const ad = this.admRead(),
-          bs = ad ? ad.banners.filter((b) => b.img) : [];
+        const bs = (this.DATA.banners || []).filter((b) => b.img);
         return {
           hasPromos: bs.length > 0,
           promos: bs.map((b) => ({
-            name: b.name,
+            name: b.name || '',
             bgImg: 'url(' + b.img + ')',
             w: bs.length > 1 ? '300px' : '350px',
             open: () => {
-              if (b.linkType === 'url') {
-                window.open(b.url, '_blank');
-                this.toast('Opening ' + b.url.replace(/^https?:\/\//, ''));
-              } else if (['orders', 'profile', 'home'].includes(b.target)) this.setRoot(b.target);
-              else this.nav(b.target);
+              const l = b.link || '';
+              if (/^https?:\/\//.test(l)) {
+                window.open(l, '_blank');
+                this.toast('Opening ' + l.replace(/^https?:\/\//, ''));
+              } else if (['orders', 'profile', 'home'].includes(l)) this.setRoot(l);
+              else if (l) this.nav(l);
             },
           })),
         };
@@ -2059,7 +2030,7 @@ export default class ConsumerLogic extends DCLogic {
       filteredEmpty: avail.length > 0 && visible.length === 0,
       cv,
       goCheckout: this.goCheckout,
-      addr: s.addrs[s.address],
+      addr: s.addrs[s.address] || { label: 'Add an address', line: '' },
       openAddress: this.openAddress,
       openNova: this.openNova,
       startPay: this.startPay,
