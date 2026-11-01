@@ -11,7 +11,7 @@ The web frontend for Wheez. It is a React 18 + Vite 5 multi-page app that holds 
 
 Three design files are not built: `Wheez App Flow.dc.html` is a static storyboard, and `Wheez Prototype (before item-issue update).dc.html` and `Wheez Vendor (before lean redesign).dc.html` are older versions. Brand and legal copy rules are in `../templatev3/CLAUDE.md`.
 
-Everything currently runs on **static JSON data** (`src/mocks/`). Switching to the live API is a build setting, described in [Data and the API](#data-and-the-api).
+All four surfaces call the **live API** (`VITE_API_BASE_URL`). The few calls the backend has no endpoint for yet are answered by small mock handlers until it does; see [Data and the API](#data-and-the-api).
 
 ---
 
@@ -41,7 +41,7 @@ Requirements: **Node 20+** and npm.
 
 ```bash
 npm install
-cp .env.example .env.local      # optional; the defaults run fully on mock data
+cp .env.example .env.local      # set VITE_API_BASE_URL to the API you develop against
 npm run dev
 ```
 
@@ -71,9 +71,8 @@ Vite inlines these **at build time**. Changing them means rebuilding. The deploy
 | Variable               | Default | Purpose                                                                                     |
 | ---------------------- | ------- | ------------------------------------------------------------------------------------------- |
 | `VITE_API_BASE_URL`    | `""`    | API origin, e.g. `https://api.wheez.co`, no trailing slash. Empty means same origin.          |
-| `VITE_USE_MOCKS`       | `true`  | `true`: every API call is answered from the JSON fixtures. `false`: calls go to the live API. |
-| `VITE_MOCK_LATENCY_MS` | `500`   | Default latency for mock responses. Some mocks use the design's own timings instead.         |
-| `VITE_DEMO_TOOLS`      | `true`  | Shows the design's Demo panels and demo-only hints. Turn it off for production.               |
+| `VITE_MOCK_LATENCY_MS` | `500`   | Latency for calls answered by mocks (endpoints the backend doesn't have yet).                 |
+| `VITE_DEMO_TOOLS`      | `false` | `true` shows the design's Demo panels (screen jumps only; they never add data).               |
 
 For local development, put overrides in `.env.local`. It is git-ignored, and `.env.example` documents every variable. The values are read in `src/lib/config.js`.
 
@@ -103,23 +102,23 @@ frontend/
 │   │   ├── http.js            fetch wrapper: JSON, Bearer token, ApiError, 401 → sign out
 │   │   ├── auth/session.js    Persistent sessions: customerSession, vendorSession, adminSession
 │   │   └── api/
-│   │       ├── define.js      defineApi(): routes each call to the live endpoint or its mock
+│   │       ├── define.js      defineApi(): live calls, plus mocks for each module's `pending` list
 │   │       ├── website.js
 │   │       ├── consumer.js
 │   │       ├── vendor.js
 │   │       └── admin.js
 │   ├── mocks/
 │   │   ├── util.js            delay, respond, fail, mockToken, sessionExpiry
-│   │   ├── website/           bootstrap.json, applications.json, handlers.js
-│   │   ├── consumer/          bootstrap.json, customer.json, handlers.js
-│   │   ├── vendor/            workspace.json, accounts.json, handlers.js
-│   │   └── admin/             catalog.json, config.json, orders.json, handlers.js
+│   │   ├── website/           handlers.js (pending calls only, as in every surface)
+│   │   ├── consumer/          handlers.js
+│   │   ├── vendor/            handlers.js
+│   │   └── admin/             handlers.js
 │   └── apps/
 │       ├── website/           main.jsx, logic.js, View.jsx, design.css, screens/ (one file per page)
 │       ├── consumer/          main.jsx, logic.js, View.jsx, design.css, app.css, screens/ (one per screen)
 │       ├── vendor/            main.jsx, logic.js, View.jsx, design.css, app.css, screens/
 │       └── admin/             main.jsx, logic.js, View.jsx, design.css, Login.jsx, screens/
-├── docs/api/                  API contracts per surface (endpoints, payloads, mock behaviour)
+├── docs/api/                  API contracts per surface (endpoints, payloads, assumed response fields, pending calls)
 ├── deploy/
 │   ├── nginx/                 default.conf, site.conf, 40-wheez-ssl.sh (optional HTTPS)
 │   ├── docker-compose.yml     Used on the server
@@ -139,7 +138,7 @@ Each surface is a separate HTML entry and a separate bundle. Their global styles
 Each `src/apps/<surface>/main.jsx`:
 
 1. imports the surface's CSS (`design.css`, plus `fullpage.css` and/or `app.css`),
-2. loads the surface's data with `api.bootstrap()` (mock or live),
+2. loads the surface's data with `api.bootstrap()` from the API,
 3. mounts `DesignHost` with the surface's logic class and root view.
 
 Admin is slightly different. It renders `Login.jsx` until there is a valid session, then loads and mounts the dashboard.
@@ -154,7 +153,7 @@ Each design file was a **template plus a logic class**. The project keeps that s
 Some `DCLogic` behaviour differs from plain React state. Read this before editing logic:
 
 - `this.setState(patch)` **merges into `this.state` synchronously**, then re-renders. Code can read the new state on the next line. The design logic relies on this.
-- `this.props.data` is the bootstrap payload (the fixture JSON, or the live API response). `this.props` also carries extra props from `main.jsx`, such as `stepSeconds` in the customer app.
+- `this.props.data` is the bootstrap payload: the API responses, mapped to the shape the logic reads in `src/lib/api/<surface>.js`. `this.props` also carries extra props from `main.jsx`, such as `stepSeconds` in the customer app.
 - `componentDidMount`, `componentDidUpdate` and `componentWillUnmount` are forwarded from React.
 - The app does not use React StrictMode, because the logic runs its own intervals and timeouts and a double mount would start them twice.
 
@@ -192,16 +191,16 @@ The logic's `page` state is kept in sync with the URL (History API, back/forward
 | Contact             | `/contact`                                                                        |
 | Legal               | `/legal/terms`, `/legal/privacy`, `/legal/refunds`, `/legal/vendor-terms`, `/legal/rider-terms` (`/legal` shows terms) |
 
-Backend data: banks, areas, savings rates and FAQ (`src/mocks/website/bootstrap.json`). Application form options and their API values: `src/apps/website/applicationOptions.js`.
+Backend data: areas, savings rates and FAQ (`GET /v1/public/site-config`); the bank list loads when a payout step first shows (`GET /v1/public/banks`); store address suggestions and coordinates come from `GET /v1/public/places/autocomplete`. Application form options and their API values: `src/apps/website/applicationOptions.js`.
 
 Forms and the API calls behind them:
 
-- **Vendor application:** phone OTP verification, bank account name lookup, submit, and "save and finish later".
-- **Rider application:** submit.
+- **Vendor application:** phone OTP verification, address suggestions, bank account name lookup, document uploads, submit, and "save and finish later".
+- **Rider application:** phone OTP verification, bank account name lookup, document uploads, submit.
 - **Status check:** lookup with OTP, plus document re-upload.
 - **Contact form** and **newsletter:** submit.
 
-The application forms send their files as `multipart/form-data` in live mode.
+Files are uploaded first (`POST /v1/public/uploads`, then a PUT to the returned URL), and the application refers to them by key.
 
 Screens: `src/apps/website/screens/*Page.jsx`.
 
@@ -218,9 +217,7 @@ Main flow:
 
 Side screens cover coverage check, "not in your area", store not on Wheez, different branch, item-issue chat, reviewing a change, Nova Pay top-up, reporting a problem, orders, order details and profile.
 
-Backend data: carts, platforms, addresses, past orders, coverage areas and replacement options (`src/mocks/consumer/bootstrap.json`), plus the signed-in customer (`customer.json`).
-
-Still simulated on the client: order-tracking progress (one step every `stepSeconds`, 4s by default), item-issue countdowns and the review timer.
+Backend data: app config, platforms, profile, Home (carts, banners), addresses, connections and orders, composed in `src/lib/api/consumer.js`. Order tracking follows the order's state from the API and `GET /v1/me/stream`.
 
 Screens: `src/apps/consumer/screens/` (31 files, named after the design's screen labels).
 
@@ -234,19 +231,13 @@ Screens:
 - **Main tabs:** Orders, Money (owner only), Store.
 - **Other views:** new-order alert with accept / decline / Rx-reject sheets, missed order, order detail (preparing, rider, handover), something's missing, Rx check, notifications, support chat.
 
-Backend data: everything in `src/mocks/vendor/workspace.json`, which covers the store, staff, orders, money, inbox and support thread. Demo-only templates are under `workspace.demo`.
-
-The live clock (accept countdowns, prep timers, rider ETA) runs in every mode. Two simulations only run with mocks: the rider delivering after handover, and an item being removed when the customer doesn't answer. Against the live API these should arrive through `GET /v1/vendor/stream`.
+Backend data: store, staff, orders (new / active / done) and settlements, composed in `src/lib/api/vendor.js`. Countdowns run on screen, but order stages, rider phases and missed orders only change from `GET /v1/vendor/stream`.
 
 ### Admin (`/admin/`)
 
 Admin is a desktop dashboard with these pages: Overview, Live, Orders, Review (cart review queue), Dispatch, Stores, Applications (vendor applications from the website), Banners, Notifications, Settings (Pricing, Cart review, Pharmacy, Dispatch, Store rules, Team, Integrations…). It also has an order drawer.
 
-Backend data: `src/mocks/admin/` (`catalog.json` holds stores, menus, customers, partners, riders and sides; `config.json` holds platforms, settings, templates, banners and team; `orders.json` holds seeded orders, the review queue, disputes and store overrides).
-
-A procedural 30-day order history and the live order simulation stay in code and read from those fixtures.
-
-**Link to the customer app:** the customer app publishes its orders to `localStorage['wheez:bridge']`, and admin publishes back to `localStorage['wheez:admin']`. Both apps run on the same domain, so an order placed in `/app/` shows up live in `/admin/` in the same browser. This demo link from the design is kept on purpose, and the real API replaces it.
+Backend data: platforms, partners, stores, customers, templates, banners, team, applications, settings sections, orders, review queue, refunds and notifications, composed in `src/lib/api/admin.js`. Lists are re-read after each action and on events from `GET /v1/admin/stream`. Sign-in is an emailed link plus an authenticator code.
 
 ---
 
@@ -272,26 +263,26 @@ A procedural 30-day order history and the live order simulation stay in code and
 
 **Customer app** (`/app/`)
 
-1. The phone number goes to `requestOtp`. The "Code sent" toast appears only after it succeeds. Resend works the same way.
+1. The phone number goes to `requestOtp`, which returns a `challengeId` used by `verifyOtp`. The "Code sent" toast appears only after it succeeds. Resend works the same way.
 2. Typing 6 digits calls `verifyOtp`, which saves the session and continues to the notifications screen.
 3. A wrong code clears the input and shows the error in a toast.
 4. Returning users with a valid session go from the splash screen straight to Home, with their saved carts, name and phone.
-5. **Log out** (Profile) calls the API, clears the session and restarts at onboarding.
+5. **Log out** (Profile) sends the refresh token to `POST /v1/auth/logout`, clears the session and restarts at onboarding. Expired access tokens are refreshed with `POST /v1/auth/refresh`.
 6. Connecting a delivery app (Chowdeck/Glovo/Heyfood) is a separate phone + OTP flow that also goes through the API.
 
 **Vendor app** (`/vendor/`)
 
-1. The phone number goes to `requestOtp`, which returns a `challengeId`. The code goes to `verifyOtp` with that `challengeId`. The response contains the store, its staff and the application status.
+1. The phone number goes to `requestOtp`, which returns a `challengeId`. The code goes to `verifyOtp` with that `challengeId`; the response holds the tokens and the user's stores, and the staff list comes from `GET /v1/vendor/staff`.
 2. If the application is **pending**, the app shows the "not live yet" screen.
-3. Otherwise "Who's working?" opens. Picking staff calls `selectStaff`, saves the session and opens the app. Only an Owner sees the Money tab.
+3. Otherwise "Who's working?" opens. Picking staff saves the session and opens the app (`selectStaff` is pending: the backend has no staff-session endpoint yet). Only an Owner sees the Money tab.
 4. On reload, a pending session opens the "not live yet" screen, a store token without staff opens "Who's working?", and a full session goes straight into the app.
-5. **Log out** calls the API and clears the session.
+5. **Log out** clears the session (the backend has no vendor logout endpoint yet).
 
 **Admin** (`/admin/`)
 
-The design had no login, so `Login.jsx` was added in the dashboard's visual style. It has email + password, inline validation, an error banner, a spinner on submit, show/hide password, and Enter to submit.
+The design had no login, so `Login.jsx` was added in the dashboard's visual style. Sign-in follows the backend: enter an email and `POST /v1/admin/auth/magic-link` emails a link; opening `/admin/?token=…` calls `POST /v1/admin/auth/verify`, and if the account has an authenticator, the email field gives way to a 6-digit code field.
 
-- On load, the stored token is checked with `GET /v1/admin/auth/me`.
+- On load, the stored token is checked with `GET /v1/admin/session`.
 - The dashboard signs out automatically when `expiresAt` passes.
 - The sidebar footer shows the signed-in user (initials, name, role, email) and a **Log out** button. Audit text such as "approved by …" uses the signed-in user's name.
 - **Role limits:**
@@ -299,17 +290,6 @@ The design had no login, so `Login.jsx` was added in the dashboard's visual styl
   - When "Require pharmacist reviewer" is on, prescriptions can be verified by a **Pharmacist reviewer** or an **Admin**.
 
 **Website** (`/`) has no accounts. Phone OTP is used to verify the applicant's number and to check an application's status.
-
-### Test credentials (mock mode only)
-
-These exist only while `VITE_USE_MOCKS=true`.
-
-| Surface  | Credentials                                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------------- |
-| Customer | Any valid Nigerian number. Any 6-digit code works except `000000`, which gives the wrong-code error.                  |
-| Vendor   | `0803 000 0000` = pending application. Any other number with 10+ digits = **Mama Tee's Kitchen**. Code: any 6 digits except `000000`. |
-| Admin    | `ada@wheez.ng` (Admin), `kunle@wheez.ng` (Reviewer), `halima@wheez.ng` (Pharmacist reviewer), `joy@wheez.ng` (Support). Any password of 8+ characters. Unknown email → "No admin account with that email"; short password → "Wrong email or password". |
-| Website  | OTP: any 6 digits except `000000`. `0803 123 4567` counts as already applied. A CAC number containing `1234567` is a duplicate. Account numbers starting with `000` are not found. |
 
 ---
 
@@ -321,54 +301,41 @@ Every surface talks to the backend only through its module in `src/lib/api/`. Ea
 
 ```js
 // src/lib/api/consumer.js
-const http = createHttp(customerSession);
+const http = createHttp(customerSession, { refreshPath: '/v1/auth/refresh' });
 
 export const consumerApi = defineApi(() => import('../../mocks/consumer/handlers.js'), {
-  bootstrap: () => http.get('/v1/app/bootstrap'),
   requestOtp: (phone) => http.post('/v1/auth/otp/request', { phone }),
-  verifyOtp: (phone, code) => http.post('/v1/auth/otp/verify', { phone, code }),
+  verifyOtp: (challengeId, code) => http.post('/v1/auth/otp/verify', { challengeId, code }),
+  checkCoverage: (address) => http.post('/v1/coverage/check', { address }), // no endpoint yet
   // ...
-});
+}, { pending: ['checkCoverage' /* ... */] });
 ```
 
-- With `VITE_USE_MOCKS=true`, `consumerApi.verifyOtp(...)` calls the **mock handler of the same name** in `src/mocks/consumer/handlers.js`. The handler answers from the JSON fixtures with simulated latency.
-- With `VITE_USE_MOCKS=false`, it runs the live function next to it and calls `VITE_API_BASE_URL + path`.
-- Mocks are loaded with a dynamic `import()`, so a live build never downloads them.
-
-### The fixtures
-
-The JSON under `src/mocks/<surface>/` holds all the data the backend will own. It has the same shape the screens expect, so **the fixtures double as example API responses**. The `bootstrap` call of each surface returns the main payload, and the logic reads it from `this.props.data`.
-
-| Surface  | Fixture files                                     | Bootstrap endpoint          |
-| -------- | ------------------------------------------------- | --------------------------- |
-| Website  | `bootstrap.json`, `applications.json`             | `GET /v1/public/site`       |
-| Customer | `bootstrap.json`, `customer.json`                 | `GET /v1/app/bootstrap`     |
-| Vendor   | `workspace.json`, `accounts.json`                 | Composed from `GET /v1/vendor/store`, `/staff`, `/orders`, `/settlements` (see `docs/api/vendor.md`) |
-| Admin    | `catalog.json`, `config.json`, `orders.json`, `applications.json` | `GET /v1/admin/bootstrap`   |
-
-To change demo content (stores, menu items, prices, orders, team…), edit the JSON. No code change is needed.
+- Every call goes to `VITE_API_BASE_URL + path`.
+- Calls listed in the module's `pending` array have no backend endpoint yet. They're answered by the **mock handler of the same name** in `src/mocks/<surface>/handlers.js`, with simulated latency, and never reach the network. Remove a name from `pending` once the backend ships its endpoint.
+- Mocks are loaded with a dynamic `import()`, so a module with nothing pending never downloads them.
+- `createHttp` (`src/lib/http.js`) sends the session's Bearer token, refreshes it once on a 401 when the surface has a refresh endpoint (customer only for now), and supports `idempotencyKey`, `ifMatch`/`withEtag` and `http.stream()` for server-sent events.
+- The backend's spec has no response schemas, so each module maps responses into the shape the logic reads. Fields that are guesses are marked *assumed* in `docs/api/<surface>.md`.
 
 ### API contracts
 
-The full endpoint list, request and response shapes, and the behaviour of each mock are in **[`docs/api/`](docs/api/)**:
+The endpoints each surface calls, the response fields it reads, and its pending calls are in **[`docs/api/`](docs/api/)**:
 
 - [`website.md`](docs/api/website.md): `/v1/public/*`
 - [`consumer.md`](docs/api/consumer.md): `/v1/*` (customer auth, carts, coverage, payments, orders)
 - [`vendor.md`](docs/api/vendor.md): `/v1/vendor/*`
 - [`admin.md`](docs/api/admin.md): `/v1/admin/*`
 
-### Connecting the live API
+### Pointing at an API
 
-1. Implement the endpoints in `docs/api/`. Where your real routes or payloads differ, change only the live function in `src/lib/api/<surface>.js`, and map the response to the fixture shape there if needed.
-2. Make sure the API allows CORS from the site's origin, or serve the API under the same domain.
-3. Build with `VITE_USE_MOCKS=false` and `VITE_API_BASE_URL=https://your-api`. On GitHub, set these as repository variables (see [Deployment](#deployment-devweezco)).
-
-You can move one surface at a time by temporarily pointing a single function at the live API, but the switch itself is global.
+1. Set `VITE_API_BASE_URL` (in `.env.local`, or as a repository variable for deploys; see [Deployment](#deployment-devweezco)).
+2. Make sure the API allows CORS from the site's origin, or serve it under the same domain.
+3. When the backend's routes or payloads change, change only the live function in `src/lib/api/<surface>.js` and its response mapping.
 
 ### Adding an endpoint
 
 1. Add the live call to `src/lib/api/<surface>.js`, e.g. `cancelOrder: (id) => http.post(`/v1/orders/${id}/cancel`)`.
-2. Add a handler with the **same name** to `src/mocks/<surface>/handlers.js`, using the helpers in `src/mocks/util.js`:
+2. Only if the backend doesn't have the endpoint yet: add its name to `pending` and a handler with the **same name** to `src/mocks/<surface>/handlers.js`, using the helpers in `src/mocks/util.js`:
 
    ```js
    export const cancelOrder = (id) => respond({ id, status: 'cancelled' });
@@ -396,7 +363,7 @@ Most actions in the vendor and admin apps update the screen immediately and sync
 
 ## Demo tools
 
-The designs include "Demo" panels that jump to any screen or trigger events (new order, rider arrived, payment failed, network error, scenario carts…). They are on when `VITE_DEMO_TOOLS=true` (the default for wheez.co). Demo-only hints, such as "demo: any 6 digits", also only show then. Set `VITE_DEMO_TOOLS=false` for production builds.
+The designs include "Demo" panels for jumping between screens. They're off unless `VITE_DEMO_TOOLS=true`, and they no longer create sample orders, carts or events: all data comes from the API.
 
 ---
 
@@ -409,8 +376,7 @@ The `Dockerfile` has two stages:
 
 ```bash
 docker build -t wheez-frontend \
-  --build-arg VITE_USE_MOCKS=true \
-  --build-arg VITE_DEMO_TOOLS=true \
+  --build-arg VITE_DEMO_TOOLS=false \
   --build-arg VITE_API_BASE_URL=https://api.wheez.co \
   .
 docker run --rm -p 8080:80 wheez-frontend
@@ -473,9 +439,8 @@ Go to Repository → **Settings → Secrets and variables → Actions**. Add the
 | `HTTP_PORT`            | `80`                  | Host port mapped to the container's 80 |
 | `HTTPS_PORT`           | `443`                 | Host port mapped to the container's 443 |
 | `VITE_API_BASE_URL`    | empty                 | Live API origin                        |
-| `VITE_USE_MOCKS`       | `true`                | Set to `false` when the API is ready   |
-| `VITE_DEMO_TOOLS`      | `true`                | Demo panels on/off                     |
-| `VITE_MOCK_LATENCY_MS` | `500`                 | Mock latency                           |
+| `VITE_DEMO_TOOLS`      | `false`               | Demo panels on/off                     |
+| `VITE_MOCK_LATENCY_MS` | `500`                 | Latency of pending (mocked) calls      |
 
 Changing a `VITE_*` variable takes effect on the next deploy. Use **Actions → Deploy (wheez.co) → Run workflow** to redeploy without a new commit.
 
@@ -549,7 +514,7 @@ To roll back from GitHub instead, re-run the deploy workflow on an older commit,
 | Container not healthy                                | `docker logs wheez-frontend`, often an invalid certificate in `certs/`                                        |
 | Cloudflare 521/522                                   | Firewall blocks 80/443, or the container is down                                                              |
 | Cloudflare 525/526                                   | SSL mode is Full or Full (strict) but no valid origin certificate is mounted                                  |
-| Page loads but shows "We couldn't load this page"    | The bootstrap call failed. In live mode, check `VITE_API_BASE_URL`, CORS and the endpoint in `docs/api/`.      |
+| Page loads but shows "We couldn't load this page"    | The bootstrap call failed; the message is the API's error. Check `VITE_API_BASE_URL`, CORS and the endpoint in `docs/api/`. |
 | Signed out right after signing in (live API)         | Some call returned `401` for a non-auth reason. Return `422` for validation errors.                           |
 | Changes to a `VITE_*` variable have no effect        | They are build-time values. Redeploy.                                                                         |
 
@@ -557,8 +522,6 @@ To roll back from GitHub instead, re-run the deploy workflow on an older commit,
 
 ## Known gaps
 
-- **Website:** address suggestions on the vendor application's location step are hard-coded, with no geocoding API yet.
-- **Website:** the "already applied" phone check and the CAC duplicate check run on the server when the form is submitted. The design checked them earlier, on the client.
-- **Admin:** banner images are sent as data URLs. The live API needs an upload endpoint that returns a URL.
-- **Customer app:** order-tracking progress, item-issue countdowns and the review timer are simulated on the client. With the live API they should be driven by order status from the backend, via polling or push.
-- **Customer ↔ admin:** the `localStorage` bridge only links the two apps inside one browser. It is a demo link from the design.
+- The backend spec defines no response bodies, so the response mappings in `src/lib/api/*.js` rest on assumed field names (marked in `docs/api/`). Check them against real responses.
+- Calls with no endpoint yet (each module's `pending` list) only update the screen; nothing reaches the backend. See the pending sections in `docs/api/`.
+- Vendor and admin have no refresh-token endpoint, so their sessions end when the access token expires.

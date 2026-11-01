@@ -1,6 +1,6 @@
 # API contracts
 
-The frontend expects these endpoints when built with `VITE_USE_MOCKS=false`. Request/response shapes match the JSON fixtures in `src/mocks/<surface>/`, so the fixtures double as example payloads.
+Endpoints each surface calls, with request bodies from the backend spec and the response fields the client reads (guesses are marked *assumed*). Calls the backend has no endpoint for yet are listed per surface as pending; they're answered by `src/mocks/<surface>/handlers.js` until the endpoint exists.
 
 - [Website](website.md): public endpoints under `/v1/public`
 - [Customer app](consumer.md): `/v1` (customer auth, carts, orders, payments)

@@ -83,8 +83,8 @@ async function withUploads(value, token, purpose) {
 const withoutFiles = (data) =>
   JSON.parse(JSON.stringify(data, (_, v) => (isFile(v) ? undefined : Array.isArray(v) ? v.filter((x) => !isFile(x)) : v)));
 
-// The form pins the store on a static map, which gives no coordinates, but the
-// API requires lat/lng. Geocode the typed address instead.
+// The API requires lat/lng. They come from the picked address suggestion; when
+// the vendor typed the address without picking one, geocode it here.
 async function withCoords(location) {
   if (location.lat != null && location.lng != null) return location;
   const res = await http.get('/v1/public/places/autocomplete', {
@@ -135,6 +135,9 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
       ),
     };
   },
+
+  // Address suggestions for the store location: [{ label, lat, lng }].
+  placeSuggestions: async (q) => (await http.get('/v1/public/places/autocomplete', { query: { q } }))?.items ?? [],
 
   // Bank names for the payout steps; keeps name -> code for resolve and submit.
   loadBanks: async () => {
