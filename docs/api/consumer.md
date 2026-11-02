@@ -27,9 +27,10 @@ to onboarding.
 
 Loaded before the app renders, and again after sign-in, linking an app, or pull-to-refresh.
 
-Signed out: `GET /v1/app/config` (optional) and `GET /v1/platforms`. Signed in, also:
-`GET /v1/me`, `GET /v1/home`, `GET /v1/me/addresses`, `GET /v1/connections`, `GET /v1/orders?tab=active|past`,
+Signed out: only `GET /v1/app/config` (optional; it's the one public read; `/v1/platforms` answers 401 without a session).
+Signed in, also: `GET /v1/platforms`, `GET /v1/me`, `GET /v1/home`, `GET /v1/me/addresses`, `GET /v1/connections`, `GET /v1/orders?tab=active|past`,
 and `GET /v1/carts/{id}` for each cart on Home (Home only has cart summaries).
+If the API rejects the stored session (401 after a failed refresh), the session is cleared and the app starts signed out instead of showing the load error.
 
 | App field | From |
 |---|---|
