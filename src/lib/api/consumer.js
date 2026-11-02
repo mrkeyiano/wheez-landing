@@ -138,20 +138,21 @@ function toPayment(orderId, p = {}) {
   };
 }
 
+// Platforms -> the lookups the screens use (names, descriptions, connect flags).
+function withPlatforms(data, list) {
+  platformList = list;
+  data.platformNames = { ...Object.fromEntries(list.map((p) => [p.id, p.name])), screenshot: 'Screenshot' };
+  data.platformDescriptions = Object.fromEntries(list.map((p) => [p.id, p.description || '']));
+  data.platforms = list.map((p) => ({ id: p.id, connectEnabled: p.connectEnabled !== false, logoUrl: p.logoUrl }));
+}
+
 // Everything the app renders, composed from the spec's read endpoints. Before
-// sign-in only the public reads are made.
+// sign-in only GET /v1/app/config is public (/v1/platforms needs a session), so
+// a signed-out load gets the empty shape and the app reloads after login.
 async function bootstrap() {
-  const signedIn = !!customerSession.get();
   const soft = (p) => p.catch(() => null);
-  const [config, platforms] = await Promise.all([soft(http.get('/v1/app/config')), http.get('/v1/platforms')]);
-  platformList = items(platforms);
+  const config = await soft(http.get('/v1/app/config'));
   const data = {
-    platformNames: {
-      ...Object.fromEntries(platformList.map((p) => [p.id, p.name])),
-      screenshot: 'Screenshot',
-    },
-    platformDescriptions: Object.fromEntries(platformList.map((p) => [p.id, p.description || ''])),
-    platforms: platformList.map((p) => ({ id: p.id, connectEnabled: p.connectEnabled !== false, logoUrl: p.logoUrl })),
     coverageAreas: config?.coverageAreas || [],
     carts: { shot: EMPTY_SHOT },
     addresses: {},
@@ -160,9 +161,20 @@ async function bootstrap() {
     connected: {},
     banners: [],
   };
-  if (!signedIn) return data;
+  withPlatforms(data, []);
+  if (!customerSession.get()) return data;
+  try {
+    return await signedInData(data, soft);
+  } catch (e) {
+    // The API no longer accepts the stored session (http has cleared it): start signed out.
+    if (e.status === 401) return data;
+    throw e;
+  }
+}
 
-  const [me, home, addresses, connections, active, past] = await Promise.all([
+async function signedInData(data, soft) {
+  const [platforms, me, home, addresses, connections, active, past] = await Promise.all([
+    http.get('/v1/platforms'),
     soft(http.get('/v1/me')),
     http.get('/v1/home'),
     http.get('/v1/me/addresses'),
@@ -170,6 +182,7 @@ async function bootstrap() {
     soft(http.get('/v1/orders', { query: { tab: 'active' } })),
     soft(http.get('/v1/orders', { query: { tab: 'past' } })),
   ]);
+  withPlatforms(data, items(platforms));
   const homeCarts = home?.carts || [];
   const carts = await Promise.all(
     homeCarts.map((h) => soft(http.get(`/v1/carts/${encodeURIComponent(h.id)}`)).then((c) => c && toCart(c, h.platform))),
