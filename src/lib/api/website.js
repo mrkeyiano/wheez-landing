@@ -11,8 +11,37 @@ const http = createHttp(null);
 // Bank names shown in the form -> bank codes, filled in by loadBanks().
 const bankCodes = new Map();
 
+async function fetchBanks() {
+  const res = await http.get('/v1/public/banks');
+  const list = res?.items ?? [];
+  bankCodes.clear();
+  for (const b of list) bankCodes.set(b.name, b.code);
+  return list.map((b) => b.name);
+}
+
+// A bank's code, loading the list first when it isn't in memory (e.g. after a
+// refresh, when the saved bank name comes back from the draft but the list hasn't).
+async function bankCodeFor(name) {
+  if (!bankCodes.has(name)) await fetchBanks();
+  const code = bankCodes.get(name);
+  if (!code) {
+    throw new ApiError('Please choose your bank again on the Payouts step.', { status: 422, code: 'bank_not_found' });
+  }
+  return code;
+}
+
 // The token field differs between OTP endpoints; take whichever is present.
-const tokenOf = (res) => res?.applicantToken ?? res?.token ?? res?.accessToken ?? null;
+// The backend's field name isn't in its spec, so fall back to any *token* string
+// (not a refresh token), also one level down, e.g. { data: { applicantToken } }.
+const tokenOf = (res) => {
+  const known = res?.applicantToken ?? res?.verificationToken ?? res?.token ?? res?.accessToken ?? res?.access_token;
+  if (typeof known === 'string' && known) return known;
+  const find = (o) =>
+    o && typeof o === 'object'
+      ? Object.entries(o).find(([k, v]) => /token/i.test(k) && !/refresh/i.test(k) && typeof v === 'string' && v)?.[1]
+      : undefined;
+  return find(res) ?? find(res?.data) ?? find(res?.applicant) ?? null;
+};
 
 // Backend application statuses -> the four states the status page shows.
 const STATUS = {
@@ -43,10 +72,19 @@ const UPLOAD_PURPOSE = {
   selfie: 'selfie',
 };
 
+// Uploads, drafts and submits all need the applicant token from phone verification.
+// Fail here, with a 401 the form understands, instead of sending a request that can't work.
+function requireToken(token) {
+  if (!token) {
+    throw new ApiError('Please verify your phone number again.', { status: 401, code: 'no_token' });
+  }
+}
+
 const isFile = (v) => typeof File !== 'undefined' && v instanceof File;
 
 // Presigned upload: ask for a slot, PUT the file to it, return { key, name }.
 async function uploadFile(file, purpose, token) {
+  requireToken(token);
   const slot = await http.post(
     '/v1/public/uploads',
     { purpose, contentType: file.type, sizeBytes: file.size },
@@ -101,9 +139,11 @@ async function withCoords(location) {
 }
 
 async function submitApplication(kind, { data, consents }, token) {
+  requireToken(token);
   const withPlace = data.location ? { ...data, location: await withCoords(data.location) } : data;
+  const bankCode = await bankCodeFor(data.payouts.bankName);
   const body = await withUploads(withPlace, token);
-  body.payouts = { ...body.payouts, bankCode: bankCodes.get(body.payouts.bankName) };
+  body.payouts = { ...body.payouts, bankCode };
   const res = await http.post(`/v1/public/applications/${kind}`, { data: body, consents }, { token });
   return { applicationId: res?.applicationId ?? res?.id, status: 'review' };
 }
@@ -140,25 +180,26 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   placeSuggestions: async (q) => (await http.get('/v1/public/places/autocomplete', { query: { q } }))?.items ?? [],
 
   // Bank names for the payout steps; keeps name -> code for resolve and submit.
-  loadBanks: async () => {
-    const res = await http.get('/v1/public/banks');
-    const list = res?.items ?? [];
-    bankCodes.clear();
-    for (const b of list) bankCodes.set(b.name, b.code);
-    return list.map((b) => b.name);
-  },
+  loadBanks: fetchBanks,
 
   // Phone verification for applications → { challengeId }, then the applicant token.
   requestPhoneOtp: ({ phone, purpose = 'vendor_application' }) =>
     http.post('/v1/public/otp/request', { phone, purpose }),
   verifyPhoneOtp: async ({ challengeId, code }) => {
     const res = await http.post('/v1/public/otp/verify', { challengeId, code });
-    return { verified: true, verificationToken: tokenOf(res) };
+    const verificationToken = tokenOf(res);
+    if (!verificationToken) {
+      console.warn('otp/verify returned no applicant token. Response:', res);
+      throw new ApiError("Your number was verified, but we couldn't start your session. Please try again.", {
+        code: 'no_token',
+      });
+    }
+    return { verified: true, verificationToken };
   },
 
   // Bank account name lookup (NUBAN).
-  resolveBankAccount: ({ bank, accountNumber }) =>
-    http.post('/v1/public/banks/resolve', { bankCode: bankCodes.get(bank), accountNumber }),
+  resolveBankAccount: async ({ bank, accountNumber }) =>
+    http.post('/v1/public/banks/resolve', { bankCode: await bankCodeFor(bank), accountNumber }),
 
   submitVendorApplication: (payload, { token } = {}) => submitApplication('vendor', payload, token),
   submitRiderApplication: (payload, { token } = {}) => submitApplication('rider', payload, token),

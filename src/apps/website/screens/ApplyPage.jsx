@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { t, each } from '../../../runtime/template';
+import { MapPicker } from '../MapPicker';
 
 // Screen: page "apply"
 export default function ApplyPage({ $ }) {
@@ -505,6 +506,9 @@ export default function ApplyPage({ $ }) {
                               flexDirection: 'column',
                               gap: '8px',
                               animation: 'wzUp .35s both',
+                              // The animation makes a stacking context; lift the field whose bank list is open.
+                              position: 'relative',
+                              zIndex: f?.showList ? 10 : undefined,
                             }}
                           >
                             {f?.isCheck ? (
@@ -1058,49 +1062,7 @@ export default function ApplyPage({ $ }) {
                                   {t(f?.label)}
                                   <span style={{ color: '#FF0000' }}>{t(f?.reqMark)}</span>
                                 </label>
-                                <div
-                                  onClick={f?.onMap}
-                                  style={{
-                                    height: '220px',
-                                    borderRadius: '18px',
-                                    border: `2px solid ${f?.bd ?? ''}`,
-                                    position: 'relative',
-                                    overflow: 'hidden',
-                                    cursor: 'crosshair',
-                                    background: '#EFEDEA',
-                                    backgroundImage:
-                                      'linear-gradient(#fff 4px,transparent 4px),linear-gradient(90deg,#fff 4px,transparent 4px)',
-                                    backgroundSize: '64px 52px',
-                                  }}
-                                >
-                                  {f?.hasPin ? (
-                                    <>
-                                      <div
-                                        style={{
-                                          position: 'absolute',
-                                          left: f?.px ?? '',
-                                          top: f?.py ?? '',
-                                          transform: 'translate(-50%,-100%)',
-                                          color: '#FF0000',
-                                          animation: 'wzBounce 1.4s infinite',
-                                          pointerEvents: 'none',
-                                        }}
-                                      >
-                                        <svg
-                                          width="40"
-                                          height="40"
-                                          viewBox="0 0 24 24"
-                                          fill="#FF0000"
-                                          stroke="#111"
-                                          strokeWidth="1.4"
-                                        >
-                                          <path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"></path>
-                                          <circle cx="12" cy="10" r="2.6" fill="#fff"></circle>
-                                        </svg>
-                                      </div>
-                                    </>
-                                  ) : null}
-                                </div>
+                                <MapPicker center={f?.center} pin={f?.pin} onPin={f?.onPin} borderColor={f?.bd} />
                               </>
                             ) : null}
                             {f?.isHours ? (

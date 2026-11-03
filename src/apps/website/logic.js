@@ -1,5 +1,6 @@
 import { DCLogic } from '../../runtime/DCLogic';
 import { websiteApi as api } from '../../lib/api/website';
+import { draftFiles } from '../../lib/draftFiles';
 import {
   BUSINESS_TYPES,
   BUSINESS_CATEGORIES,
@@ -17,6 +18,9 @@ import {
 } from './applicationOptions';
 
 // Page <-> URL path. Legal documents live under /legal/<slug>.
+const DRAFT_KEY = 'wheez:draft:website';
+const PHONE_TOKEN_TTL_MS = 23 * 60 * 60 * 1000; // the API issues 24h applicant tokens
+
 const ROUTES = {
   home: '/',
   how: '/how-it-works',
@@ -137,8 +141,9 @@ export default class WebsiteLogic extends DCLogic {
         location: {
           address: v.address.trim(),
           area: v.area,
-          lat: v.coords?.lat,
-          lng: v.coords?.lng,
+          // The pin is the exact entrance, so it wins over the address suggestion's coordinates.
+          lat: (v.pin || v.coords)?.lat,
+          lng: (v.pin || v.coords)?.lng,
           landmark: v.landmark.trim() || undefined,
           hours: v.hours.map((h, i) => ({ day: this.DAYS[i].toLowerCase(), open: h.open, from: h.from, to: h.to })),
           prepTime: PREP_TIMES[v.prep],
@@ -261,7 +266,123 @@ export default class WebsiteLogic extends DCLogic {
     st: { q: '', otpSent: false, otp: '', result: null, err: '' },
     c: { name: '', contact: '', iam: 'Customer', topic: '', msg: '', sent: false, tried: false },
     sub: { name: '', email: '', ok: false, sent: false },
+    ...this.loadDraft(),
   };
+  // Vendor and rider application forms are autosaved in localStorage so a refresh
+  // doesn't lose them. Picked files can't be stored, so those are re-picked.
+  loadDraft() {
+    let d;
+    try {
+      d = JSON.parse(window.localStorage.getItem(DRAFT_KEY));
+    } catch (e) {}
+    if (!d || typeof d !== 'object') return {};
+    const out = {};
+    // A phone verification token is only trusted for a short while.
+    const fresh = Date.now() - (d.at || 0) < PHONE_TOKEN_TTL_MS;
+    const revive = (blank, saved, step) => {
+      const form = { ...blank, ...saved, places: [], acctChecking: false, acctErr: '', otpSent: false, otp: '' };
+      if (!fresh || !form.phoneToken) Object.assign(form, { phoneOk: false, phoneToken: undefined });
+      return { form, step };
+    };
+    if (d.v) {
+      const { form, step } = revive(this.freshV(), d.v, d.step || 0);
+      Object.assign(out, { v: form, step });
+    }
+    if (d.r) {
+      const { form, step } = revive(this.freshR(), d.r, d.rstep || 0);
+      Object.assign(out, { r: form, rstep: step });
+    }
+    return out;
+  }
+  saveDraft() {
+    const s = this.state;
+    const refs = { v: s.v, step: s.step, r: s.r, rstep: s.rstep, vDone: s.vDone, rDone: s.rDone };
+    if (this.draftRefs && Object.keys(refs).every((k) => this.draftRefs[k] === refs[k])) return;
+    this.draftRefs = refs;
+    // Picked files are File objects wrapped in metadata; neither fits in localStorage.
+    const clean = (o) => {
+      const json = JSON.stringify(o, (_, val) =>
+        val instanceof File || (val && typeof val === 'object' && val.file instanceof File) ? undefined : val,
+      );
+      return { data: JSON.parse(json, (_, v) => (Array.isArray(v) ? v.filter((x) => x != null) : v)) };
+    };
+    try {
+      const v = s.vDone ? null : clean(s.v);
+      const r = s.rDone ? null : clean(s.r);
+      if (!v && !r) {
+        window.localStorage.removeItem(DRAFT_KEY);
+        draftFiles.clear();
+        return;
+      }
+      window.localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ at: Date.now(), v: v?.data, step: s.step, r: r?.data, rstep: s.rstep }),
+      );
+    } catch (e) {}
+    this.syncDraftFiles('v', s.vDone ? null : s.v);
+    this.syncDraftFiles('r', s.rDone ? null : s.r);
+  }
+  // Keeps the files of one form in IndexedDB, one entry per file field.
+  syncDraftFiles(S, form) {
+    if (!this.draftFilesReady) return; // still restoring; don't wipe what's stored
+    const isMeta = (m) => m && typeof m === 'object' && m.file instanceof File;
+    const fields = {};
+    for (const [k, val] of Object.entries(form || {})) {
+      if (isMeta(val)) fields[k] = [val];
+      else if (Array.isArray(val) && val.some(isMeta)) fields[k] = val.filter(isMeta);
+    }
+    const prev = (this.draftFileSig = this.draftFileSig || {});
+    const keys = new Set([...Object.keys(fields), ...Object.keys(prev).filter((k) => k.startsWith(S + ':')).map((k) => k.slice(2))]);
+    for (const k of keys) {
+      const list = fields[k] || [];
+      const sig = list.map((m) => m.file);
+      const old = prev[S + ':' + k] || [];
+      if (sig.length === old.length && sig.every((f, i) => f === old[i])) continue;
+      prev[S + ':' + k] = sig;
+      if (!list.length) draftFiles.remove(S + ':' + k);
+      else
+        draftFiles.put(S + ':' + k, {
+          multi: Array.isArray(form[k]),
+          items: list.map((m) => ({ name: m.name, size: m.size, pdf: m.pdf, file: m.file })),
+        });
+    }
+  }
+  // The API rejected the applicant token (missing or expired), so the phone has to
+  // be verified again. Everything else the applicant typed is kept.
+  reverify(S, step) {
+    this.setState((st) => ({
+      submitting: false,
+      [S]: { ...st[S], phoneOk: false, phoneToken: undefined, otpSent: false, otp: '' },
+      [S === 'v' ? 'step' : 'rstep']: step,
+    }));
+    this.toast('Please verify your phone number again to submit.');
+    try {
+      window.scrollTo({ top: 0 });
+    } catch (e) {}
+  }
+  // Puts the files stored for a form back into it (images get their preview again).
+  async restoreDraftFiles(S, blank) {
+    const patch = {};
+    for (const k of Object.keys(blank)) {
+      const saved = await draftFiles.get(S + ':' + k);
+      if (!saved?.items?.length) continue;
+      const items = await Promise.all(
+        saved.items.map(
+          (m) =>
+            new Promise((resolve) => {
+              if (m.pdf) return resolve({ ...m, url: null });
+              const rd = new FileReader();
+              rd.onload = () => resolve({ ...m, url: rd.result });
+              rd.onerror = () => resolve({ ...m, url: null });
+              rd.readAsDataURL(m.file);
+            }),
+        ),
+      );
+      patch[k] = saved.multi ? items : items[0];
+      (this.draftFileSig = this.draftFileSig || {})[S + ':' + k] = items.map((m) => m.file);
+    }
+    if (Object.keys(patch).length) this.setState((st) => ({ [S]: { ...st[S], ...patch } }));
+  }
   toast(m) {
     clearTimeout(this.tt);
     this.setState({ toast: m });
@@ -290,12 +411,20 @@ export default class WebsiteLogic extends DCLogic {
   };
   componentDidMount() {
     window.addEventListener('popstate', this.onPop);
+    Promise.all([this.restoreDraftFiles('v', this.freshV()), this.restoreDraftFiles('r', this.freshR())])
+      .catch(() => {})
+      .then(() => {
+        this.draftFilesReady = true;
+      });
     const s = this.state,
       path = this.pathFor(s.page, s.legal);
     // Unknown paths fall back to home; normalise the address bar to match.
     if (path !== window.location.pathname)
       window.history.replaceState(null, '', path + window.location.search);
     this.syncTitle();
+  }
+  componentDidUpdate() {
+    this.saveDraft();
   }
   componentWillUnmount() {
     window.removeEventListener('popstate', this.onPop);
@@ -801,16 +930,9 @@ export default class WebsiteLogic extends DCLogic {
           req: 1,
           hint: 'Tap the map to drop the pin at your exact entrance.',
           err: E.pin,
-          hasPin: !!v.pin,
-          px: v.pin ? v.pin.x + '%' : '50%',
-          py: v.pin ? v.pin.y + '%' : '50%',
-          onMap: (e) => {
-            const b = e.currentTarget.getBoundingClientRect();
-            S('pin', {
-              x: Math.round(((e.clientX - b.left) / b.width) * 100),
-              y: Math.round(((e.clientY - b.top) / b.height) * 100),
-            });
-          },
+          center: v.coords,
+          pin: v.pin,
+          onPin: (lat, lng) => S('pin', { lat, lng }),
         }),
         this.F({
           kind: 'text',
@@ -1553,7 +1675,11 @@ export default class WebsiteLogic extends DCLogic {
             window.scrollTo({ top: 0 });
           } catch (e) {}
         },
-        (err) => this.setState({ submitting: false, submitErr: err.status === 409 ? 'dup' : 'net' }),
+        (err) => {
+          if (err.status === 401) return this.reverify('v', 2);
+          if (err.code === 'bank_not_found') this.toast(err.message);
+          this.setState({ submitting: false, submitErr: err.status === 409 ? 'dup' : 'net' });
+        },
       );
     };
     const st = s.st;
@@ -1800,6 +1926,7 @@ export default class WebsiteLogic extends DCLogic {
             } catch (e) {}
           },
           (err) => {
+            if (err.status === 401) return this.reverify('r', 0);
             this.setState({ submitting: false });
             this.toast(err.message || 'Something went wrong. Try again.');
           },
