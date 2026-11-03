@@ -376,6 +376,9 @@ export default function RideApplyPage({ $ }) {
                               flexDirection: 'column',
                               gap: '8px',
                               animation: 'wzUp .35s both',
+                              // The animation makes a stacking context; lift the field whose bank list is open.
+                              position: 'relative',
+                              zIndex: f?.showList ? 10 : undefined,
                             }}
                           >
                             {f?.isCheck ? (
