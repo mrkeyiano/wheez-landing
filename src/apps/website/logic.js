@@ -179,6 +179,60 @@ export default class WebsiteLogic extends DCLogic {
       consents: { terms: v.agree, marketing: v.tips },
     };
   }
+  // The reverse of vendorPayload: a saved draft's `data` back into form state. Files and
+  // the phone verification aren't saved, so the applicant re-picks and re-verifies those.
+  vendorFromDraft(data) {
+    const keyOf = (map, val) => Object.keys(map).find((k) => map[k] === val) ?? '';
+    const b = data?.business ?? {},
+      l = data?.location ?? {},
+      c = data?.contact ?? {},
+      d = data?.documents ?? {},
+      p = data?.payouts ?? {};
+    const v = this.freshV();
+    const hours = Array.isArray(l.hours) ? l.hours : [];
+    const put = (obj) => {
+      for (const [k, x] of Object.entries(obj)) if (x !== undefined && x !== '' && x !== null) v[k] = x;
+    };
+    put({
+      bizName: b.name,
+      bizType: keyOf(BUSINESS_TYPES, b.type),
+      otherType: b.otherType,
+      sells: b.sells,
+      desc: b.description,
+      branches: keyOf(BRANCHES, b.branches),
+      apps: b.apps?.length ? ['Yes, on other apps'] : undefined,
+      address: l.address,
+      addrPicked: l.lat != null && l.lng != null ? true : undefined,
+      coords: l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : undefined,
+      area: l.area,
+      landmark: l.landmark,
+      prep: keyOf(PREP_TIMES, l.prepTime),
+      owner: c.owner,
+      role: keyOf(CONTACT_ROLES, c.role),
+      email: c.email,
+      channels: c.channels?.map((x) => keyOf(ORDER_CHANNELS, x)).filter(Boolean),
+      c2name: c.secondContact?.name,
+      c2phone: c.secondContact?.phone,
+      cacNo: d.cacNo,
+      idType: keyOf(ID_TYPES, d.idType),
+      idNo: d.idNo,
+      pcnNo: d.pcnNo,
+      supName: d.superintendentName,
+      supPcn: d.superintendentPcn,
+      bank: p.bankName,
+      acct: p.accountNumber,
+      acctName: p.accountName,
+      acctType: keyOf(ACCOUNT_TYPES, p.accountType),
+      freq: keyOf(PAYOUT_FREQUENCIES, p.frequency),
+    });
+    if (c.whatsapp) Object.assign(v, { wa: c.whatsapp, waSame: false });
+    if (hours.length === 7)
+      v.hours = this.DAYS.map((day, i) => {
+        const h = hours.find((x) => x.day === day.toLowerCase()) ?? hours[i];
+        return { open: !!h.open, from: h.from, to: h.to };
+      });
+    return v;
+  }
   riderPayload(r) {
     const f = (m) => (m ? m.file : undefined);
     return {
@@ -422,6 +476,26 @@ export default class WebsiteLogic extends DCLogic {
     if (path !== window.location.pathname)
       window.history.replaceState(null, '', path + window.location.search);
     this.syncTitle();
+    this.openResumeLink();
+  }
+  // A saved-for-later link looks like /sell/apply?resume=<token>.
+  openResumeLink() {
+    const resumeToken = new URLSearchParams(window.location.search).get('resume');
+    if (!resumeToken) return;
+    const clean = () => window.history.replaceState(null, '', window.location.pathname);
+    api.loadVendorResume({ resumeToken }).then(
+      ({ step, data }) => {
+        clean();
+        if (!data) return this.toast("We couldn't open that saved application.");
+        this.setState({ v: this.vendorFromDraft(data), step: Math.min(step, this.VSTEPS.length - 1), vDone: false, tried: {} });
+        this.go('apply');
+        this.toast("Welcome back. Verify your phone and re-add your files to continue.");
+      },
+      (err) => {
+        clean();
+        this.toast(err.message);
+      },
+    );
   }
   componentDidUpdate() {
     this.saveDraft();
@@ -2034,7 +2108,11 @@ export default class WebsiteLogic extends DCLogic {
           return;
         }
         const { name, email, ok } = s.sub;
-        api.subscribeNewsletter({ name, email, marketingOptIn: ok }).then(
+        if (!ok) {
+          this.toast('Tick the box to get updates');
+          return;
+        }
+        api.subscribeNewsletter({ name, email }).then(
           () => {
             this.setState((x) => ({ sub: { ...x.sub, sent: true } }));
             this.toast("You're on the list!");
