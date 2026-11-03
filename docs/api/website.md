@@ -1,6 +1,6 @@
 # Website API (public)
 
-Client: `src/lib/api/website.js`. Every call goes to the API except the two the backend doesn't have yet (resume link, newsletter), which are answered by `src/mocks/website/handlers.js`.
+Client: `src/lib/api/website.js`. Every call goes to the live API.
 Most endpoints need no auth; uploads, drafts, submissions and re-uploads use the applicant token from phone verification.
 
 ## Routes served by the site
@@ -55,8 +55,10 @@ Notes on the vendor body: `documents.cacNo` must start with RC or BN (the form r
 
 Response: `applicationId` (or `id`) → shown as the reference. `409` → the "already applied" panel; any other error → the "couldn't submit" panel.
 
-### Save for later: `PUT /v1/public/applications/vendor/draft` + `POST /v1/public/applications/vendor/resume-link`
-The draft (`{ step, data }`, files left out) is saved once the phone is verified. **`resume-link` is not in the backend yet** (pending, answered by the mock): the design sends a link to an email or phone, `{ to, step, data }`.
+### Save for later
+- `PUT /v1/public/applications/vendor/draft` `{ step, data }` (files left out) autosaves once the phone is verified; `GET` on the same path loads it (applicant token).
+- `POST /v1/public/applications/vendor/save-for-later` `{ contact, step, data }` emails or texts a resume link (`contact` is an email or phone).
+- `GET /v1/public/applications/vendor/resume/{token}` loads that draft. The site opens links shaped like `/sell/apply?resume=<token>`, fills the form (`vendorFromDraft` in `src/apps/website/logic.js`) and asks the applicant to re-verify their phone and re-add files.
 
 ### Status: `POST /v1/public/applications/lookup`, `POST /v1/public/applications/lookup/verify`
 - Lookup `{ idOrPhone }` → `{ challengeId }` (code goes to the phone on the application).
@@ -68,11 +70,11 @@ Re-upload a requested document: upload the file (purpose = kind), then `{ kind: 
 ### `POST /v1/public/contact`
 Body `{ iAm: "customer"|"vendor"|"rider", name, contact, message }`. The form applies the API's minimum lengths (name 2, contact 5, message 5) before sending. The form's "Other" chip is sent as `customer`, and both "Other" and the topic are prefixed to the message, since the API has neither field.
 
-### `POST /v1/public/newsletter`
-**Not in the backend yet** (pending, answered by the mock). Body `{ name, email, marketingOptIn }` → `{ subscribed: true }`.
+### `POST /v1/public/subscribe`
+Body `{ name, email, marketingConsent: true }`. The footer form only sends once the opt-in box is ticked.
 
 ## Errors
 Errors follow the backend shape `{ error: { code, message, details } }` (`src/lib/http.js`). For `VALIDATION_FAILED`, the field messages in `details` are shown.
 
 ## Pending calls (mocked until the backend adds them)
-`sendResumeLink` and `subscribeNewsletter` (the `pending` list in `src/lib/api/website.js`). Each answers success after the mock latency. Remove a name from `pending` once its endpoint exists.
+Nothing is pending now. Add a name to `pending` in `src/lib/api/website.js` (and a handler in `src/mocks/website/handlers.js`) for a call the backend doesn't have yet.

@@ -80,6 +80,12 @@ function requireToken(token) {
   }
 }
 
+// A saved draft comes back as { step, data }, possibly wrapped in `draft`.
+const draftOf = (res) => {
+  const d = res?.draft ?? res;
+  return { step: d?.step ?? 0, data: d?.data ?? null };
+};
+
 const isFile = (v) => typeof File !== 'undefined' && v instanceof File;
 
 // Presigned upload: ask for a slot, PUT the file to it, return { key, name }.
@@ -154,10 +160,6 @@ const FAQ_LABELS = { customers: 'Customers', vendors: 'Vendors', riders: 'Riders
 const byLabel = (obj, labels) =>
   Object.fromEntries(Object.entries(obj || {}).map(([k, v]) => [labels[k] ?? k, v]));
 
-// Calls the backend has no endpoint for yet; these are answered by
-// src/mocks/website/handlers.js until it does (see docs/api/website.md).
-const pending = ['sendResumeLink', 'subscribeNewsletter'];
-
 export const websiteApi = defineApi(() => import('../../mocks/website/handlers.js'), {
   // Site content: areas, savings rates, FAQ.
   bootstrap: async () => {
@@ -207,9 +209,14 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   // Autosaved application draft (needs the applicant token).
   saveVendorDraft: ({ step, data, token }) =>
     http.put('/v1/public/applications/vendor/draft', { step, data: withoutFiles(data) }, { token }),
-  // Pending: the backend has no resume-link endpoint yet.
+  // Load the draft saved against the applicant token -> { step, data }.
+  loadVendorDraft: ({ token }) => http.get('/v1/public/applications/vendor/draft', { token }).then(draftOf),
+  // Email/SMS a resume link (`to` is an email or phone) for an in-progress application.
   sendResumeLink: ({ to, step, data }) =>
-    http.post('/v1/public/applications/vendor/resume-link', { to, step, data: withoutFiles(data) }),
+    http.post('/v1/public/applications/vendor/save-for-later', { contact: to, step, data: withoutFiles(data) }),
+  // Open a saved-for-later draft from its resume link token -> { step, data }.
+  loadVendorResume: ({ resumeToken }) =>
+    http.get(`/v1/public/applications/vendor/resume/${encodeURIComponent(resumeToken)}`).then(draftOf),
 
   // Application status: look up by application ID or phone, confirmed with an OTP.
   requestStatusOtp: ({ query }) => http.post('/v1/public/applications/lookup', { idOrPhone: query }),
@@ -228,9 +235,9 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   },
 
   sendContactMessage: ({ iAm, name, contact, message }) => http.post('/v1/public/contact', { iAm, name, contact, message }),
-  // Pending: the backend has no newsletter endpoint yet.
-  subscribeNewsletter: ({ name, email, marketingOptIn }) =>
-    http.post('/v1/public/newsletter', { name, email, marketingOptIn }),
-}, { pending });
+  // The API only accepts an opt-in (marketingConsent must be true).
+  subscribeNewsletter: ({ name, email }) =>
+    http.post('/v1/public/subscribe', { name, email, marketingConsent: true }),
+});
 
 export default websiteApi;
