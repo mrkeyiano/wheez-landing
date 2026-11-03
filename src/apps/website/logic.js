@@ -614,7 +614,6 @@ export default class WebsiteLogic extends DCLogic {
     if (i === 1) {
       if (v.address.trim().length < 6) e.address = 'Enter the store address.';
       if (!v.area) e.area = 'Pick your area.';
-      if (!v.pin) e.pin = 'Tap the map to pin your entrance.';
       if (!v.hours.some((h) => h.open)) e.hours = 'Open at least one day.';
       if (!v.prep) e.prep = 'Pick a prep time.';
     }
@@ -997,16 +996,6 @@ export default class WebsiteLogic extends DCLogic {
             (x) => v.area === x,
             (x) => S('area', x),
           ),
-        }),
-        this.F({
-          kind: 'map',
-          label: 'Pin your location',
-          req: 1,
-          hint: 'Tap the map to drop the pin at your exact entrance.',
-          err: E.pin,
-          center: v.coords,
-          pin: v.pin,
-          onPin: (lat, lng) => S('pin', { lat, lng }),
         }),
         this.F({
           kind: 'text',
@@ -1632,7 +1621,6 @@ export default class WebsiteLogic extends DCLogic {
         rows: [
           ['Address', v.address],
           ['Area', v.area],
-          ['Pin', v.pin ? 'Dropped on map' : '—'],
           ['Landmark', v.landmark || '—'],
           [
             'Hours',

@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
 import { t, each } from '../../../runtime/template';
-import { MapPicker } from '../MapPicker';
 
 // Screen: page "apply"
 export default function ApplyPage({ $ }) {
@@ -1054,15 +1053,6 @@ export default function ApplyPage({ $ }) {
                                     </label>
                                   </>
                                 ) : null}
-                              </>
-                            ) : null}
-                            {f?.isMap ? (
-                              <>
-                                <label style={{ fontSize: '15px', fontWeight: '700' }}>
-                                  {t(f?.label)}
-                                  <span style={{ color: '#FF0000' }}>{t(f?.reqMark)}</span>
-                                </label>
-                                <MapPicker center={f?.center} pin={f?.pin} onPin={f?.onPin} borderColor={f?.bd} />
                               </>
                             ) : null}
                             {f?.isHours ? (
