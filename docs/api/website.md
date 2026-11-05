@@ -43,7 +43,7 @@ Body `{ bankCode, accountNumber }` → `{ accountName }`. Errors show under the 
 
 ### Uploads: `POST /v1/public/uploads`
 Body `{ purpose, contentType, sizeBytes }` (≤ 5 MB) → `{ key, putUrl }` *(assumed; `uploadUrl`/`url` and `uploadKey` also accepted)*. The client PUTs the file to `putUrl`, then refers to it as `{ key, name }`.
-Purposes: `logo`, `photo`, `cac`, `id`, `pcn`, `health`, `licence`, `vehicle_papers`, `selfie`.
+Purposes used by the application forms: `logo` and `photo` (vendor). The forms no longer collect documents (the backend dropped `documents` from both application bodies); the other purposes (`cac`, `id`, ...) are only used by the status page's re-upload.
 
 ### `POST /v1/public/applications/vendor` and `/rider`
 JSON `{ data, consents }`, built by `vendorPayload()` / `riderPayload()` in `src/apps/website/logic.js`. Before sending, the client:
@@ -51,14 +51,14 @@ JSON `{ data, consents }`, built by `vendorPayload()` / `riderPayload()` in `src
 2. adds `payouts.bankCode` from the bank list;
 3. (vendor) geocodes `location.address, area` with `GET /v1/public/places/autocomplete?q=` and takes the first result's `lat`/`lng` *(assumed `{ items: [{ lat, lng }] }`)*. The design's map pin is a position on a picture, not coordinates, so it isn't sent.
 
-Notes on the vendor body: `documents.cacNo` must start with RC or BN (the form requires it and upper-cases it); `business.apps` is `["other"]` when the vendor says they're on other apps, since the design doesn't ask which ones.
+Notes on the vendor body: `business.apps` is `["other"]` when the vendor says they're on other apps, since the design doesn't ask which ones.
 
 Response: `applicationId` (or `id`) → shown as the reference. `409` → the "already applied" panel; any other error → the "couldn't submit" panel.
 
 ### Save for later
 - `PUT /v1/public/applications/vendor/draft` `{ step, data }` (files left out) autosaves once the phone is verified; `GET` on the same path loads it (applicant token).
 - `POST /v1/public/applications/vendor/save-for-later` `{ contact, step, data }` emails or texts a resume link (`contact` is an email or phone).
-- `GET /v1/public/applications/vendor/resume/{token}` loads that draft. The site opens links shaped like `/sell/apply?resume=<token>`, fills the form (`vendorFromDraft` in `src/apps/website/logic.js`) and asks the applicant to re-verify their phone and re-add files.
+- `GET /v1/public/applications/{vendor,rider}/resume/{token}` loads that draft. The backend's link carries two params, `?resume_kind=vendor|rider&resume_token=<token>` (an old `?resume=<token>` is treated as vendor). The site picks the endpoint from `resume_kind`, fills the form (`vendorFromDraft` / `riderFromDraft` in `src/apps/website/logic.js`), opens the matching apply page and asks the applicant to re-verify their phone and re-add files.
 
 ### Status: `POST /v1/public/applications/lookup`, `POST /v1/public/applications/lookup/verify`
 - Lookup `{ idOrPhone }` → `{ challengeId }` (code goes to the phone on the application).

@@ -63,13 +63,6 @@ const statusOf = (s) => (s ? STATUS[String(s).toLowerCase()] || 'review' : 'none
 const UPLOAD_PURPOSE = {
   logo: 'logo',
   photos: 'photo',
-  cacFile: 'cac',
-  idFile: 'id',
-  pcnFile: 'pcn',
-  healthFile: 'health',
-  licence: 'licence',
-  vehiclePapers: 'vehicle_papers',
-  selfie: 'selfie',
 };
 
 // Uploads, drafts and submits all need the applicant token from phone verification.
@@ -217,6 +210,8 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   // Open a saved-for-later draft from its resume link token -> { step, data }.
   loadVendorResume: ({ resumeToken }) =>
     http.get(`/v1/public/applications/vendor/resume/${encodeURIComponent(resumeToken)}`).then(draftOf),
+  loadRiderResume: ({ resumeToken }) =>
+    http.get(`/v1/public/applications/rider/resume/${encodeURIComponent(resumeToken)}`).then(draftOf),
 
   // Application status: look up by application ID or phone, confirmed with an OTP.
   requestStatusOtp: ({ query }) => http.post('/v1/public/applications/lookup', { idOrPhone: query }),

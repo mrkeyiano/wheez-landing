@@ -8,7 +8,6 @@ import {
   PREP_TIMES,
   CONTACT_ROLES,
   ORDER_CHANNELS,
-  ID_TYPES,
   ACCOUNT_TYPES,
   PAYOUT_FREQUENCIES,
   VEHICLES,
@@ -60,8 +59,8 @@ export default class WebsiteLogic extends DCLogic {
   TYPES = Object.keys(BUSINESS_TYPES);
   SELLS = BUSINESS_CATEGORIES;
   DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  VSTEPS = ['Business', 'Location & Hours', 'Contact', 'Documents', 'Payouts', 'Review'];
-  RSTEPS = ['About you', 'Vehicle', 'Documents', 'Payouts', 'Review'];
+  VSTEPS = ['Business', 'Location & Hours', 'Contact', 'Payouts', 'Review'];
+  RSTEPS = ['About you', 'Vehicle', 'Payouts', 'Review'];
   freshV() {
     return {
       bizName: '',
@@ -94,16 +93,6 @@ export default class WebsiteLogic extends DCLogic {
       channels: ['Vendor app push notification'],
       c2name: '',
       c2phone: '',
-      cacNo: '',
-      cacFile: null,
-      idType: '',
-      idNo: '',
-      idFile: null,
-      pcnNo: '',
-      pcnFile: null,
-      supName: '',
-      supPcn: '',
-      healthFile: null,
       bank: '',
       bankQ: '',
       acct: '',
@@ -156,18 +145,6 @@ export default class WebsiteLogic extends DCLogic {
           channels: v.channels.map((c) => ORDER_CHANNELS[c]),
           secondContact: v.c2name ? { name: v.c2name, phone: v.c2phone } : undefined,
         },
-        documents: {
-          cacNo: v.cacNo.trim().toUpperCase(),
-          cacFile: f(v.cacFile),
-          idType: ID_TYPES[v.idType],
-          idNo: v.idNo.trim(),
-          idFile: f(v.idFile),
-          pcnNo: pharmacy ? v.pcnNo.trim() : undefined,
-          pcnFile: pharmacy ? f(v.pcnFile) : undefined,
-          superintendentName: pharmacy ? v.supName.trim() : undefined,
-          superintendentPcn: pharmacy ? v.supPcn.trim() : undefined,
-          healthFile: f(v.healthFile),
-        },
         payouts: {
           bankName: v.bank,
           accountNumber: v.acct,
@@ -186,7 +163,6 @@ export default class WebsiteLogic extends DCLogic {
     const b = data?.business ?? {},
       l = data?.location ?? {},
       c = data?.contact ?? {},
-      d = data?.documents ?? {},
       p = data?.payouts ?? {};
     const v = this.freshV();
     const hours = Array.isArray(l.hours) ? l.hours : [];
@@ -213,12 +189,6 @@ export default class WebsiteLogic extends DCLogic {
       channels: c.channels?.map((x) => keyOf(ORDER_CHANNELS, x)).filter(Boolean),
       c2name: c.secondContact?.name,
       c2phone: c.secondContact?.phone,
-      cacNo: d.cacNo,
-      idType: keyOf(ID_TYPES, d.idType),
-      idNo: d.idNo,
-      pcnNo: d.pcnNo,
-      supName: d.superintendentName,
-      supPcn: d.superintendentPcn,
       bank: p.bankName,
       acct: p.accountNumber,
       acctName: p.accountName,
@@ -233,6 +203,66 @@ export default class WebsiteLogic extends DCLogic {
       });
     return v;
   }
+  // Save the vendor form to the server (PUT vendor/draft) so it can be picked up on another
+  // device. Needs the verified phone's token; a failure never blocks the form.
+  autosaveVendorDraft(step) {
+    const v = this.state.v;
+    if (!v.phoneToken) return;
+    api.saveVendorDraft({ step, data: this.vendorPayload(v).data, token: v.phoneToken }).catch(() => {});
+  }
+  // After the phone is verified, load the draft saved for it (GET vendor/draft) and fill in
+  // whatever the form doesn't have yet. What the applicant already typed here wins.
+  restoreServerDraft(token) {
+    api.loadVendorDraft({ token }).then(
+      ({ step, data }) => {
+        if (!data || !Object.keys(data).length) return;
+        const saved = this.vendorFromDraft(data);
+        const blank = this.freshV();
+        const empty = (x) => x === '' || x === null || x === undefined || (Array.isArray(x) && !x.length);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        let filled = false;
+        this.setState((st) => {
+          const v = { ...st.v };
+          for (const k of Object.keys(saved)) {
+            if (['phone', 'phoneOk', 'phoneToken', 'otp', 'otpSent', 'places'].includes(k)) continue;
+            const untouched = k === 'hours' || k === 'channels' ? same(v[k], blank[k]) : empty(v[k]);
+            if (untouched && !same(saved[k], blank[k])) {
+              v[k] = saved[k];
+              filled = true;
+            }
+          }
+          return { v, step: Math.max(st.step, Math.min(step, this.VSTEPS.length - 1)) };
+        });
+        if (filled) this.toast('We restored your saved application');
+      },
+      () => {}, // no draft yet, or it couldn't be loaded: carry on with the form as is
+    );
+  }
+  // The reverse of riderPayload (files and phone verification aren't saved).
+  riderFromDraft(data) {
+    const keyOf = (map, val) => Object.keys(map).find((k) => map[k] === val) ?? '';
+    const a = data?.about ?? {},
+      ve = data?.vehicle ?? {},
+      p = data?.payouts ?? {};
+    const r = this.freshR();
+    const put = (obj) => {
+      for (const [k, x] of Object.entries(obj)) if (x !== undefined && x !== '' && x !== null) r[k] = x;
+    };
+    put({
+      name: a.name,
+      email: a.email,
+      area: a.area,
+      vehicle: keyOf(VEHICLES, ve.type),
+      plate: ve.plate,
+      owns: keyOf(OWNERSHIP, ve.ownership),
+      apps: ve.apps?.length ? ve.apps : undefined,
+      exp: keyOf(EXPERIENCE, ve.experience),
+      bank: p.bankName,
+      acct: p.accountNumber,
+      acctName: p.accountName,
+    });
+    return r;
+  }
   riderPayload(r) {
     const f = (m) => (m ? m.file : undefined);
     return {
@@ -244,12 +274,6 @@ export default class WebsiteLogic extends DCLogic {
           ownership: OWNERSHIP[r.owns],
           apps: r.apps.filter((a) => a !== 'None'),
           experience: EXPERIENCE[r.exp],
-        },
-        documents: {
-          licence: f(r.licence),
-          idFile: f(r.idFile),
-          vehiclePapers: f(r.papers),
-          selfie: f(r.selfie),
         },
         payouts: { bankName: r.bank, accountNumber: r.acct, accountName: r.acctName },
       },
@@ -271,10 +295,6 @@ export default class WebsiteLogic extends DCLogic {
       owns: '',
       apps: [],
       exp: '',
-      licence: null,
-      idFile: null,
-      papers: null,
-      selfie: null,
       bank: '',
       bankQ: '',
       acct: '',
@@ -333,17 +353,17 @@ export default class WebsiteLogic extends DCLogic {
     const out = {};
     // A phone verification token is only trusted for a short while.
     const fresh = Date.now() - (d.at || 0) < PHONE_TOKEN_TTL_MS;
-    const revive = (blank, saved, step) => {
+    const revive = (blank, saved, step, lastStep) => {
       const form = { ...blank, ...saved, places: [], acctChecking: false, acctErr: '', otpSent: false, otp: '' };
       if (!fresh || !form.phoneToken) Object.assign(form, { phoneOk: false, phoneToken: undefined });
-      return { form, step };
+      return { form, step: Math.min(step, lastStep) };
     };
     if (d.v) {
-      const { form, step } = revive(this.freshV(), d.v, d.step || 0);
+      const { form, step } = revive(this.freshV(), d.v, d.step || 0, this.VSTEPS.length - 1);
       Object.assign(out, { v: form, step });
     }
     if (d.r) {
-      const { form, step } = revive(this.freshR(), d.r, d.rstep || 0);
+      const { form, step } = revive(this.freshR(), d.r, d.rstep || 0, this.RSTEPS.length - 1);
       Object.assign(out, { r: form, rstep: step });
     }
     return out;
@@ -478,18 +498,41 @@ export default class WebsiteLogic extends DCLogic {
     this.syncTitle();
     this.openResumeLink();
   }
-  // A saved-for-later link looks like /sell/apply?resume=<token>.
+  // A saved-for-later link carries two params: ?resume_kind=vendor|rider&resume_token=<token>
+  // (an older ?resume=<token> link is treated as a vendor one).
   openResumeLink() {
-    const resumeToken = new URLSearchParams(window.location.search).get('resume');
+    const q = new URLSearchParams(window.location.search);
+    const resumeToken = q.get('resume_token') || q.get('resume');
     if (!resumeToken) return;
-    const clean = () => window.history.replaceState(null, '', window.location.pathname);
-    api.loadVendorResume({ resumeToken }).then(
+    const kind = q.get('resume_kind') === 'rider' ? 'rider' : 'vendor';
+    const clean = () => {
+      for (const k of ['resume_kind', 'resume_token', 'resume']) q.delete(k);
+      const rest = q.toString();
+      window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : ''));
+    };
+    const load = kind === 'rider' ? api.loadRiderResume : api.loadVendorResume;
+    load({ resumeToken }).then(
       ({ step, data }) => {
         clean();
         if (!data) return this.toast("We couldn't open that saved application.");
-        this.setState({ v: this.vendorFromDraft(data), step: Math.min(step, this.VSTEPS.length - 1), vDone: false, tried: {} });
-        this.go('apply');
-        this.toast("Welcome back. Verify your phone and re-add your files to continue.");
+        if (kind === 'rider') {
+          this.setState({
+            r: this.riderFromDraft(data),
+            rstep: Math.max(0, Math.min(step, this.RSTEPS.length - 1)),
+            rDone: false,
+            rtried: {},
+          });
+          this.go('rideApply');
+        } else {
+          this.setState({
+            v: this.vendorFromDraft(data),
+            step: Math.max(0, Math.min(step, this.VSTEPS.length - 1)),
+            vDone: false,
+            tried: {},
+          });
+          this.go('apply');
+        }
+        this.toast('Welcome back. Verify your phone and re-add your files to continue.');
       },
       (err) => {
         clean();
@@ -627,19 +670,6 @@ export default class WebsiteLogic extends DCLogic {
       if (!v.channels.length) e.channels = 'Pick at least one.';
     }
     if (i === 3) {
-      if (!/^(RC|BN)\s?\d{5,8}$/i.test(v.cacNo.trim()))
-        e.cacNo = 'Enter a CAC number, e.g. RC 1234567 or BN 2345678.';
-      if (!v.idType) e.idType = 'Pick an ID type.';
-      if (v.idNo.trim().length < 6) e.idNo = 'Enter the ID number.';
-      if (!v.idFile) e.idFile = 'Upload the ID.';
-      if (v.bizType === 'Pharmacy') {
-        if (!v.pcnNo.trim()) e.pcnNo = 'PCN premises licence number is required for pharmacies.';
-        if (!v.pcnFile) e.pcnFile = 'Upload the PCN licence.';
-        if (!v.supName.trim()) e.supName = 'Enter the superintendent pharmacist.';
-        if (!v.supPcn.trim()) e.supPcn = 'Enter their PCN registration number.';
-      }
-    }
-    if (i === 4) {
       if (!v.bank) e.bank = 'Pick your bank.';
       if (v.acct.length !== 10) e.acct = 'Account number must be 10 digits.';
       else if (v.acctErr) e.acct = v.acctErr;
@@ -647,7 +677,7 @@ export default class WebsiteLogic extends DCLogic {
       if (!v.acctType) e.acctType = 'Pick an account type.';
       if (!v.freq) e.freq = 'Pick a payout frequency.';
     }
-    if (i === 5) {
+    if (i === 4) {
       if (!v.confirm) e.confirm = 'Please confirm.';
       if (!v.agree) e.agree = 'You need to agree to continue.';
     }
@@ -671,17 +701,12 @@ export default class WebsiteLogic extends DCLogic {
       if (!r.exp) e.exp = 'Pick your experience.';
     }
     if (i === 2) {
-      if (r.vehicle !== 'Bicycle' && !r.licence) e.licence = "Upload your driver's licence or rider permit.";
-      if (!r.idFile) e.idFile = 'Upload a valid ID.';
-      if (!r.selfie) e.selfie = 'Upload a clear photo of your face.';
-    }
-    if (i === 3) {
       if (!r.bank) e.bank = 'Pick your bank.';
       if (r.acct.length !== 10) e.acct = 'Account number must be 10 digits.';
       else if (r.acctErr) e.acct = r.acctErr;
       else if (!r.acctName) e.acct = 'Waiting for account check…';
     }
-    if (i === 4) {
+    if (i === 3) {
       if (!r.confirm) e.confirm = 'Please confirm.';
       if (!r.agree) e.agree = 'You need to agree to continue.';
     }
@@ -754,6 +779,7 @@ export default class WebsiteLogic extends DCLogic {
             if (this.state[S].phone !== phone) return;
             patch({ phoneOk: true, phoneToken: res.verificationToken });
             this.toast('Phone verified');
+            if (S === 'v') this.restoreServerDraft(res.verificationToken);
           },
           (err2) => {
             patch({ otp: '' });
@@ -1135,87 +1161,6 @@ export default class WebsiteLogic extends DCLogic {
         }),
       ];
     if (s.step === 3)
-      return [
-        this.F({
-          kind: 'text',
-          label: 'CAC registration number',
-          req: 1,
-          placeholder: 'RC 1234567 or BN 2345678',
-          value: v.cacNo,
-          onChange: set('cacNo'),
-          err: E.cacNo,
-        }),
-        this.up(v.cacFile, '', (m) => S('cacFile', m), 'CAC certificate', 0),
-        this.F({
-          kind: 'chips',
-          label: 'Owner / manager ID',
-          req: 1,
-          err: E.idType,
-          options: this.opt(
-            ['NIN', 'International passport', "Driver's licence", "Voter's card"],
-            (x) => v.idType === x,
-            (x) => S('idType', x),
-          ),
-        }),
-        this.F({
-          kind: 'text',
-          label: 'ID number',
-          req: 1,
-          value: v.idNo,
-          onChange: set('idNo'),
-          err: E.idNo,
-        }),
-        this.up(v.idFile, E.idFile, (m) => S('idFile', m), 'Upload ID', 1),
-        ...(v.bizType === 'Pharmacy'
-          ? [
-              this.F({
-                kind: 'note',
-                label: 'Pharmacy details',
-                hint: 'Required for pharmacies by PCN rules.',
-                photos: [],
-                canAdd: false,
-              }),
-              this.F({
-                kind: 'text',
-                label: 'PCN premises licence number',
-                req: 1,
-                value: v.pcnNo,
-                onChange: set('pcnNo'),
-                err: E.pcnNo,
-              }),
-              this.up(v.pcnFile, E.pcnFile, (m) => S('pcnFile', m), 'PCN licence', 1),
-              this.F({
-                kind: 'text',
-                label: 'Superintendent pharmacist name',
-                req: 1,
-                value: v.supName,
-                onChange: set('supName'),
-                err: E.supName,
-              }),
-              this.F({
-                kind: 'text',
-                label: 'Pharmacist PCN registration number',
-                req: 1,
-                value: v.supPcn,
-                onChange: set('supPcn'),
-                err: E.supPcn,
-              }),
-            ]
-          : []),
-        ...(['Restaurant / food spot', 'Bakery'].includes(v.bizType)
-          ? [
-              this.up(
-                v.healthFile,
-                '',
-                (m) => S('healthFile', m),
-                'Food handling / health permit',
-                0,
-                'Optional · PDF, JPG or PNG · max 5MB',
-              ),
-            ]
-          : []),
-      ];
-    if (s.step === 4)
       return this.bankFields('v', E).concat([
         this.F({
           kind: 'chips',
@@ -1415,31 +1360,7 @@ export default class WebsiteLogic extends DCLogic {
           ),
         }),
       ];
-    if (s.rstep === 2)
-      return [
-        ...(r.vehicle !== 'Bicycle'
-          ? [this.up(r.licence, E.licence, (m) => S('licence', m), "Driver's licence / rider permit", 1)]
-          : []),
-        this.up(r.idFile, E.idFile, (m) => S('idFile', m), "Valid ID (NIN, passport or voter's card)", 1),
-        this.up(
-          r.papers,
-          '',
-          (m) => S('papers', m),
-          'Vehicle papers',
-          0,
-          'Optional · registration or insurance',
-        ),
-        this.up(
-          r.selfie,
-          E.selfie,
-          (m) => S('selfie', m),
-          'A clear photo of you',
-          1,
-          'JPG or PNG · face clearly visible',
-          true,
-        ),
-      ];
-    if (s.rstep === 3) return this.bankFields('r', E);
+    if (s.rstep === 2) return this.bankFields('r', E);
     return [];
   }
   extraVals(s) {
@@ -1643,22 +1564,8 @@ export default class WebsiteLogic extends DCLogic {
         ],
       },
       {
-        t: 'Documents',
-        step: 3,
-        rows: [
-          ['CAC', v.cacNo + (v.cacFile ? ' · ' + v.cacFile.name : '')],
-          ['ID', v.idType + ' · ' + v.idNo],
-          ...(v.bizType === 'Pharmacy'
-            ? [
-                ['PCN licence', v.pcnNo],
-                ['Superintendent', v.supName + ' · ' + v.supPcn],
-              ]
-            : []),
-        ],
-      },
-      {
         t: 'Payouts',
-        step: 4,
+        step: 3,
         rows: [
           ['Bank', v.bank],
           ['Account', v.acct + ' · ' + v.acctName],
@@ -1693,17 +1600,8 @@ export default class WebsiteLogic extends DCLogic {
         ],
       },
       {
-        t: 'Documents',
-        step: 2,
-        rows: [
-          ['Licence', r.licence ? r.licence.name : '—'],
-          ['ID', r.idFile ? r.idFile.name : '—'],
-          ['Photo', r.selfie ? r.selfie.name : '—'],
-        ],
-      },
-      {
         t: 'Payouts',
-        step: 3,
+        step: 2,
         rows: [
           ['Bank', r.bank],
           ['Account', r.acct + ' · ' + r.acctName],
@@ -1859,10 +1757,10 @@ export default class WebsiteLogic extends DCLogic {
       })),
       vProg: prog(this.VSTEPS, s.step),
       vStepT: this.VSTEPS[s.step],
-      vStepN: 'Step ' + (s.step + 1) + ' of 6',
+      vStepN: 'Step ' + (s.step + 1) + ' of 5',
       vFields: vf,
-      vIsReview: s.step === 5 && !s.vDone,
-      vIsForm: s.step < 5 && !s.vDone,
+      vIsReview: s.step === 4 && !s.vDone,
+      vIsForm: s.step < 4 && !s.vDone,
       vDone: s.vDone,
       vNotDone: !s.vDone,
       vSum,
@@ -1872,6 +1770,7 @@ export default class WebsiteLogic extends DCLogic {
         this.setState((st2) => ({ tried: { ...st2.tried, [s.step]: true } }));
         if (vValid) {
           this.setState({ step: s.step + 1 });
+          this.autosaveVendorDraft(s.step + 1);
           try {
             window.scrollTo({ top: 0 });
           } catch (e) {}
@@ -1944,10 +1843,10 @@ export default class WebsiteLogic extends DCLogic {
       },
       rProg: prog(this.RSTEPS, s.rstep),
       rStepT: this.RSTEPS[s.rstep],
-      rStepN: 'Step ' + (s.rstep + 1) + ' of 5',
+      rStepN: 'Step ' + (s.rstep + 1) + ' of 4',
       rFields: rf,
-      rIsReview: s.rstep === 4 && !s.rDone,
-      rIsForm: s.rstep < 4 && !s.rDone,
+      rIsReview: s.rstep === 3 && !s.rDone,
+      rIsForm: s.rstep < 3 && !s.rDone,
       rDone: s.rDone,
       rNotDone: !s.rDone,
       rSum,
