@@ -59,7 +59,7 @@ export default class WebsiteLogic extends DCLogic {
   TYPES = Object.keys(BUSINESS_TYPES);
   SELLS = BUSINESS_CATEGORIES;
   DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  VSTEPS = ['Business', 'Location & Hours', 'Contact', 'Payouts', 'Review'];
+  VSTEPS = ['Quick capture', 'Business', 'Location & Hours', 'Contact', 'Payouts', 'Review'];
   RSTEPS = ['About you', 'Vehicle', 'Payouts', 'Review'];
   freshV() {
     return {
@@ -83,14 +83,16 @@ export default class WebsiteLogic extends DCLogic {
       prep: '',
       owner: '',
       role: '',
-      phone: '',
-      otpSent: false,
-      otp: '',
-      phoneOk: false,
-      wa: '',
-      waSame: true,
+      phone: '', // number for calls; same as WhatsApp unless waSame is off
+      wa: '', // WhatsApp number (orders)
+      waSame: true, // "calls go to the WhatsApp number"
+      storefront: null, // camera photo of the storefront
+      gps: null, // { lat, lng } from "Use my current location"
+      agentName: '',
+      hoursTouched: false, // hours are only sent once someone has actually set them
+      capToken: '', // capture session for this vendor record
       email: '',
-      channels: ['Vendor app push notification'],
+      channels: [],
       c2name: '',
       c2phone: '',
       bank: '',
@@ -112,49 +114,57 @@ export default class WebsiteLogic extends DCLogic {
   // The phone comes from the applicant token, so it isn't in the body.
   vendorPayload(v) {
     const f = (m) => (m ? m.file : undefined);
-    const pharmacy = v.bizType === 'Pharmacy';
-    return {
-      data: {
-        business: {
-          name: v.bizName.trim(),
-          type: BUSINESS_TYPES[v.bizType],
-          otherType: v.bizType === 'Other' ? v.otherType.trim() : undefined,
-          sells: v.sells,
-          description: v.desc.trim() || undefined,
-          branches: BRANCHES[v.branches],
-          // The form only asks yes/no, not which apps.
-          apps: v.apps.includes('Yes, on other apps') ? ['other'] : [],
-          logo: f(v.logo),
-          photos: v.photos.map(f),
-        },
-        location: {
-          address: v.address.trim(),
-          area: v.area,
-          // The pin is the exact entrance, so it wins over the address suggestion's coordinates.
-          lat: (v.pin || v.coords)?.lat,
-          lng: (v.pin || v.coords)?.lng,
-          landmark: v.landmark.trim() || undefined,
-          hours: v.hours.map((h, i) => ({ day: this.DAYS[i].toLowerCase(), open: h.open, from: h.from, to: h.to })),
-          prepTime: PREP_TIMES[v.prep],
-        },
-        contact: {
-          owner: v.owner.trim(),
-          role: CONTACT_ROLES[v.role],
-          whatsapp: v.waSame ? v.phone : v.wa,
-          email: v.email.trim(),
-          channels: v.channels.map((c) => ORDER_CHANNELS[c]),
-          secondContact: v.c2name ? { name: v.c2name, phone: v.c2phone } : undefined,
-        },
-        payouts: {
-          bankName: v.bank,
-          accountNumber: v.acct,
-          accountName: v.acctName,
-          accountType: ACCOUNT_TYPES[v.acctType],
-          frequency: PAYOUT_FREQUENCIES[v.freq],
-        },
-      },
-      consents: { terms: v.agree, marketing: v.tips },
+    const pick = (o) => Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined && x !== '' && x !== null && !(Array.isArray(x) && !x.length)));
+    const pin = v.pin || v.gps || v.coords;
+    const call = v.waSame ? v.wa : v.phone;
+    const photos = [v.storefront, ...v.photos].filter(Boolean).map(f).filter(Boolean);
+    const acctOk = v.acct.length === 10;
+    const data = {
+      business: pick({
+        name: v.bizName.trim(),
+        type: BUSINESS_TYPES[v.bizType],
+        otherType: v.bizType === 'Other' ? v.otherType.trim() : undefined,
+        sells: v.sells,
+        description: v.desc.trim(),
+        branches: BRANCHES[v.branches],
+        apps: v.apps.includes('Yes, on other apps') ? ['other'] : undefined,
+        logo: f(v.logo),
+        photos,
+      }),
+      location: pick({
+        address: v.address.trim(),
+        area: v.area,
+        lat: pin?.lat,
+        lng: pin?.lng,
+        landmark: v.landmark.trim(),
+        hours: v.hoursTouched ? v.hours.map((h, i) => ({ day: this.DAYS[i].toLowerCase(), open: h.open, from: h.from, to: h.to })) : undefined,
+        prepTime: PREP_TIMES[v.prep],
+      }),
+      contact: pick({
+        owner: v.owner.trim(),
+        role: CONTACT_ROLES[v.role],
+        whatsapp: v.wa,
+        callPhone: call,
+        email: v.email.trim(),
+        channels: v.channels.map((c) => ORDER_CHANNELS[c]),
+        secondContact: v.c2name || v.c2phone ? pick({ name: v.c2name, phone: v.c2phone }) : undefined,
+      }),
+      payouts: pick({
+        bankName: v.bank,
+        accountNumber: acctOk ? v.acct : undefined,
+        accountName: acctOk ? v.acctName : undefined,
+        accountType: ACCOUNT_TYPES[v.acctType],
+        frequency: PAYOUT_FREQUENCIES[v.freq],
+      }),
+      agent: pick({ name: v.agentName.trim() }),
     };
+    for (const k of Object.keys(data)) if (!Object.keys(data[k]).length) delete data[k];
+    return { data };
+  }
+  // True when nothing at all has been filled in (the one thing we refuse to save).
+  vEmpty(v) {
+    const { agent, ...rest } = this.vendorPayload(v).data;
+    return !Object.values(rest).some((o) => Object.keys(o).length);
   }
   // The reverse of vendorPayload: a saved draft's `data` back into form state. Files and
   // the phone verification aren't saved, so the applicant re-picks and re-verifies those.
@@ -186,6 +196,7 @@ export default class WebsiteLogic extends DCLogic {
       owner: c.owner,
       role: keyOf(CONTACT_ROLES, c.role),
       email: c.email,
+      agentName: data?.agent?.name,
       channels: c.channels?.map((x) => keyOf(ORDER_CHANNELS, x)).filter(Boolean),
       c2name: c.secondContact?.name,
       c2phone: c.secondContact?.phone,
@@ -195,7 +206,8 @@ export default class WebsiteLogic extends DCLogic {
       acctType: keyOf(ACCOUNT_TYPES, p.accountType),
       freq: keyOf(PAYOUT_FREQUENCIES, p.frequency),
     });
-    if (c.whatsapp) Object.assign(v, { wa: c.whatsapp, waSame: false });
+    if (c.whatsapp) v.wa = c.whatsapp;
+    if (c.callPhone && c.callPhone !== c.whatsapp) Object.assign(v, { phone: c.callPhone, waSame: false });
     if (hours.length === 7)
       v.hours = this.DAYS.map((day, i) => {
         const h = hours.find((x) => x.day === day.toLowerCase()) ?? hours[i];
@@ -203,41 +215,8 @@ export default class WebsiteLogic extends DCLogic {
       });
     return v;
   }
-  // Save the vendor form to the server (PUT vendor/draft) so it can be picked up on another
-  // device. Needs the verified phone's token; a failure never blocks the form.
-  autosaveVendorDraft(step) {
-    const v = this.state.v;
-    if (!v.phoneToken) return;
-    api.saveVendorDraft({ step, data: this.vendorPayload(v).data, token: v.phoneToken }).catch(() => {});
-  }
-  // After the phone is verified, load the draft saved for it (GET vendor/draft) and fill in
-  // whatever the form doesn't have yet. What the applicant already typed here wins.
-  restoreServerDraft(token) {
-    api.loadVendorDraft({ token }).then(
-      ({ step, data }) => {
-        if (!data || !Object.keys(data).length) return;
-        const saved = this.vendorFromDraft(data);
-        const blank = this.freshV();
-        const empty = (x) => x === '' || x === null || x === undefined || (Array.isArray(x) && !x.length);
-        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-        let filled = false;
-        this.setState((st) => {
-          const v = { ...st.v };
-          for (const k of Object.keys(saved)) {
-            if (['phone', 'phoneOk', 'phoneToken', 'otp', 'otpSent', 'places'].includes(k)) continue;
-            const untouched = k === 'hours' || k === 'channels' ? same(v[k], blank[k]) : empty(v[k]);
-            if (untouched && !same(saved[k], blank[k])) {
-              v[k] = saved[k];
-              filled = true;
-            }
-          }
-          return { v, step: Math.max(st.step, Math.min(step, this.VSTEPS.length - 1)) };
-        });
-        if (filled) this.toast('We restored your saved application');
-      },
-      () => {}, // no draft yet, or it couldn't be loaded: carry on with the form as is
-    );
-  }
+  // Nothing is saved to the server until the agent taps Save or Submit (saveVendor below).
+  autosaveVendorDraft() {}
   // The reverse of riderPayload (files and phone verification aren't saved).
   riderFromDraft(data) {
     const keyOf = (map, val) => Object.keys(map).find((k) => map[k] === val) ?? '';
@@ -356,6 +335,7 @@ export default class WebsiteLogic extends DCLogic {
     const revive = (blank, saved, step, lastStep) => {
       const form = { ...blank, ...saved, places: [], acctChecking: false, acctErr: '', otpSent: false, otp: '' };
       if (!fresh || !form.phoneToken) Object.assign(form, { phoneOk: false, phoneToken: undefined });
+      if (!fresh) form.capToken = ''; // capture sessions expire after 24h
       return { form, step: Math.min(step, lastStep) };
     };
     if (d.v) {
@@ -563,7 +543,7 @@ export default class WebsiteLogic extends DCLogic {
     else this.setState({ dl: true });
   };
   setV(k, val) {
-    this.setState((s) => ({ v: { ...s.v, [k]: val }, submitErr: '' }));
+    this.setState((s) => ({ v: { ...s.v, [k]: val, ...(k === 'hours' ? { hoursTouched: true } : {}) }, submitErr: '' }));
   }
   setR(k, val) {
     this.setState((s) => ({ r: { ...s.r, [k]: val } }));
@@ -575,13 +555,14 @@ export default class WebsiteLogic extends DCLogic {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    const okT = imgOnly ? /^image\/(png|jpe?g|webp)$/ : /^(image\/(png|jpe?g)|application\/pdf)$/;
+    const okT = imgOnly ? /^image\/(png|jpe?g|webp|heic|heif)$/ : /^(image\/(png|jpe?g)|application\/pdf)$/;
     if (!okT.test(f.type)) {
-      cb(null, imgOnly ? 'Use a JPG, PNG or WebP image.' : 'Wrong file type. Use PDF, JPG or PNG.');
+      cb(null, imgOnly ? 'Use a JPG, PNG, HEIC or WebP image.' : 'Wrong file type. Use PDF, JPG or PNG.');
       return;
     }
-    if (f.size > 5 * 1024 * 1024) {
-      cb(null, 'File too large. Max 5MB.');
+    const maxMb = imgOnly ? 10 : 5; // photos are compressed before upload
+    if (f.size > maxMb * 1024 * 1024) {
+      cb(null, 'File too large. Max ' + maxMb + 'MB.');
       return;
     }
     const meta = {
@@ -596,7 +577,7 @@ export default class WebsiteLogic extends DCLogic {
       return;
     }
     const rd = new FileReader();
-    rd.onload = () => cb({ ...meta, url: rd.result });
+    rd.onload = () => cb({ ...meta, url: /^image\/hei[cf]$/.test(f.type) ? null : rd.result });
     rd.readAsDataURL(f);
   }
   digits(x, n) {
@@ -644,42 +625,21 @@ export default class WebsiteLogic extends DCLogic {
         },
       );
   }
+  // Nothing is required. These only flag a value that WAS entered but is malformed.
   vErr(i) {
     const v = this.state.v,
       e = {};
     if (i === 0) {
-      if (v.bizName.trim().length < 2) e.bizName = 'Enter your business name.';
-      if (!v.bizType) e.bizType = 'Pick a business type.';
-      if (v.bizType === 'Other' && !v.otherType.trim()) e.otherType = 'Tell us what you sell.';
-      if (!v.sells.length) e.sells = 'Pick at least one.';
-      if (!v.branches) e.branches = 'How many branches?';
-    }
-    if (i === 1) {
-      if (v.address.trim().length < 6) e.address = 'Enter the store address.';
-      if (!v.area) e.area = 'Pick your area.';
-      if (!v.hours.some((h) => h.open)) e.hours = 'Open at least one day.';
-      if (!v.prep) e.prep = 'Pick a prep time.';
-    }
-    if (i === 2) {
-      if (v.owner.trim().split(' ').length < 2) e.owner = 'Enter full name (first and last).';
-      if (!v.role) e.role = 'Pick a role.';
-      if (!this.phoneOk(v.phone)) e.phone = 'Enter a valid Nigerian number, e.g. 0803 123 4567.';
-      else if (!v.phoneOk) e.phone = 'Verify this number with the code we send.';
-      if (!v.waSame && !this.phoneOk(v.wa)) e.wa = 'Enter a valid WhatsApp number.';
-      if (!this.emailOk(v.email)) e.email = 'Enter a valid email address.';
-      if (!v.channels.length) e.channels = 'Pick at least one.';
+      if (v.wa && !this.phoneOk(v.wa)) e.wa = 'Enter a valid Nigerian number, e.g. 0803 123 4567.';
+      if (!v.waSame && v.phone && !this.phoneOk(v.phone)) e.phone = 'Enter a valid Nigerian number, e.g. 0803 123 4567.';
     }
     if (i === 3) {
-      if (!v.bank) e.bank = 'Pick your bank.';
-      if (v.acct.length !== 10) e.acct = 'Account number must be 10 digits.';
-      else if (v.acctErr) e.acct = v.acctErr;
-      else if (!v.acctName) e.acct = 'Waiting for account check…';
-      if (!v.acctType) e.acctType = 'Pick an account type.';
-      if (!v.freq) e.freq = 'Pick a payout frequency.';
+      if (v.email && !this.emailOk(v.email)) e.email = 'Enter a valid email address.';
+      if (v.c2phone && !this.phoneOk(v.c2phone)) e.c2phone = 'Enter a valid Nigerian number.';
     }
     if (i === 4) {
-      if (!v.confirm) e.confirm = 'Please confirm.';
-      if (!v.agree) e.agree = 'You need to agree to continue.';
+      if (v.acct && v.acct.length !== 10) e.acct = 'Account number must be 10 digits.';
+      else if (v.acct && v.acctErr) e.acct = v.acctErr;
     }
     return e;
   }
@@ -779,7 +739,6 @@ export default class WebsiteLogic extends DCLogic {
             if (this.state[S].phone !== phone) return;
             patch({ phoneOk: true, phoneToken: res.verificationToken });
             this.toast('Phone verified');
-            if (S === 'v') this.restoreServerDraft(res.verificationToken);
           },
           (err2) => {
             patch({ otp: '' });
@@ -800,6 +759,7 @@ export default class WebsiteLogic extends DCLogic {
       'hours',
       'map',
       'phone',
+      'gps',
       'bank',
       'acct',
       'note',
@@ -865,8 +825,19 @@ export default class WebsiteLogic extends DCLogic {
           imgOnly,
         ),
       remove: () => set(null),
-      accept: imgOnly ? 'image/png,image/jpeg,image/webp' : 'application/pdf,image/png,image/jpeg',
+      accept: imgOnly ? 'image/png,image/jpeg,image/webp,image/heic' : 'application/pdf,image/png,image/jpeg',
     });
+  }
+  // "Use my current location" → saves the device's GPS position (lat/lng) on the form.
+  useMyLocation() {
+    if (!navigator.geolocation) return this.setV('gpsErr', 'This device cannot share its location. Type the address instead.');
+    this.setState((st) => ({ v: { ...st.v, gpsBusy: true, gpsErr: '' } }));
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        this.setState((st) => ({ v: { ...st.v, gpsBusy: false, gps: { lat: pos.coords.latitude, lng: pos.coords.longitude } } })),
+      () => this.setState((st) => ({ v: { ...st.v, gpsBusy: false, gpsErr: 'Could not get the location. Allow location access or type the address.' } })),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
   }
   vFields() {
     const s = this.state,
@@ -876,10 +847,74 @@ export default class WebsiteLogic extends DCLogic {
       S = (k, x) => this.setV(k, x);
     if (s.step === 0)
       return [
+        this.F({ kind: 'note', label: 'Quick capture', hint: 'Takes about a minute. Everything is optional; the rest can be completed later.' }),
+        this.F({
+          kind: 'text',
+          label: 'Restaurant / store name',
+          placeholder: "e.g. Mama Tee's Kitchen",
+          value: v.bizName,
+          onChange: set('bizName'),
+        }),
+        this.F({
+          kind: 'text',
+          label: 'WhatsApp number (for orders)',
+          inputMode: 'tel',
+          placeholder: '0803 123 4567',
+          value: v.wa,
+          onChange: (e) => this.setV('wa', this.digits(e.target.value, 11)),
+          err: E.wa,
+        }),
+        this.F({
+          kind: 'check',
+          label: 'Phone number for calls is the same as WhatsApp number',
+          on: v.waSame,
+          toggle: () => S('waSame', !v.waSame),
+        }),
+        ...(!v.waSame
+          ? [
+              this.F({
+                kind: 'text',
+                label: 'Phone number for calls',
+                inputMode: 'tel',
+                placeholder: '0803 123 4567',
+                value: v.phone,
+                onChange: (e) => this.setV('phone', this.digits(e.target.value, 11)),
+                err: E.phone,
+              }),
+            ]
+          : []),
+        {
+          ...this.up(v.storefront, '', (m) => S('storefront', m), 'Storefront photo', 0, 'Take a photo with the camera · JPG, PNG, HEIC or WebP · max 10MB', true),
+          capture: 'environment',
+        },
+        this.F({
+          kind: 'gps',
+          label: 'Location',
+          hint: v.gps ? 'Saved: ' + v.gps.lat.toFixed(5) + ', ' + v.gps.lng.toFixed(5) : v.gpsErr || 'Stand at the store entrance, then tap the button.',
+          gpsBusy: !!v.gpsBusy,
+          gpsLabel: v.gpsBusy ? 'Finding you…' : v.gps ? 'Update my location' : 'Use my current location',
+          getGps: () => this.useMyLocation(),
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Address (optional)',
+          placeholder: 'Street and area',
+          value: v.address,
+          onChange: (e) => this.setState((st) => ({ v: { ...st.v, address: e.target.value, addrPicked: false, coords: null } })),
+        }),
+        this.F({
+          kind: 'text',
+          label: 'Agent name or ID',
+          placeholder: 'Who is capturing this vendor?',
+          value: v.agentName,
+          onChange: set('agentName'),
+        }),
+      ];
+    if (s.step === 1)
+      return [
         this.F({
           kind: 'text',
           label: 'Business name',
-          req: 1,
           placeholder: "e.g. Mama Tee's Kitchen",
           value: v.bizName,
           onChange: set('bizName'),
@@ -888,7 +923,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'cards',
           label: 'Business type',
-          req: 1,
           err: E.bizType,
           options: this.opt(
             this.TYPES,
@@ -901,8 +935,7 @@ export default class WebsiteLogic extends DCLogic {
               this.F({
                 kind: 'text',
                 label: 'Tell us what you sell',
-                req: 1,
-                value: v.otherType,
+                      value: v.otherType,
                 onChange: set('otherType'),
                 err: E.otherType,
               }),
@@ -913,8 +946,7 @@ export default class WebsiteLogic extends DCLogic {
               this.F({
                 kind: 'chips',
                 label: 'What do you sell?',
-                req: 1,
-                err: E.sells,
+                      err: E.sells,
                 options: this.opt(
                   this.SELLS[v.bizType],
                   (x) => v.sells.includes(x),
@@ -935,7 +967,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'chips',
           label: 'Number of branches',
-          req: 1,
           err: E.branches,
           hint: v.branches && v.branches !== '1' ? 'You can add your other branches after approval.' : '',
           options: this.opt(
@@ -985,12 +1016,11 @@ export default class WebsiteLogic extends DCLogic {
             ),
         }),
       ];
-    if (s.step === 1)
+    if (s.step === 2)
       return [
         this.F({
           kind: 'text',
           label: 'Store address',
-          req: 1,
           placeholder: 'Start typing, e.g. 14 Admiralty Way, Lekki Phase 1',
           value: v.address,
           onChange: (e) => this.onAddress(e.target.value),
@@ -1015,7 +1045,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'chips',
           label: 'Area / LGA',
-          req: 1,
           err: E.area,
           options: this.opt(
             this.AREAS,
@@ -1033,7 +1062,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'hours',
           label: 'Opening hours',
-          req: 1,
           err: E.hours,
           rows: v.hours.map((h, i) => ({
             day: this.DAYS[i],
@@ -1071,7 +1099,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'chips',
           label: 'Average preparation / packing time',
-          req: 1,
           err: E.prep,
           options: this.opt(
             ['Under 15 min', '15–30 min', '30–45 min', '45+ min'],
@@ -1080,12 +1107,11 @@ export default class WebsiteLogic extends DCLogic {
           ),
         }),
       ];
-    if (s.step === 2)
+    if (s.step === 3)
       return [
         this.F({
           kind: 'text',
           label: 'Owner / manager full name',
-          req: 1,
           value: v.owner,
           onChange: set('owner'),
           err: E.owner,
@@ -1093,7 +1119,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'chips',
           label: 'Role',
-          req: 1,
           err: E.role,
           options: this.opt(
             ['Owner', 'Manager', 'Other'],
@@ -1101,31 +1126,9 @@ export default class WebsiteLogic extends DCLogic {
             (x) => S('role', x),
           ),
         }),
-        this.phoneField('v', 'vendor_application', 2, E.phone),
-        this.F({
-          kind: 'check',
-          label: 'WhatsApp number is the same as phone number',
-          on: v.waSame,
-          toggle: () => S('waSame', !v.waSame),
-        }),
-        ...(!v.waSame
-          ? [
-              this.F({
-                kind: 'text',
-                label: 'WhatsApp number',
-                req: 1,
-                inputMode: 'tel',
-                placeholder: '0803 123 4567',
-                value: v.wa,
-                onChange: (e) => this.setV('wa', this.digits(e.target.value, 11)),
-                err: E.wa,
-              }),
-            ]
-          : []),
         this.F({
           kind: 'text',
           label: 'Email address',
-          req: 1,
           inputMode: 'email',
           placeholder: 'you@business.ng',
           value: v.email,
@@ -1135,8 +1138,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'chips',
           label: 'Where should we send new orders?',
-          req: 1,
-          hint: 'Pick at least one.',
           err: E.channels,
           options: this.opt(
             ['Vendor app push notification', 'Email', 'WhatsApp'],
@@ -1158,14 +1159,14 @@ export default class WebsiteLogic extends DCLogic {
           inputMode: 'tel',
           value: v.c2phone,
           onChange: (e) => this.setV('c2phone', this.digits(e.target.value, 11)),
+          err: E.c2phone,
         }),
       ];
-    if (s.step === 3)
-      return this.bankFields('v', E).concat([
+    if (s.step === 4)
+      return this.bankFields('v', E).map((x) => ({ ...x, req: '', reqMark: '' })).concat([
         this.F({
           kind: 'chips',
           label: 'Account type',
-          req: 1,
           err: E.acctType,
           options: this.opt(
             ['Business account', 'Personal account of owner'],
@@ -1179,7 +1180,6 @@ export default class WebsiteLogic extends DCLogic {
         this.F({
           kind: 'chips',
           label: 'Payout frequency',
-          req: 1,
           err: E.freq,
           options: this.opt(
             ['Daily', 'Weekly'],
@@ -1518,57 +1518,62 @@ export default class WebsiteLogic extends DCLogic {
     const vf = this.vFields(),
       vErrNow = this.vErr(s.step),
       vValid = !Object.keys(vErrNow).length;
+    const vAnyErr = [0, 3, 4].some((n) => Object.keys(this.vErr(n)).length);
     const rf = this.rFields(),
       rErrNow = this.rErr(s.rstep),
       rValid = !Object.keys(rErrNow).length;
     const fmt = (n) => '₦' + Math.round(n).toLocaleString('en-US');
     const vSum = [
       {
-        t: 'Business',
+        t: 'Quick capture',
         step: 0,
         rows: [
-          ['Name', v.bizName],
+          ['Store', v.bizName],
+          ['WhatsApp', v.wa ? '+234 ' + v.wa.replace(/^0/, '') : ''],
+          ['Calls', (v.waSame ? v.wa : v.phone) ? '+234 ' + (v.waSame ? v.wa : v.phone).replace(/^0/, '') : ''],
+          ['Storefront photo', v.storefront ? v.storefront.name : ''],
+          ['GPS', v.gps ? v.gps.lat.toFixed(5) + ', ' + v.gps.lng.toFixed(5) : ''],
+          ['Agent', v.agentName],
+        ],
+      },
+      {
+        t: 'Business',
+        step: 1,
+        rows: [
           ['Type', v.bizType === 'Other' ? v.otherType : v.bizType],
           ['Sells', v.sells.join(', ')],
           ['Branches', v.branches],
-          ['Delivery apps', v.apps.join(', ') || '—'],
-          ['Logo', v.logo ? v.logo.name : '—'],
-          ['Photos', v.photos.length + ' added'],
+          ['Delivery apps', v.apps.join(', ')],
+          ['Logo', v.logo ? v.logo.name : ''],
+          ['Photos', v.photos.length ? v.photos.length + ' added' : ''],
         ],
       },
       {
         t: 'Location & Hours',
-        step: 1,
+        step: 2,
         rows: [
           ['Address', v.address],
           ['Area', v.area],
-          ['Landmark', v.landmark || '—'],
-          [
-            'Hours',
-            v.hours.filter((h) => h.open).length +
-              ' days open · Mon ' +
-              (v.hours[0].open ? v.hours[0].from + '–' + v.hours[0].to : 'closed'),
-          ],
+          ['Landmark', v.landmark],
+          ['Hours', v.hoursTouched ? v.hours.filter((h) => h.open).length + ' days open' : ''],
           ['Prep time', v.prep],
         ],
       },
       {
         t: 'Contact',
-        step: 2,
+        step: 3,
         rows: [
-          ['Name', v.owner + ' (' + v.role + ')'],
-          ['Phone', '+234 ' + v.phone.replace(/^0/, '') + (v.phoneOk ? ' ✓ verified' : '')],
-          ['WhatsApp', v.waSame ? 'Same as phone' : v.wa],
+          ['Name', v.owner ? v.owner + (v.role ? ' (' + v.role + ')' : '') : ''],
           ['Email', v.email],
           ['New orders via', v.channels.join(', ')],
         ],
       },
       {
         t: 'Payouts',
-        step: 3,
+        step: 4,
         rows: [
           ['Bank', v.bank],
-          ['Account', v.acct + ' · ' + v.acctName],
+          ['Account', v.acct ? v.acct + (v.acctName ? ' · ' + v.acctName : '') : ''],
           ['Type', v.acctType],
           ['Frequency', v.freq],
         ],
@@ -1623,25 +1628,33 @@ export default class WebsiteLogic extends DCLogic {
         line: i === steps.length - 1 ? 'transparent' : i < cur ? '#0E7A45' : '#E2DDD8',
         mark: i < cur ? '✓' : String(i + 1),
       }));
-    const submitV = () => {
-      this.setState((st) => ({ tried: { ...st.tried, 5: true } }));
-      if (!vValid) return;
+    // Save = keep what's filled in so far on this vendor's record. Submit = same call, then the thank-you screen.
+    // Only a completely empty form is refused; nothing else is required.
+    const saveVendor = (finish) => {
+      this.setState((st2) => ({ tried: { ...st2.tried, 0: true, 3: true, 4: true } }));
+      if (this.vEmpty(v)) return this.toast('Fill in at least one field first.');
+      if (vAnyErr) return this.toast('Fix the highlighted fields');
       if (s.submitting) return;
       this.setState({ submitting: true, submitErr: '' });
-      api.submitVendorApplication(this.vendorPayload(v), { token: v.phoneToken }).then(
+      const draft = this.vendorPayload(v);
+      api.saveVendorCapture({ data: draft.data, step: s.step, token: v.capToken, source: v.agentName.trim() ? 'FIELD_AGENT' : 'WEBSITE' }).then(
         (res) => {
-          this.setState({ submitting: false, vDone: true, appId: res.applicationId });
-          try {
-            window.scrollTo({ top: 0 });
-          } catch (e) {}
+          this.setState((st2) => ({ submitting: false, v: { ...st2.v, capToken: res.captureToken }, ...(finish ? { vDone: true, appId: res.applicationId } : {}) }));
+          this.toast('Vendor saved. Missing details can be completed later.');
+          if (finish) {
+            try {
+              window.scrollTo({ top: 0 });
+            } catch (e) {}
+          }
         },
         (err) => {
-          if (err.status === 401) return this.reverify('v', 2);
           if (err.code === 'bank_not_found') this.toast(err.message);
+          else this.toast(err.message || "Couldn't save. Your answers are kept. Try again.");
           this.setState({ submitting: false, submitErr: err.status === 409 ? 'dup' : 'net' });
         },
       );
     };
+    const submitV = () => saveVendor(true);
     const st = s.st;
     const lookup = () => {
       const q = st.q.trim().toUpperCase();
@@ -1757,28 +1770,30 @@ export default class WebsiteLogic extends DCLogic {
       })),
       vProg: prog(this.VSTEPS, s.step),
       vStepT: this.VSTEPS[s.step],
-      vStepN: 'Step ' + (s.step + 1) + ' of 5',
+      vStepN: 'Step ' + (s.step + 1) + ' of 6',
       vFields: vf,
-      vIsReview: s.step === 4 && !s.vDone,
-      vIsForm: s.step < 4 && !s.vDone,
+      vIsReview: s.step === 5 && !s.vDone,
+      vIsForm: s.step < 5 && !s.vDone,
       vDone: s.vDone,
       vNotDone: !s.vDone,
       vSum,
       vBack: () => (s.step ? this.setState({ step: s.step - 1 }) : this.go('sell')),
       vBackL: s.step ? 'Back' : 'Cancel',
+      // Steps can be skipped freely: Continue never blocks on an empty or unfinished step.
       vNext: () => {
-        this.setState((st2) => ({ tried: { ...st2.tried, [s.step]: true } }));
-        if (vValid) {
-          this.setState({ step: s.step + 1 });
-          this.autosaveVendorDraft(s.step + 1);
-          try {
-            window.scrollTo({ top: 0 });
-          } catch (e) {}
-        } else this.toast('Fix the highlighted fields');
+        this.setState((st2) => ({ tried: { ...st2.tried, [s.step]: true }, step: Math.min(s.step + 1, 5) }));
+        try {
+          window.scrollTo({ top: 0 });
+        } catch (e) {}
       },
-      vNextBg: vValid ? '#FFC72C' : '#EFE9E3',
-      vNextFg: vValid ? '#111' : '#9A928B',
-      vNextBd: vValid ? '#111' : '#E2DDD8',
+      vSave: () => saveVendor(false),
+      vSaveL: s.submitting ? 'Saving…' : 'Save',
+      vSubmitL: s.submitting ? 'Submitting…' : 'Submit',
+      vSubmit: () => saveVendor(true),
+      vJump: (n) => this.setState({ step: n }),
+      vNextBg: '#FFC72C',
+      vNextFg: '#111',
+      vNextBd: '#111',
       chk: (k) => ({ on: !!v[k], toggle: () => this.setV(k, !v[k]) }),
       vConfirm: {
         on: v.confirm,
@@ -1801,7 +1816,7 @@ export default class WebsiteLogic extends DCLogic {
       submitV,
       submitting: s.submitting,
       notSubmitting: !s.submitting,
-      submitL: s.submitting ? 'Submitting…' : 'Submit application',
+      submitL: s.submitting ? 'Submitting…' : 'Submit',
       dupErr: s.submitErr === 'dup',
       netErr: s.submitErr === 'net',
       appId: s.appId,

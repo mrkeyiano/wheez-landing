@@ -137,6 +137,75 @@ async function withCoords(location) {
   return { ...location, lat: hit.lat, lng: hit.lng };
 }
 
+
+// ───────── Vendor capture: every field optional, saved in pieces to ONE vendor record ─────────
+const MAX_UPLOAD = 10 * 1024 * 1024;
+const uploadedFiles = new WeakMap(); // File -> { key, name, token }: uploaded once per capture session, however often the form saves
+
+// Shrink big photos to ~1600px (JPEG) before upload. HEIC and anything the browser can't decode go up as-is.
+async function compressImage(file) {
+  if (!/^image\/(jpe?g|png|webp)$/.test(file.type) || typeof createImageBitmap === 'undefined') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.82));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch (e) {
+    return file;
+  }
+}
+
+async function uploadCaptureFile(file, purpose, token) {
+  const cached = uploadedFiles.get(file);
+  if (cached && cached.token === token) return { key: cached.key, name: cached.name };
+  const small = await compressImage(file);
+  if (small.size > MAX_UPLOAD) {
+    throw new ApiError(`${file.name} is too large. Max 10MB.`, { status: 422, code: 'file_too_large' });
+  }
+  const slot = await http.post(
+    '/v1/public/vendor-capture/uploads',
+    { purpose, contentType: small.type, sizeBytes: small.size },
+    { token },
+  );
+  const res = await fetch(slot.putUrl, { method: 'PUT', headers: { 'Content-Type': small.type, ...(slot.headers || {}) }, body: small }).catch(() => null);
+  if (!res?.ok) throw new ApiError(`Couldn't upload ${file.name}. Try again.`, { status: res?.status ?? 0, code: 'upload_failed' });
+  const out = { key: slot.key, name: file.name };
+  uploadedFiles.set(file, { ...out, token });
+  return out;
+}
+
+async function captureUploads(value, token, purpose) {
+  if (isFile(value)) return uploadCaptureFile(value, purpose, token);
+  if (Array.isArray(value)) return Promise.all(value.map((x) => captureUploads(x, token, purpose)));
+  if (value && typeof value === 'object') {
+    const entries = await Promise.all(
+      Object.entries(value).map(async ([k, x]) => [k, await captureUploads(x, token, UPLOAD_PURPOSE[k] ?? purpose)]),
+    );
+    return Object.fromEntries(entries);
+  }
+  return value;
+}
+
+
+// ───────── Vendor completion link (/vendor/complete/{token}) ─────────
+async function uploadCompletionFile(file, purpose, token) {
+  const cached = uploadedFiles.get(file);
+  if (cached) return cached;
+  const small = await compressImage(file);
+  if (small.size > MAX_UPLOAD) throw new ApiError(`${file.name} is too large. Max 10MB.`, { status: 422, code: 'file_too_large' });
+  const slot = await http.post('/v1/public/vendor-complete/uploads', { purpose, contentType: small.type, sizeBytes: small.size }, { token });
+  const res = await fetch(slot.putUrl, { method: 'PUT', headers: { 'Content-Type': small.type, ...(slot.headers || {}) }, body: small }).catch(() => null);
+  if (!res?.ok) throw new ApiError(`Couldn't upload ${file.name}. Try again.`, { status: res?.status ?? 0, code: 'upload_failed' });
+  const out = { key: slot.key, name: file.name };
+  uploadedFiles.set(file, out);
+  return out;
+}
+
 async function submitApplication(kind, { data, consents }, token) {
   requireToken(token);
   const withPlace = data.location ? { ...data, location: await withCoords(data.location) } : data;
@@ -195,6 +264,28 @@ export const websiteApi = defineApi(() => import('../../mocks/website/handlers.j
   // Bank account name lookup (NUBAN).
   resolveBankAccount: async ({ bank, accountNumber }) =>
     http.post('/v1/public/banks/resolve', { bankCode: await bankCodeFor(bank), accountNumber }),
+
+  // Save whatever has been filled in so far. Opens a capture session on first use; later calls
+  // PATCH the same vendor record. Nothing is required, but a completely empty save is refused.
+  saveVendorCapture: async ({ data, step, token, source }) => {
+    const attempt = async (existing) => {
+      const captureToken =
+        existing || (await http.post('/v1/public/vendor-capture/start', { source: source || 'WEBSITE' })).captureToken;
+      const body = await captureUploads(data, captureToken);
+      // A bank code is only needed for payouts later; if the bank list is unavailable, save the rest anyway.
+      if (body.payouts?.bankName) body.payouts.bankCode = await bankCodeFor(body.payouts.bankName).catch(() => undefined);
+      const res = await http.patch('/v1/public/vendor-capture', { data: body, step, submit: true }, { token: captureToken });
+      return { captureToken, applicationId: res?.applicationId, completeness: res?.completeness, message: res?.message };
+    };
+    try {
+      return await attempt(token);
+    } catch (e) {
+      // The saved session no longer exists on the server (expired, or made against another server):
+      // start a fresh one and save again, so a stale browser draft can never block a vendor.
+      if (token && e?.status === 401) return attempt(null);
+      throw e;
+    }
+  },
 
   submitVendorApplication: (payload, { token } = {}) => submitApplication('vendor', payload, token),
   submitRiderApplication: (payload, { token } = {}) => submitApplication('rider', payload, token),

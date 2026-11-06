@@ -4050,6 +4050,10 @@ export default class AdminLogic extends DCLogic {
         'Store applications',
         'Vendors who applied on the wheez website. Check their details and documents, then approve to send login access to the vendor app.',
       ],
+      vendorOnb: [
+        'Vendor onboarding',
+        'Vendors captured by field agents, the team or themselves. Every field is optional; complete the rest here or send the vendor a completion link.',
+      ],
       customers: ['Customers', 'People using wheez'],
       platforms: ['Platforms', 'Delivery apps customers bring carts from'],
       partners: ['Riders & partners', 'Courier partner connections and bookings'],
@@ -4131,6 +4135,7 @@ export default class AdminLogic extends DCLogic {
         db.apps.filter((a) => a.status === 'New' || a.status === 'In review').length,
         'orange',
       ],
+      ['vendorOnb', 'Vendor onboarding', 'M12 5v14M5 12h14M4 4h16v16H4z'],
       [
         'customers',
         'Customers',
