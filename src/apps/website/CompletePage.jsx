@@ -202,7 +202,7 @@ function CompletePage({ linkToken }) {
                   </select>
                 ) : f.kind === 'file' || f.kind === 'files' ? (
                   <>
-                    <input type="file" multiple={f.kind === 'files'} accept={f.key === 'documents.cac' || f.key === 'documents.menu' ? 'image/*,application/pdf' : 'image/*'} {...(f.camera ? { capture: 'environment' } : {})}
+                    <input type="file" multiple={f.kind === 'files'} accept={f.key === 'documents.cac' || f.key === 'documents.menu' ? 'image/*,application/pdf' : 'image/*'}
                       onChange={(e) => { const list = [...e.target.files]; setFiles((x) => ({ ...x, [f.key]: f.kind === 'files' ? list : list[0] })); }} style={{ ...input, height: 'auto', padding: 10 }} />
                     <span style={{ color: C.muted, fontSize: 13 }}>{fileSaved ? 'A file is already saved. Choosing another adds or replaces it. ' : ''}Max 10MB each; photos are shrunk before upload.</span>
                   </>

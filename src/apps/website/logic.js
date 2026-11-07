@@ -884,8 +884,7 @@ export default class WebsiteLogic extends DCLogic {
             ]
           : []),
         {
-          ...this.up(v.storefront, '', (m) => S('storefront', m), 'Storefront photo', 0, 'Take a photo with the camera · JPG, PNG, HEIC or WebP · max 10MB', true),
-          capture: 'environment',
+          ...this.up(v.storefront, '', (m) => S('storefront', m), 'Storefront photo', 0, 'Take a photo or choose from your gallery · JPG, PNG, HEIC or WebP · max 10MB', true),
         },
         this.F({
           kind: 'gps',
