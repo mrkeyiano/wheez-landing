@@ -294,6 +294,34 @@ export const adminApi = defineApi(
     // Not in the backend yet.
     resendApplicationLogin: ({ id }) => http.post(`${B}/applications/${enc(id)}/resend-login`),
 
+    // Vendor onboarding: every field optional, completed later by an admin or via the vendor's link.
+    vendorOnbList: ({ incomplete, incompleteOver30d, sort, dir } = {}) =>
+      http.get(`${B}/vendor-applications`, { query: { incomplete: incomplete ? 'true' : undefined, incompleteOver30d: incompleteOver30d ? 'true' : undefined, sort, dir } }).then(list),
+    vendorOnbGet: ({ id }) => http.get(`${B}/vendor-applications/${enc(id)}`),
+    vendorOnbActivity: ({ id }) => http.get(`${B}/vendor-applications/${enc(id)}/activity`).then(list),
+    vendorOnbCreate: ({ data }) => http.post(`${B}/vendor-applications`, { data }),
+    // PATCH: only the fields in `data` change; an explicit null clears that one field.
+    vendorOnbSave: async ({ id, data, files = {}, existing = {} }) => {
+      const body = JSON.parse(JSON.stringify(data));
+      for (const [path, entry] of Object.entries(files)) {
+        const [group, field] = path.split('.');
+        const purpose = field === 'photos' ? 'photo' : field;
+        const list2 = Array.isArray(entry) ? entry : [entry];
+        const done = [];
+        for (const f of list2) {
+          const slot = await http.post(`${B}/vendor-applications/${enc(id)}/uploads`, { purpose, contentType: f.type, sizeBytes: f.size });
+          const put = await fetch(slot.putUrl, { method: 'PUT', headers: { 'Content-Type': f.type, ...(slot.headers || {}) }, body: f }).catch(() => null);
+          if (!put?.ok) throw new ApiError(`Couldn't upload ${f.name}. Try again.`, { status: put?.status ?? 0, code: 'upload_failed' });
+          done.push({ key: slot.key, name: f.name });
+        }
+        body[group] = { ...(body[group] || {}), [field]: Array.isArray(entry) ? [...(existing[path] || []), ...done] : done[0] };
+      }
+      return http.patch(`${B}/vendor-applications/${enc(id)}`, { data: body });
+    },
+    vendorOnbLink: ({ id }) => http.get(`${B}/vendor-applications/${enc(id)}/completion-link`),
+    vendorOnbMakeLink: ({ id }) => http.post(`${B}/vendor-applications/${enc(id)}/completion-link`, {}),
+    vendorOnbRevokeLink: ({ id }) => http.del(`${B}/vendor-applications/${enc(id)}/completion-link`),
+
     // Customers
     setCustomerBlocked: ({ customerId, blocked }) =>
       blocked

@@ -101,8 +101,8 @@ export default function ApplyPage({ $ }) {
                     textWrap: 'balance',
                   }}
                 >
-                  {'Application '}
-                  <span style={{ color: '#FF0000' }}>received!</span>
+                  {'Vendor '}
+                  <span style={{ color: '#FF0000' }}>saved!</span>
                 </h2>
                 <div
                   style={{
@@ -115,7 +115,7 @@ export default function ApplyPage({ $ }) {
                     padding: '10px 10px 10px 18px',
                   }}
                 >
-                  <span style={{ fontSize: '13px', color: '#6B635D' }}>Application ID</span>
+                  <span style={{ fontSize: '13px', color: '#6B635D' }}>Vendor saved. Missing details can be completed later. ID</span>
                   <b style={{ fontSize: '22px', letterSpacing: '.04em' }}>{t($.appId)}</b>
                   <button
                     onClick={$.copyId}
@@ -510,6 +510,29 @@ export default function ApplyPage({ $ }) {
                               zIndex: f?.showList ? 10 : undefined,
                             }}
                           >
+                            {f?.isGps ? (
+                              <>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                  <span style={{ fontSize: '15px', fontWeight: '700' }}>{t(f?.label)}</span>
+                                  <button
+                                    onClick={f?.getGps}
+                                    disabled={f?.gpsBusy}
+                                    style={{
+                                      height: '52px',
+                                      borderRadius: '14px',
+                                      border: '2px solid #111',
+                                      background: '#fff',
+                                      fontSize: '16px',
+                                      fontWeight: '700',
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    {'📍 '}
+                                    {t(f?.gpsLabel)}
+                                  </button>
+                                </div>
+                              </>
+                            ) : null}
                             {f?.isCheck ? (
                               <>
                                 <button
@@ -960,6 +983,7 @@ export default function ApplyPage({ $ }) {
                                         <input
                                           type="file"
                                           accept={f?.accept}
+                                          capture={f?.capture}
                                           onChange={f?.onFile}
                                           style={{
                                             position: 'absolute',
@@ -1042,6 +1066,7 @@ export default function ApplyPage({ $ }) {
                                       <input
                                         type="file"
                                         accept={f?.accept}
+                                        capture={f?.capture}
                                         onChange={f?.onFile}
                                         style={{
                                           position: 'absolute',
@@ -1406,7 +1431,7 @@ export default function ApplyPage({ $ }) {
                                         +
                                         <input
                                           type="file"
-                                          accept="image/png,image/jpeg,image/webp"
+                                          accept="image/png,image/jpeg,image/webp,image/heic"
                                           onChange={f?.onFile}
                                           style={{
                                             position: 'absolute',
@@ -1770,6 +1795,38 @@ export default function ApplyPage({ $ }) {
                     {'← '}
                     {t($.vBackL)}
                   </button>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button
+                      onClick={$.vSave}
+                      style={{
+                        height: '56px',
+                        padding: '0 20px',
+                        borderRadius: '13px',
+                        border: '2px solid #111',
+                        background: '#fff',
+                        fontSize: '16.5px',
+                        fontWeight: '800',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t($.vSaveL)}
+                    </button>
+                    <button
+                      onClick={$.vSubmit}
+                      style={{
+                        height: '56px',
+                        padding: '0 20px',
+                        borderRadius: '13px',
+                        border: '2px solid #111',
+                        background: '#111',
+                        color: '#fff',
+                        fontSize: '16.5px',
+                        fontWeight: '800',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t($.vSubmitL)}
+                    </button>
                   {$.vIsForm ? (
                     <>
                       <button
@@ -1821,6 +1878,7 @@ export default function ApplyPage({ $ }) {
                       </button>
                     </>
                   ) : null}
+                  </div>
                 </div>
               </div>
             </>

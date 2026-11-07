@@ -4,6 +4,7 @@ import OverviewPage from './screens/OverviewPage';
 import LivePage from './screens/LivePage';
 import ReviewPage from './screens/ReviewPage';
 import ApplicationsPage from './screens/ApplicationsPage';
+import VendorOnboardingPage from './screens/VendorOnboardingPage';
 import DispatchPage from './screens/DispatchPage';
 import SettingsPage from './screens/SettingsPage';
 import BannersPage from './screens/BannersPage';
@@ -660,6 +661,7 @@ export default function View($) {
             {$.on?.live ? <LivePage $={$} /> : null}
             {$.on?.review ? <ReviewPage $={$} /> : null}
             {$.on?.applications ? <ApplicationsPage $={$} /> : null}
+            {$.on?.vendorOnb ? <VendorOnboardingPage /> : null}
             {$.on?.dispatch ? <DispatchPage $={$} /> : null}
             {$.on?.orders ? (
               <>
