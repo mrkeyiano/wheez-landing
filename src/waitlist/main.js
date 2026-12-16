@@ -78,14 +78,19 @@ const NOVA_INTAKE = 'https://api.nova.civai.co/api/public-agents/e7ea92ad0a624c6
 function intakeBody(d) {
   const u = ad.utm || {};
   const source = ['waitlist', u.source, u.campaign].filter(Boolean).join(':').slice(0, 80);
+  // The Nova inbox renders Markdown: one bulleted line per detail, labels in bold.
+  // Typed values are escaped so a name or area can't change the formatting.
+  const md = (v) => String(v).replace(/[\\`*_[\]<>#|~]/g, (c) => '\\' + c);
+  const row = (label, value) => value && `- **${label}:** ${md(value)}`;
+  const adText = Object.keys(u).length ? Object.entries(u).map(([k, v]) => `${k} ${v}`).join(', ') : 'none (came direct)';
   const lines = [
-    `Area: ${d.area}`,
-    `Would order: ${d.wants.join(', ') || 'Not said'}`,
-    d.email && `Email: ${d.email}`,
-    `Ad: ${Object.keys(u).length ? Object.entries(u).map(([k, v]) => `${k}=${v}`).join(', ') : 'none (direct)'}`,
-    ad.clickId && `Click id: ${ad.clickId}`,
-    ad.referrer && `Referrer: ${ad.referrer}`,
-    `Page: ${ad.landingPath}`,
+    row('Area', d.area),
+    row('Would order', d.wants.join(', ') || 'Not said'),
+    row('Email', d.email),
+    row('Ad', adText),
+    row('Click id', ad.clickId),
+    row('Came from', ad.referrer),
+    row('Page', ad.landingPath),
   ].filter(Boolean);
   return {
     name: d.name,
