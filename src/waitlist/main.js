@@ -31,7 +31,16 @@ $('area').addEventListener('change', () => {
   $('otherWrap').hidden = !other;
   if (other) $('areaOther').focus();
 });
-$('chips').innerHTML = wants.map(w => `<label style="display:inline"><input type="checkbox" value="${w}"><span>${w}</span></label>`).join('');
+// Stroke icons (24px grid) for each order chip.
+const WANT_ICONS = {
+  Food: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
+  Groceries: 'm15 11-1 9M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M4.5 15.5h15M5 11l4-7M9 11l1 9',
+  Pharmacy: 'm10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7',
+  Drinks: 'm6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8M5 8h14M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0M12 8l1-6h2',
+  Snacks: 'M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5M8.5 8.5v.01M16 15.5v.01M12 12v.01M11 17v.01M7 14v.01',
+};
+const chipIcon = (w) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${WANT_ICONS[w]}"/></svg>`;
+$('chips').innerHTML = wants.map(w => `<label style="display:inline"><input type="checkbox" value="${w}"><span>${chipIcon(w)}${w}</span></label>`).join('');
 const mqItem = '<span style="display:flex;gap:28px">Same cart, smaller bill<span>Food, groceries, pharmacy &amp; more for less!</span></span>';
 $('mq').innerHTML = mqItem.repeat(6);
 $('cats').innerHTML = cats.map(c => `<div class="cat" style="background:${c.bg}"><div class="ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#231F20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${c.p}"/></svg></div><h3>${c.t}</h3><p>${c.d}</p></div>`).join('');
