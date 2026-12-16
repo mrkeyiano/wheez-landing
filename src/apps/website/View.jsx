@@ -81,7 +81,7 @@ export default function View($) {
                             animation: 'wzUp .2s',
                           }}
                         >
-                          <button
+                          <a data-nav href={$.href.how}
                             onClick={$.G_how}
                             style={{
                               border: 'none',
@@ -96,8 +96,8 @@ export default function View($) {
                             className="scp1"
                           >
                             How it works
-                          </button>
-                          <button
+                          </a>
+                          <a data-nav href={$.href.faq}
                             onClick={$.G_faq}
                             style={{
                               border: 'none',
@@ -112,7 +112,7 @@ export default function View($) {
                             className="scp1"
                           >
                             FAQ
-                          </button>
+                          </a>
                           <button
                             onClick={$.dl}
                             style={{
@@ -133,7 +133,7 @@ export default function View($) {
                       </>
                     ) : null}
                   </div>
-                  <button
+                  <a data-nav href={$.href.sell}
                     onClick={$.G_sell}
                     style={{
                       border: 'none',
@@ -148,8 +148,8 @@ export default function View($) {
                     className="scp0"
                   >
                     Sell on Wheez
-                  </button>
-                  <button
+                  </a>
+                  <a data-nav href={$.href.riders}
                     onClick={$.G_riders}
                     style={{
                       border: 'none',
@@ -164,8 +164,8 @@ export default function View($) {
                     className="scp0"
                   >
                     Riders
-                  </button>
-                  <button
+                  </a>
+                  <a data-nav href={$.href.about}
                     onClick={$.G_about}
                     style={{
                       border: 'none',
@@ -180,7 +180,7 @@ export default function View($) {
                     className="scp0"
                   >
                     About Us
-                  </button>
+                  </a>
                 </>
               ) : null}
               {$.navNarrow ? (
@@ -212,7 +212,7 @@ export default function View($) {
                 </>
               ) : null}
             </div>
-            <button
+            <a data-nav href={$.href.home}
               onClick={$.G_home}
               onMouseEnter={$.logoIn}
               onMouseLeave={$.logoOut}
@@ -243,7 +243,7 @@ export default function View($) {
                 <img src={$.logoSrc} alt="w" style={{ height: '28px', width: 'auto', marginBottom: '1px' }} />
                 heez
               </span>
-            </button>
+            </a>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', alignItems: 'center' }}>
               {$.notM ? (
                 <>
@@ -299,7 +299,7 @@ export default function View($) {
               ) : null}
               {$.navWide ? (
                 <>
-                  <button
+                  <a data-nav href={$.href.apply}
                     onClick={$.G_apply}
                     style={{
                       height: '50px',
@@ -346,7 +346,7 @@ export default function View($) {
                         <path d="m9 6 6 6-6 6"></path>
                       </svg>
                     </span>
-                  </button>
+                  </a>
                 </>
               ) : null}
               {$.M ? (
@@ -385,7 +385,7 @@ export default function View($) {
               >
                 {each($.navLinks, (n, i1) => (
                   <Fragment key={i1}>
-                    <button
+                    <a data-nav href={n?.href}
                       onClick={n?.onClick}
                       style={{
                         border: 'none',
@@ -402,10 +402,10 @@ export default function View($) {
                       className="scp4"
                     >
                       {t(n?.l)}
-                    </button>
+                    </a>
                   </Fragment>
                 ))}
-                <button
+                <a data-nav href={$.href.contact}
                   onClick={$.G_contact}
                   style={{
                     border: 'none',
@@ -420,9 +420,9 @@ export default function View($) {
                   }}
                 >
                   Contact
-                </button>
+                </a>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  <button
+                  <a data-nav href={$.href.apply}
                     onClick={$.G_apply}
                     style={{
                       height: '50px',
@@ -469,8 +469,8 @@ export default function View($) {
                         <path d="m9 6 6 6-6 6"></path>
                       </svg>
                     </span>
-                  </button>
-                  <button
+                  </a>
+                  <a data-nav href={$.href.rideApply}
                     onClick={$.G_rideApply}
                     style={{
                       height: '50px',
@@ -517,7 +517,7 @@ export default function View($) {
                         <path d="m9 6 6 6-6 6"></path>
                       </svg>
                     </span>
-                  </button>
+                  </a>
                 </div>
               </div>
             </>
@@ -930,7 +930,7 @@ export default function View($) {
               >
                 Company
               </span>
-              <button
+              <a data-nav href={$.href.home}
                 onClick={$.G_home}
                 style={{
                   border: 'none',
@@ -946,8 +946,8 @@ export default function View($) {
                 className="scpu"
               >
                 Home
-              </button>
-              <button
+              </a>
+              <a data-nav href={$.href.how}
                 onClick={$.G_how}
                 style={{
                   border: 'none',
@@ -963,8 +963,8 @@ export default function View($) {
                 className="scpu"
               >
                 How it works
-              </button>
-              <button
+              </a>
+              <a data-nav href={$.href.about}
                 onClick={$.G_about}
                 style={{
                   border: 'none',
@@ -980,8 +980,8 @@ export default function View($) {
                 className="scpu"
               >
                 About us
-              </button>
-              <button
+              </a>
+              <a data-nav href={$.href.faq}
                 onClick={$.G_faq}
                 style={{
                   border: 'none',
@@ -997,7 +997,7 @@ export default function View($) {
                 className="scpu"
               >
                 FAQ
-              </button>
+              </a>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'flex-start' }}>
               <span
@@ -1011,7 +1011,7 @@ export default function View($) {
               >
                 Earn with wheez
               </span>
-              <button
+              <a data-nav href={$.href.sell}
                 onClick={$.G_sell}
                 style={{
                   border: 'none',
@@ -1027,8 +1027,8 @@ export default function View($) {
                 className="scpu"
               >
                 Sell on wheez
-              </button>
-              <button
+              </a>
+              <a data-nav href={$.href.riders}
                 onClick={$.G_riders}
                 style={{
                   border: 'none',
@@ -1044,8 +1044,8 @@ export default function View($) {
                 className="scpu"
               >
                 Ride with us
-              </button>
-              <button
+              </a>
+              <a data-nav href={$.href.status}
                 onClick={$.G_status}
                 style={{
                   border: 'none',
@@ -1061,7 +1061,7 @@ export default function View($) {
                 className="scpu"
               >
                 Application status
-              </button>
+              </a>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'flex-start' }}>
               <span
@@ -1079,7 +1079,7 @@ export default function View($) {
               <span style={{ fontSize: '16px', lineHeight: '1.5', color: '#E2DDD8', maxWidth: '240px' }}>
                 No 7 Road D, Banana Estate, Igbe Laara, Ikorodu, Lagos
               </span>
-              <button
+              <a data-nav href={$.href.contact}
                 onClick={$.G_contact}
                 style={{
                   border: 'none',
@@ -1095,7 +1095,7 @@ export default function View($) {
                 className="scpu"
               >
                 Contact page →
-              </button>
+              </a>
             </div>
           </div>
           <div
