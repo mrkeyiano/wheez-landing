@@ -45,11 +45,31 @@ nav .links a:hover{color:var(--y)}
 .hero::before{content:"";position:absolute;left:50%;top:38%;width:min(1100px,140vw);aspect-ratio:1;transform:translate(-50%,-40%);border-radius:50%;background:rgba(255,255,255,.14)}
 .hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:center}
 @media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
-.hero h1{font-size:clamp(56px,8.6vw,132px);color:var(--o);margin:0 0 20px;text-wrap:balance}
-.lede{font-size:clamp(18px,1.8vw,23px);font-weight:600;max-width:560px;margin:0 0 26px}
-.ticks{display:flex;flex-wrap:wrap;gap:10px 20px;font-weight:700;padding:0;margin:0;list-style:none}
-.ticks li{display:flex;align-items:center;gap:8px}
-.ticks li::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--o) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat;flex:none}
+.hero h1{font-size:clamp(56px,6.4vw,92px);color:var(--o);margin:0;text-wrap:balance}
+.hl{display:flex;flex-direction:column;gap:24px}
+.lede{font-size:clamp(18px,1.4vw,20px);font-weight:600;max-width:560px;margin:0}
+/* hero: the same order on another app and on Wheez */
+.chk{display:flex;align-items:center;gap:18px;position:relative;max-width:620px}
+.ck{width:250px;flex:none;border-radius:28px;padding:18px;box-shadow:0 24px 48px rgba(120,80,0,.25);display:flex;flex-direction:column;gap:10px}
+.ck-other{background:#fff;transform:rotate(-3deg)}
+.ck-wheez{background:var(--ink);color:#fff;transform:rotate(2deg)}
+.ck-l{font-size:13px;font-weight:800;text-transform:uppercase;color:var(--mut)}
+.ck-wheez .ck-l,.ck-wheez .ck-m{color:#CFC9C4}
+.ck-s{font-weight:700;font-size:15px}
+.ck-r{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ck-m{color:var(--mut)}
+.ck-t{border-top:2px dashed var(--mut);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.ck-wheez .ck-t{border-color:#CFC9C4}
+.ck-n{font:400 34px/1 'Bagel Fat One',sans-serif}
+.ck-n s{text-decoration-color:var(--r)}
+.ck-wheez .ck-n{color:var(--y)}
+.ck-arrow{width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--y);display:grid;place-items:center;flex:none}
+.ck-save{position:absolute;right:-34px;top:-62px;width:104px;height:104px;border-radius:50%;background:var(--r);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(10deg);text-align:center}
+.ck-save span{font-size:12px;font-weight:800;text-transform:uppercase}
+.ck-save b{font:400 26px/1 'Bagel Fat One',sans-serif}
+.ck-note{margin:0;font-size:13px;color:var(--ink);opacity:.75}
+@media(max-width:1100px) and (min-width:901px){.ck{width:210px}.ck-arrow{width:44px;height:44px}}
+@media(max-width:600px){.chk{flex-direction:column;align-items:stretch;gap:0}.ck{width:auto}.ck-other{order:1}.ck-arrow{display:none}.ck-save{position:relative;right:auto;top:auto;order:2;align-self:center;z-index:1;width:96px;height:96px;margin:-18px 0;transform:rotate(-8deg);box-shadow:0 10px 20px rgba(0,0,0,.18)}.ck-wheez{order:3}}
 
 /* form card */
 .card{background:#fff;border-radius:34px;padding:clamp(20px,2.6vw,30px);box-shadow:0 30px 60px rgba(120,80,0,.25);position:relative}
@@ -151,10 +171,28 @@ footer p{margin:0;color:#CFC9C4;font-size:15px}
 
 <header class="hero" id="top">
   <div class="wrap hgrid">
-    <div>
+    <div class="hl">
       <h1>Same cart.<br>Smaller bill.</h1>
-      <p class="lede">Food, groceries and pharmacy from the places you already order from, for less. Join the waitlist and be first in when we open.</p>
-      <ul class="ticks"><li>Same restaurant</li><li>Same items</li><li>Secure payments</li><li>Live tracking</li></ul>
+      <p class="lede">Bring the cart you built on another app. Wheez orders the same items from the same place, for less, fees included.</p>
+      <div class="chk" role="img" aria-label="The same order costs 9,100 naira on another delivery app and 8,167 naira on Wheez: you save 933 naira.">
+        <div class="ck ck-other">
+          <div class="ck-l">Other delivery app</div>
+          <div class="ck-s">Your usual spot, Lekki</div>
+          <div class="ck-r"><span>2x Jollof + chicken</span><span>₦7,500</span></div>
+          <div class="ck-r ck-m"><span>Service + delivery</span><span>₦1,600</span></div>
+          <div class="ck-t"><span>Total</span><span class="ck-n"><s>₦9,100</s></span></div>
+        </div>
+        <div class="ck-arrow" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="ck ck-wheez">
+          <div class="ck-l">Same cart on Wheez</div>
+          <div class="ck-s">Your usual spot, Lekki</div>
+          <div class="ck-r"><span>2x Jollof + chicken</span><span>₦6,667</span></div>
+          <div class="ck-r ck-m"><span>Service + delivery</span><span>₦1,500</span></div>
+          <div class="ck-t"><span>Total</span><span class="ck-n">₦8,167</span></div>
+        </div>
+        <div class="ck-save" aria-hidden="true"><span>You save</span><b>₦933</b></div>
+      </div>
+      <p class="ck-note">Example cart in Lekki. Savings vary by vendor and area.</p>
     </div>
 
     <div class="card" id="join">
