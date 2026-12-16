@@ -49,7 +49,7 @@ nav .links a:hover{color:var(--y)}
 .hl{display:flex;flex-direction:column;gap:24px}
 .lede{font-size:clamp(18px,1.4vw,20px);font-weight:600;max-width:560px;margin:0}
 /* hero: the same order on another app and on Wheez */
-.chk{display:flex;align-items:center;gap:18px;position:relative;max-width:620px}
+.chk{display:flex;align-items:center;gap:18px;position:relative;max-width:620px;margin-top:30px}
 .ck{width:250px;flex:none;border-radius:28px;padding:18px;box-shadow:0 24px 48px rgba(120,80,0,.25);display:flex;flex-direction:column;gap:10px}
 .ck-other{background:#fff;transform:rotate(-3deg)}
 .ck-wheez{background:var(--ink);color:#fff;transform:rotate(2deg)}
@@ -68,8 +68,8 @@ nav .links a:hover{color:var(--y)}
 .ck-save span{font-size:12px;font-weight:800;text-transform:uppercase}
 .ck-save b{font:400 26px/1 'Bagel Fat One',sans-serif}
 .ck-note{margin:0;font-size:13px;color:var(--ink);opacity:.75}
-@media(max-width:1100px) and (min-width:901px){.ck{width:210px}.ck-arrow{width:44px;height:44px}}
-@media(max-width:600px){.chk{flex-direction:column;align-items:stretch;gap:0}.ck{width:auto}.ck-other{order:1}.ck-arrow{display:none}.ck-save{position:relative;right:auto;top:auto;order:2;align-self:center;z-index:1;width:96px;height:96px;margin:-18px 0;transform:rotate(-8deg);box-shadow:0 10px 20px rgba(0,0,0,.18)}.ck-wheez{order:3}}
+@media(max-width:1180px) and (min-width:901px){.chk{gap:12px}.ck{width:200px;padding:16px}.ck-n{font-size:28px}.ck-arrow{width:40px;height:40px}.ck-save{width:92px;height:92px;right:-20px}}
+@media(max-width:600px){.chk{flex-direction:column;align-items:stretch;gap:0;margin-top:0}.ck{width:auto}.ck-other{order:1}.ck-arrow{display:none}.ck-save{position:relative;right:auto;top:auto;order:2;align-self:center;z-index:1;width:96px;height:96px;margin:-18px 0;transform:rotate(-8deg);box-shadow:0 10px 20px rgba(0,0,0,.18)}.ck-wheez{order:3}}
 
 /* form card */
 .card{background:#fff;border-radius:34px;padding:clamp(20px,2.6vw,30px);box-shadow:0 30px 60px rgba(120,80,0,.25);position:relative}
@@ -107,7 +107,7 @@ legend{font-weight:700;font-size:15px;margin-bottom:8px}
 /* marquee */
 .mq{background:var(--lil);overflow:hidden;padding:18px 0}
 .mq div{display:flex;gap:28px;width:max-content;animation:marq 30s linear infinite;font-family:'Bagel Fat One',sans-serif;font-size:clamp(20px,2.4vw,30px);white-space:nowrap}
-.mq span{font-family:'Instrument Sans',sans-serif;font-weight:500}
+.mq span span{font-family:'Instrument Sans',sans-serif;font-weight:500}
 
 /* sections */
 section.s{padding:clamp(64px,8vw,110px) 0}
