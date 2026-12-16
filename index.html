@@ -11,6 +11,17 @@
     <meta property="og:site_name" content="Wheez" />
     <meta name="twitter:title" content="Wheez · Same cart. Smaller bill." />
     <meta name="twitter:description" content="Upload your cart from any delivery app. Pay less at the same restaurant." />
+    <script>
+      // GitHub Pages: 404.html sends deep links here as /?__p=<path>; restore the real URL before the app starts.
+      (function () {
+        var q = new URLSearchParams(location.search).get('__p');
+        if (!q || q.charAt(0) !== '/' || q.charAt(1) === '/') return;
+        history.replaceState(null, '', q);
+        if (/^\/vendor\/complete\//.test(location.pathname)) {
+          document.write('<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">');
+        }
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

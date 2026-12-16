@@ -1,8 +1,8 @@
-name: Deploy (wheez.co)
+name: Deploy (droplet, retired)
 
+# wheez.co moved to GitHub Pages (deploy-pages.yml) on 2026-12-16: this droplet no longer answers.
+# Kept for a manual run only.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

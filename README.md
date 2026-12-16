@@ -396,6 +396,24 @@ The nginx setup (`deploy/nginx/`):
 
 ## Deployment (wheez.co)
 
+Since 2026-12-16 wheez.co is served by **GitHub Pages** from the public repo
+[`mrkeyiano/wheez-landing`](https://github.com/mrkeyiano/wheez-landing), which holds only the built files (never source).
+The old droplet (167.172.129.68) stopped answering; its workflow, `deploy-dev.yml`, now runs manually only.
+
+- `.github/workflows/deploy-pages.yml` runs on every push to `main`: `npm run build:pages`, then force-pushes `dist/`
+  to `mrkeyiano/wheez-landing`. It needs the repository secret `WHEEZ_SITE_DEPLOY_TOKEN`: a fine-grained token with
+  **Contents: read and write** on `mrkeyiano/wheez-landing` only.
+- `scripts/pages-postbuild.mjs` makes `dist/` work without server rewrites: a copy of the site's `index.html` for every
+  marketing route, a `404.html` that sends other paths to their surface (`/?__p=<path>` for the site, whose
+  `index.html` restores the URL before the app starts), `CNAME` and `.nojekyll`.
+- Cloudflare (zone wheez.co): `wheez.co` is a proxied CNAME to `mrkeyiano.github.io`; `www` and `dev` CNAME to it.
+  Redirect rules send www/dev and http to `https://wheez.co`, and add the trailing slash to page paths (GitHub's own
+  slash redirect would go to `http://`).
+- A new marketing route must be added to `ROUTES` in `scripts/pages-postbuild.mjs`, or it loads through the 404 redirect.
+- Pages can't set headers: `/admin/` and `/vendor/complete/` get `noindex` from meta tags instead.
+
+### Previous setup (droplet, retired)
+
 ### Pipeline
 
 | Workflow                           | Trigger                                   | Does                                   |

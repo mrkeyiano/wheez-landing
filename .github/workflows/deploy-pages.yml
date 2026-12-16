@@ -1,0 +1,56 @@
+name: Deploy (wheez.co, GitHub Pages)
+
+# wheez.co is served by GitHub Pages from the public repo mrkeyiano/wheez-landing, which
+# holds only the built files. Every merge to main builds the site here and pushes it there.
+# Needs the secret WHEEZ_SITE_DEPLOY_TOKEN: a fine-grained token with Contents: read and
+# write on mrkeyiano/wheez-landing only.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SITE_REPO: mrkeyiano/wheez-landing
+      TOKEN: ${{ secrets.WHEEZ_SITE_DEPLOY_TOKEN }}
+    steps:
+      - name: Check deploy token
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret WHEEZ_SITE_DEPLOY_TOKEN (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build:pages
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_DEMO_TOOLS: ${{ vars.VITE_DEMO_TOOLS || 'false' }}
+          VITE_MOCK_LATENCY_MS: ${{ vars.VITE_MOCK_LATENCY_MS || '500' }}
+
+      - name: Publish to ${{ env.SITE_REPO }}
+        run: |
+          cd dist
+          git init -q -b main
+          git config user.name "wheez-deploy"
+          git config user.email "wheez-deploy@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7} from ${GITHUB_REPOSITORY}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${SITE_REPO}.git" main
+          echo "Published ${GITHUB_SHA::7} to https://wheez.co"
