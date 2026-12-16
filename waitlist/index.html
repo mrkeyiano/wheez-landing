@@ -94,6 +94,7 @@ nav .links a:hover{color:var(--y)}
 label{display:grid;gap:6px;font-weight:700;font-size:15px}
 label small{font-weight:500;color:var(--mut)}
 input,select{height:52px;border-radius:12px;border:2px solid #E2DDD8;background:#FAF9F7;padding:0 14px;font-size:16px;width:100%}
+input::placeholder{color:#B3ACA6;opacity:1}
 input:focus,select:focus{border-color:var(--ink);outline:none;background:#fff}
 fieldset{border:0;padding:0;margin:0}
 legend{font-weight:700;font-size:15px;margin-bottom:8px}
@@ -215,7 +216,7 @@ footer p{margin:0;color:#CFC9C4;font-size:15px}
         <div><h2>Get early access</h2><p class="sub">Tell us a little about you. It takes 20 seconds.</p></div>
         <div class="row2">
           <label>First name<input id="name" autocomplete="given-name" required></label>
-          <label>WhatsApp number<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 123 4567" required></label>
+          <label>WhatsApp number<input id="phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
         </div>
         <div class="row2">
           <label><span>Email <small>(optional)</small></span><input id="email" type="email" autocomplete="email"></label>
