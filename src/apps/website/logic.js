@@ -536,11 +536,10 @@ export default class WebsiteLogic extends DCLogic {
       window.scrollTo({ top: 0 });
     } catch (e) {}
   };
+  // Every Download app button goes to the waitlist until the apps are in the stores.
+  // The utm tags let the waitlist inbox tell these sign-ups apart from ad traffic.
   dl = () => {
-    const ua = navigator.userAgent || '';
-    if (/android/i.test(ua)) window.open('https://play.google.com/store', '_blank');
-    else if (/iphone|ipad|ipod/i.test(ua)) window.open('https://apps.apple.com', '_blank');
-    else this.setState({ dl: true });
+    window.location.href = '/waitlist/?utm_source=wheez.co&utm_medium=site&utm_campaign=download_app';
   };
   setV(k, val) {
     this.setState((s) => ({ v: { ...s.v, [k]: val, ...(k === 'hours' ? { hoursTouched: true } : {}) }, submitErr: '' }));
