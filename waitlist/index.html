@@ -41,7 +41,7 @@ nav .links a:hover{color:var(--y)}
 @media(max-width:720px){nav .links{display:none}}
 
 /* hero */
-.hero{background:var(--y);margin-top:-86px;padding:calc(86px + clamp(36px,5vw,64px)) 0 clamp(48px,6vw,80px);position:relative;overflow:hidden}
+.hero{background:var(--y);margin-top:-86px;padding:calc(86px + clamp(36px,5vw,64px)) 0 clamp(48px,6vw,80px);position:relative;overflow:clip}
 .hero::before{content:"";position:absolute;left:50%;top:38%;width:min(1100px,140vw);aspect-ratio:1;transform:translate(-50%,-40%);border-radius:50%;background:rgba(255,255,255,.14)}
 .hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:center}
 @media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
@@ -166,7 +166,6 @@ footer p{margin:0;color:#CFC9C4;font-size:15px}
 <div class="top"><nav aria-label="Main">
   <a class="logo" href="#top" aria-label="Wheez home"><img src="/assets/waitlist/w.png" alt="w">heez</a>
   <div class="links"><a href="#what">What's coming</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
-  <a class="btn light" href="#join">Join waitlist<i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></i></a>
 </nav></div>
 
 <header class="hero" id="top">
