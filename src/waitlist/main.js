@@ -24,6 +24,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const $ = id => document.getElementById(id);
 
 $('area').insertAdjacentHTML('beforeend', areas.map(a => `<option>${a}</option>`).join(''));
+// "Somewhere else" opens a box for the area itself, so the team knows where to open next.
+const OTHER = 'Somewhere else';
+$('area').addEventListener('change', () => {
+  const other = $('area').value === OTHER;
+  $('otherWrap').hidden = !other;
+  if (other) $('areaOther').focus();
+});
 $('chips').innerHTML = wants.map(w => `<label style="display:inline"><input type="checkbox" value="${w}"><span>${w}</span></label>`).join('');
 const mqItem = '<span style="display:flex;gap:28px">Same cart, smaller bill<span>Food, groceries, pharmacy &amp; more for less!</span></span>';
 $('mq').innerHTML = mqItem.repeat(6);
@@ -114,13 +121,14 @@ $('form').addEventListener('submit', async e => {
     name: $('name').value.trim(),
     phone: $('phone').value.trim(),
     email: $('email').value.trim(),
-    area: $('area').value,
+    area: $('area').value === OTHER ? $('areaOther').value.trim() : $('area').value,
     wants: [...document.querySelectorAll('#chips input:checked')].map(i => i.value),
   };
   const digits = d.phone.replace(/\D/g, '');
   if (!d.name) return showErr('Please add your first name.', 'name');
   if (digits.length < 10 || digits.length > 14) return showErr('Please add a valid WhatsApp number.', 'phone');
   if (d.email && !/^\S+@\S+\.\S+$/.test(d.email)) return showErr('That email looks off. Leave it blank if you like.', 'email');
+  if ($('area').value === OTHER && d.area.length < 2) return showErr('Please tell us your area.', 'areaOther');
   if (!d.area) return showErr('Please pick your area.', 'area');
   $('err').textContent = '';
   $('go').disabled = true;
@@ -133,7 +141,7 @@ $('form').addEventListener('submit', async e => {
     $('done').querySelector('h2').textContent = 'One last tap';
     $('doneMsg').innerHTML = `Send us your spot on WhatsApp to lock it in.<br><br><a class="wa" href="${esc(waLink(d))}" target="_blank" rel="noopener">Confirm on WhatsApp</a><br><small>+234 703 581 7311</small>`;
   } else {
-    $('doneMsg').textContent = `Thanks ${d.name}! We'll message you on WhatsApp the moment Wheez opens in ${d.area === 'Somewhere else' ? 'your area' : d.area}.`;
+    $('doneMsg').textContent = `Thanks ${d.name}! We'll message you on WhatsApp the moment Wheez opens in ${d.area}.`;
     // Conversion event for ad pixels, when the page has one loaded.
     try { window.fbq?.('track', 'Lead'); window.ttq?.track?.('SubmitForm'); window.gtag?.('event', 'generate_lead'); } catch (e) {}
   }

@@ -56,7 +56,7 @@ nav .links a:hover{color:var(--y)}
 .card h2{font-size:clamp(28px,3vw,40px);margin-bottom:6px}
 .card .sub{color:var(--mut);margin:0 0 18px;font-size:16px}
 .f{display:grid;gap:14px}
-.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.row2{display:grid;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
 label{display:grid;gap:6px;font-weight:700;font-size:15px}
 label small{font-weight:500;color:var(--mut)}
 input,select{height:52px;border-radius:12px;border:2px solid #E2DDD8;background:#FAF9F7;padding:0 14px;font-size:16px;width:100%}
@@ -70,6 +70,7 @@ legend{font-weight:700;font-size:15px;margin-bottom:8px}
 .chips input:focus-visible+span{outline:3px solid var(--blu);outline-offset:2px}
 .f .btn{width:100%;justify-content:center;height:56px;background:var(--o);border-color:var(--o);font-size:17px}
 .fine{font-size:13px;color:var(--mut);margin:0}
+.f [hidden]{display:none}
 .err{color:#B00000;font-weight:700;font-size:14px;margin:0;min-height:0}
 .done{display:none;text-align:center;padding:12px 0}
 .done.on{display:block}.f.off{display:none}
@@ -165,11 +166,12 @@ footer p{margin:0;color:#CFC9C4;font-size:15px}
           <label>WhatsApp number<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 123 4567" required></label>
         </div>
         <div class="row2">
-          <label>Email <small>(optional)</small><input id="email" type="email" autocomplete="email"></label>
+          <label><span>Email <small>(optional)</small></span><input id="email" type="email" autocomplete="email"></label>
           <label>Your area<select id="area" required>
             <option value="">Choose one</option>
           </select></label>
         </div>
+        <label id="otherWrap" hidden>Which area?<input id="areaOther" autocomplete="address-level2" placeholder="e.g. Abule Egba, Lagos or Ibadan" maxlength="60"></label>
         <fieldset><legend>What would you order on Wheez?</legend>
           <div class="chips" id="chips"></div>
         </fieldset>
