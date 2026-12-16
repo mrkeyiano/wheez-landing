@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react';
 //   /app/      customer app
 //   /vendor/   vendor (store) app
 //   /admin/    operations dashboard
+//   /waitlist  pre-launch waitlist (ads landing page), plain HTML + JS
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -20,6 +21,7 @@ export default defineConfig({
         app: resolve(__dirname, 'app/index.html'),
         vendor: resolve(__dirname, 'vendor/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
+        waitlist: resolve(__dirname, 'waitlist/index.html'),
       },
     },
   },

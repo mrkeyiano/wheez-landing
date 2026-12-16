@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheez waitlist · Same cart. Smaller bill.</title>
+<meta name="description" content="Food, groceries and pharmacy from the places you already order from, for less. Join the Wheez waitlist and be first in when we open in Lagos.">
+<meta name="theme-color" content="#FFC72C">
+<meta property="og:title" content="Wheez · Same cart. Smaller bill.">
+<meta property="og:description" content="Join the Wheez waitlist and be first in when we open in Lagos.">
+<meta property="og:site_name" content="Wheez">
+<meta property="og:image" content="/assets/waitlist/w.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Instrument+Sans:wdth,wght@75..100,400..700&family=Nunito:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--y:#FFC72C;--o:#FF4F00;--r:#E00000;--ink:#231F20;--lil:#C7B8E5;--blu:#3DB0E4;--plum:#8E1F55;--bg:#FAF9F7;--mut:#5C5550}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Instrument Sans',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-family:'Bagel Fat One',system-ui,sans-serif;font-weight:400;line-height:.95;letter-spacing:-.01em}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+.btn{height:52px;padding:0 14px 0 22px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;gap:12px;text-decoration:none;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn i{width:22px;height:22px;border-radius:6px;background:#fff;display:grid;place-items:center;flex:none}
+.btn.ghost{background:transparent;color:var(--ink)}.btn.ghost i{background:var(--ink)}
+.btn.light{background:#fff;color:var(--ink);border-color:#fff}.btn.light i{background:var(--ink)}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+
+/* nav */
+.top{position:sticky;top:0;z-index:50;padding:14px clamp(10px,2vw,28px) 0}
+nav{background:var(--ink);border-radius:22px;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,2vw,28px);gap:16px}
+.logo{display:flex;align-items:flex-end;font:900 32px/.8 'Nunito',sans-serif;letter-spacing:-.035em;color:#fff;text-decoration:none}
+.logo img{height:26px;margin-bottom:1px}
+nav .links{display:flex;gap:4px}
+nav .links a{color:#fff;text-decoration:none;font-weight:700;padding:10px;border-radius:10px}
+nav .links a:hover{color:var(--y)}
+@media(max-width:720px){nav .links{display:none}}
+
+/* hero */
+.hero{background:var(--y);margin-top:-86px;padding:calc(86px + clamp(36px,5vw,64px)) 0 clamp(48px,6vw,80px);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:50%;top:38%;width:min(1100px,140vw);aspect-ratio:1;transform:translate(-50%,-40%);border-radius:50%;background:rgba(255,255,255,.14)}
+.hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:center}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(56px,8.6vw,132px);color:var(--o);margin:0 0 20px;text-wrap:balance}
+.lede{font-size:clamp(18px,1.8vw,23px);font-weight:600;max-width:560px;margin:0 0 26px}
+.ticks{display:flex;flex-wrap:wrap;gap:10px 20px;font-weight:700;padding:0;margin:0;list-style:none}
+.ticks li{display:flex;align-items:center;gap:8px}
+.ticks li::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--o) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat;flex:none}
+
+/* form card */
+.card{background:#fff;border-radius:34px;padding:clamp(20px,2.6vw,30px);box-shadow:0 30px 60px rgba(120,80,0,.25);position:relative}
+.card h2{font-size:clamp(28px,3vw,40px);margin-bottom:6px}
+.card .sub{color:var(--mut);margin:0 0 18px;font-size:16px}
+.f{display:grid;gap:14px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px}
+label small{font-weight:500;color:var(--mut)}
+input,select{height:52px;border-radius:12px;border:2px solid #E2DDD8;background:#FAF9F7;padding:0 14px;font-size:16px;width:100%}
+input:focus,select:focus{border-color:var(--ink);outline:none;background:#fff}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:700;font-size:15px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:12px;border:2px solid #E2DDD8;font-weight:700;cursor:pointer;user-select:none}
+.chips input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--blu);outline-offset:2px}
+.f .btn{width:100%;justify-content:center;height:56px;background:var(--o);border-color:var(--o);font-size:17px}
+.fine{font-size:13px;color:var(--mut);margin:0}
+.err{color:#B00000;font-weight:700;font-size:14px;margin:0;min-height:0}
+.done{display:none;text-align:center;padding:12px 0}
+.done.on{display:block}.f.off{display:none}
+.done .big{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:var(--y);display:grid;place-items:center;animation:pop .5s}
+.done h2{color:var(--o)}
+.wa{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:#0B7A3B;text-decoration:none;border-bottom:2px solid currentColor}
+
+/* stamp */
+.stamp{position:absolute;right:-26px;top:-40px;width:130px;height:130px;z-index:2}
+.stamp svg{width:100%;height:100%;animation:spin 22s linear infinite}
+.stamp img{position:absolute;left:50%;top:50%;width:36%;transform:translate(-50%,-50%)}
+@media(max-width:600px){.stamp{width:96px;height:96px;right:-6px;top:-50px}}
+
+/* marquee */
+.mq{background:var(--lil);overflow:hidden;padding:18px 0}
+.mq div{display:flex;gap:28px;width:max-content;animation:marq 30s linear infinite;font-family:'Bagel Fat One',sans-serif;font-size:clamp(20px,2.4vw,30px);white-space:nowrap}
+.mq span{font-family:'Instrument Sans',sans-serif;font-weight:500}
+
+/* sections */
+section.s{padding:clamp(64px,8vw,110px) 0}
+.kick{display:block;font-size:clamp(17px,1.6vw,22px);font-weight:800;text-transform:uppercase;margin-bottom:14px}
+.s h2.big{font-size:clamp(44px,7vw,112px);margin-bottom:clamp(30px,4vw,56px);text-wrap:balance}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(14px,2vw,24px)}
+.cat{border-radius:30px;padding:clamp(22px,2.4vw,32px);display:flex;flex-direction:column;gap:12px;min-height:300px}
+.cat .ic{width:76px;height:76px;border-radius:24px;background:#fff;display:grid;place-items:center;margin-bottom:auto}
+.cat h3{font-size:clamp(30px,3.2vw,46px)}
+.cat p{margin:0;font-size:17px;max-width:34ch}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(14px,2vw,24px);counter-reset:s}
+.step{background:#fff;border:2px solid var(--ink);border-radius:26px;padding:26px;display:grid;gap:10px}
+.step b{width:48px;height:48px;border-radius:14px;background:var(--ink);color:var(--y);display:grid;place-items:center;font-size:24px;font-weight:800}
+.step h3{font-size:28px}
+.step p{margin:0;color:var(--mut)}
+
+/* compare */
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.bill{background:var(--y);border-radius:30px;padding:22px;transform:rotate(-1.5deg);max-width:460px;justify-self:center;width:100%}
+.bill .in{background:#fff;border-radius:20px;padding:16px 18px;display:grid;gap:10px}
+.bl{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:8px;font-size:15px}
+.bl span:nth-child(n+2){text-align:right}
+.bl.h{font-size:12px;font-weight:800;text-transform:uppercase;color:var(--mut)}
+.bl.h span:last-child{color:var(--r)}
+.bl.t{border-top:2px dashed #E2DDD8;padding-top:10px;font-weight:800}
+.bl.t span:nth-child(2){text-decoration:line-through;text-decoration-color:var(--r);color:var(--mut)}
+.bl.t span:last-child{color:var(--r);font-size:20px}
+.bill .nm{font-size:22px;font-weight:800;text-transform:uppercase;margin:0 0 12px}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+
+/* faq */
+details{border-bottom:2px solid var(--ink);padding:18px 0}
+summary{cursor:pointer;font-weight:700;font-size:clamp(19px,2vw,24px);list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";font-size:28px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin:10px 0 0;max-width:70ch;color:var(--mut)}
+
+/* cta + footer */
+.cta{background:var(--o);color:#fff;text-align:center;padding:clamp(64px,8vw,110px) 0}
+.cta h2{font-size:clamp(44px,7.4vw,120px);margin-bottom:24px}
+footer{background:var(--ink);color:#fff;padding:40px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center}
+footer p{margin:0;color:#CFC9C4;font-size:15px}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pulse{50%{transform:scale(1.5);opacity:.5}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="top"><nav aria-label="Main">
+  <a class="logo" href="#top" aria-label="Wheez home"><img src="/assets/waitlist/w.png" alt="w">heez</a>
+  <div class="links"><a href="#what">What's coming</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+  <a class="btn light" href="#join">Join waitlist<i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></i></a>
+</nav></div>
+
+<header class="hero" id="top">
+  <div class="wrap hgrid">
+    <div>
+      <h1>Same cart.<br>Smaller bill.</h1>
+      <p class="lede">Food, groceries and pharmacy from the places you already order from, for less. Join the waitlist and be first in when we open.</p>
+      <ul class="ticks"><li>Same restaurant</li><li>Same items</li><li>Secure payments</li><li>Live tracking</li></ul>
+    </div>
+
+    <div class="card" id="join">
+      <div class="stamp" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="99" fill="#C7B8E5"/><defs><path id="cp" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs><text font-family="Instrument Sans" font-size="19" font-weight="700" letter-spacing="2" fill="#8E1F55"><textPath href="#cp">• LAUNCHING SOON • LAGOS • WAITLIST </textPath></text></svg><img src="/assets/waitlist/w.png" alt=""></div>
+      <form class="f" id="form" novalidate>
+        <div><h2>Get early access</h2><p class="sub">Tell us a little about you. It takes 20 seconds.</p></div>
+        <div class="row2">
+          <label>First name<input id="name" autocomplete="given-name" required></label>
+          <label>WhatsApp number<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 123 4567" required></label>
+        </div>
+        <div class="row2">
+          <label>Email <small>(optional)</small><input id="email" type="email" autocomplete="email"></label>
+          <label>Your area<select id="area" required>
+            <option value="">Choose one</option>
+          </select></label>
+        </div>
+        <fieldset><legend>What would you order on Wheez?</legend>
+          <div class="chips" id="chips"></div>
+        </fieldset>
+        <input id="company" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" type="submit" id="go">Join the waitlist<i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FF4F00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></i></button>
+        <p class="fine">We'll only use your details to tell you when Wheez opens near you. No spam.</p>
+      </form>
+      <div class="done" id="done" aria-live="polite">
+        <div class="big"><img src="/assets/waitlist/w.png" alt="" width="46"></div>
+        <h2>You're on the list!</h2>
+        <p class="sub" id="doneMsg">We'll message you on WhatsApp the moment Wheez opens in your area.</p>
+        <a class="btn ghost" href="#what">See what's coming<i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></i></a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="mq" aria-hidden="true"><div id="mq"></div></div>
+
+<section class="s" id="what"><div class="wrap">
+  <span class="kick">What's coming</span>
+  <h2 class="big">Everything you order, <span style="color:var(--o)">for less</span></h2>
+  <div class="cats" id="cats"></div>
+</div></section>
+
+<section class="s" id="how" style="padding-top:0"><div class="wrap">
+  <span class="kick">How it works</span>
+  <h2 class="big">Wheez it in 3 steps</h2>
+  <div class="steps" id="steps"></div>
+</div></section>
+
+<section class="s" style="background:#F7F2E9"><div class="wrap cmp">
+  <div>
+    <span class="kick">Compare</span>
+    <h2 class="big" style="margin-bottom:18px">See the <span style="color:var(--r)">difference</span></h2>
+    <p style="font-size:19px;max-width:520px;margin:0">The same cart from the same restaurant, priced on the big delivery apps and on Wheez. Full bill, fees included. Save up to 35%*.</p>
+  </div>
+  <div class="bill">
+    <p class="nm">Jollof rice &amp; chicken · 2 plates</p>
+    <div class="in" id="bill"></div>
+    <p class="note">Example cart in Lekki. *Savings vary by vendor and area.</p>
+  </div>
+</div></section>
+
+<section class="s" id="faq"><div class="wrap" style="max-width:900px">
+  <span class="kick">FAQ</span>
+  <h2 class="big" style="font-size:clamp(40px,6vw,88px)">Good questions</h2>
+  <div id="qs"></div>
+</div></section>
+
+<section class="cta"><div class="wrap">
+  <h2>Be first in<br>the queue</h2>
+  <a class="btn light" href="#join">Join the waitlist<i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></i></a>
+</div></section>
+
+<footer><div class="wrap">
+  <a class="logo" href="#top" aria-label="Wheez home"><img src="/assets/waitlist/w.png" alt="w">heez</a>
+  <p>© 2026 Sendrail Technologies Ltd · Lagos, Nigeria · <a href="https://wheez.co">wheez.co</a></p>
+</div></footer>
+
+<script type="module" src="/src/waitlist/main.js"></script>
+</body>
+</html>
