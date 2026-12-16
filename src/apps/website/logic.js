@@ -1,3 +1,4 @@
+import { PAGE_SEO, LEGAL_SEO, SITE } from './seo.js';
 import { DCLogic } from '../../runtime/DCLogic';
 import { websiteApi as api } from '../../lib/api/website';
 import { draftFiles } from '../../lib/draftFiles';
@@ -40,19 +41,6 @@ const LEGAL = {
   'Vendor Terms': 'vendor-terms',
   'Rider Terms': 'rider-terms',
 };
-const TITLES = {
-  home: 'Wheez',
-  how: 'How it works · Wheez',
-  sell: 'Sell on Wheez · Wheez',
-  apply: 'Apply to sell · Wheez',
-  riders: 'Ride with us · Wheez',
-  rideApply: 'Apply to ride · Wheez',
-  status: 'Application status · Wheez',
-  about: 'About · Wheez',
-  faq: 'FAQ · Wheez',
-  contact: 'Contact · Wheez',
-};
-
 export default class WebsiteLogic extends DCLogic {
   // Option lists come from the API (site-config and the bank list).
   AREAS = this.props.data.areas;
@@ -452,12 +440,30 @@ export default class WebsiteLogic extends DCLogic {
     const page = Object.keys(ROUTES).find((k) => ROUTES[k] === path) || 'home';
     return { page, legal: 'Terms of Service' };
   }
+  // Addresses end in a slash, matching the canonical URLs and the static pages.
   pathFor(page, legal) {
-    return page === 'legal' ? '/legal/' + (LEGAL[legal] || 'terms') : ROUTES[page] || '/';
+    const path = page === 'legal' ? '/legal/' + (LEGAL[legal] || 'terms') : ROUTES[page] || '/';
+    return path === '/' ? path : path + '/';
   }
+  // Title, description, social tags and canonical for the page on screen (from seo.js), so
+  // in-app navigation leaves the same head a direct visit gets.
   syncTitle() {
     const s = this.state;
-    document.title = s.page === 'legal' ? s.legal + ' · Wheez' : TITLES[s.page] || 'Wheez';
+    const legal = LEGAL_SEO[s.legal] || LEGAL_SEO['Terms of Service'];
+    const seo = s.page === 'legal' ? { ...legal, path: '/legal/' + legal.slug + '/' } : PAGE_SEO[s.page] || PAGE_SEO.home;
+    const url = SITE + seo.path;
+    document.title = seo.title;
+    const set = (sel, attr, val) => {
+      const el = document.head.querySelector(sel);
+      if (el) el.setAttribute(attr, val);
+    };
+    set('meta[name="description"]', 'content', seo.desc);
+    set('meta[property="og:title"]', 'content', seo.title);
+    set('meta[property="og:description"]', 'content', seo.desc);
+    set('meta[property="og:url"]', 'content', url);
+    set('meta[name="twitter:title"]', 'content', seo.title);
+    set('meta[name="twitter:description"]', 'content', seo.desc);
+    set('link[rel="canonical"]', 'href', url);
   }
   onPop = () => {
     this.setState({ ...this.fromLocation(), menu: false });
@@ -1485,14 +1491,20 @@ export default class WebsiteLogic extends DCLogic {
       'contact',
       'legal',
     ].forEach((k) => (on[k] = P === k));
-    const G = (p) => () => this.go(p);
+    // Page links are real <a href> (crawlable, open in a new tab); a plain click stays in the app.
+    const G = (p) => (e) => {
+      if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) return;
+      e?.preventDefault?.();
+      this.go(p);
+    };
+    const href = Object.fromEntries(Object.entries(PAGE_SEO).map(([k, v]) => [k, v.path]));
     const navLinks = [
       ['How It Works', 'how'],
       ['Sell on Wheez', 'sell'],
       ['Ride with us', 'riders'],
       ['About', 'about'],
       ['FAQ', 'faq'],
-    ].map(([l, p]) => ({ l, onClick: G(p), u: P === p ? '#FFC72C' : 'transparent' }));
+    ].map(([l, p]) => ({ l, href: href[p], onClick: G(p), u: P === p ? '#FFC72C' : 'transparent' }));
     const rate = this.props.data.savingsRates[s.ccat] ?? 0;
     // FAQ content comes from the API.
     const FAQ = Object.fromEntries(
@@ -1701,6 +1713,7 @@ export default class WebsiteLogic extends DCLogic {
       navNarrow: s.w < 1180,
       isT: T,
       go: G,
+      href,
       G_home: G('home'),
       G_how: G('how'),
       G_sell: G('sell'),

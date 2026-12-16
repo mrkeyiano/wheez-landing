@@ -25,24 +25,13 @@ for (const r of ROUTES) {
 // (crawlers and link previews read the HTML before any script runs). Keep titles in step with
 // TITLES in src/apps/website/logic.js.
 const SITE = `https://${domain}`;
-const PAGES = {
-  '': ['Wheez · Same cart. Smaller bill.', 'Food, groceries and pharmacy in Lagos from the places you already order from, for less. Same cart, same restaurant, fees included.'],
-  'how-it-works': ['How it works · Wheez', 'Bring the cart you built on another app, see the full price with fees up front, pay securely and track your rider live.'],
-  'sell': ['Sell on Wheez · Wheez', 'List your restaurant, store or pharmacy on Wheez and take orders from customers across Lagos.'],
-  'sell/apply': ['Apply to sell · Wheez', 'Apply to sell on Wheez. It takes about 10 minutes, and you can save and finish later.'],
-  'riders': ['Ride with us · Wheez', 'Deliver Wheez orders across Lagos. See how riding with Wheez works and apply.'],
-  'riders/apply': ['Apply to ride · Wheez', 'Apply to ride with Wheez and deliver orders across Lagos.'],
-  'status': ['Application status · Wheez', 'Check the status of your Wheez vendor or rider application.', true],
-  'about': ['About · Wheez', 'Wheez is an independent food, grocery and pharmacy ordering service in Lagos, by Sendrail Technologies Ltd.'],
-  'faq': ['FAQ · Wheez', 'Answers to common questions about ordering, selling and riding with Wheez.'],
-  'contact': ['Contact · Wheez', 'Get in touch with the Wheez team in Lagos.'],
-  'legal': ['Terms of Service · Wheez', 'The terms that apply when you use Wheez.'],
-  'legal/terms': ['Terms of Service · Wheez', 'The terms that apply when you use Wheez.'],
-  'legal/privacy': ['Privacy Policy · Wheez', 'How Wheez collects, uses and protects your personal data.'],
-  'legal/refunds': ['Refund Policy · Wheez', 'When and how Wheez refunds an order.'],
-  'legal/vendor-terms': ['Vendor Terms · Wheez', 'The terms for restaurants, stores and pharmacies that sell on Wheez.'],
-  'legal/rider-terms': ['Rider Terms · Wheez', 'The terms for riders who deliver Wheez orders.'],
-};
+// Titles and descriptions come from the same file the app uses for in-app navigation.
+const { PAGE_SEO, LEGAL_SEO } = await import('../src/apps/website/seo.js');
+const PAGES = Object.fromEntries([
+  ...Object.values(PAGE_SEO).map((v) => [v.path.replace(/^\/|\/$/g, ''), [v.title, v.desc, v.noindex]]),
+  ['legal', [LEGAL_SEO['Terms of Service'].title, LEGAL_SEO['Terms of Service'].desc]],
+  ...Object.values(LEGAL_SEO).map((v) => [`legal/${v.slug}`, [v.title, v.desc]]),
+]);
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const base = readFileSync(join(dist, 'index.html'), 'utf8');
 for (const [route, [title, desc, noindex]] of Object.entries(PAGES)) {
