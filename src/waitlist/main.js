@@ -97,6 +97,8 @@ function intakeBody(d) {
     contact: d.phone,
     type: 'phone',
     region: 'NG',
+    // Saved on the person's record beside their WhatsApp number, so exports carry both.
+    ...(d.email ? { email: d.email } : {}),
     message: lines.join('\n').slice(0, 4000),
     request_type: 'Waitlist sign-up',
     source,
