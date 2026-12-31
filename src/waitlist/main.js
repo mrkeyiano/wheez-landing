@@ -61,10 +61,12 @@ function adInfo() {
     if (v) utm[k] = v.slice(0, 200);
   }
   const clickId = p.get('fbclid') || p.get('gclid') || p.get('ttclid') || p.get('twclid') || p.get('li_fat_id') || null;
-  const now = { utm, clickId, referrer: document.referrer || null, landingPath: (location.pathname + location.search).slice(0, 500) };
+  // Our own short link tag (wheez.co/waitlist?src=x-reply, ?src=referral) so each sign-up shows which link brought it.
+  const src = (p.get('src') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || null;
+  const now = { utm, clickId, src, referrer: document.referrer || null, landingPath: (location.pathname + location.search).slice(0, 500) };
   try {
     const saved = JSON.parse(sessionStorage.getItem(AD_KEY) || 'null');
-    if (Object.keys(utm).length || clickId || !saved) sessionStorage.setItem(AD_KEY, JSON.stringify(now));
+    if (Object.keys(utm).length || clickId || src || !saved) sessionStorage.setItem(AD_KEY, JSON.stringify(now));
     else return saved;
   } catch (e) {}
   return now;
@@ -77,7 +79,7 @@ const NOVA_INTAKE = 'https://api.nova.civai.co/api/public-agents/e7ea92ad0a624c6
 
 function intakeBody(d) {
   const u = ad.utm || {};
-  const source = ['waitlist', u.source, u.campaign].filter(Boolean).join(':').slice(0, 80);
+  const source = ['waitlist', ad.src, u.source, u.campaign].filter(Boolean).join(':').slice(0, 80);
   // The Nova inbox renders Markdown: one bulleted line per detail, labels in bold.
   // Typed values are escaped so a name or area can't change the formatting.
   const md = (v) => String(v).replace(/[\\`*_[\]<>#|~]/g, (c) => '\\' + c);
@@ -88,6 +90,7 @@ function intakeBody(d) {
     row('Would order', d.wants.join(', ') || 'Not said'),
     row('Email', d.email),
     row('Ad', adText),
+    row('Link tag', ad.src),
     row('Click id', ad.clickId),
     row('Came from', ad.referrer),
     row('Page', ad.landingPath),
